@@ -24,6 +24,8 @@ const t = {
     tied: 'tied optimaru',
     beat: "beat optimaru's answer",
     me: 'me',
+    joint: 'finished together with optimaru',
+    asked: (n: number) => `asked optimaru ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`}`,
     unfinished: "looked at optimaru's answer before finishing",
     solo: 'my answer',
     practice: 'practice',
@@ -35,6 +37,8 @@ const t = {
     tied: 'optimaru와 동점',
     beat: 'optimaru의 답을 이김',
     me: '나',
+    joint: 'optimaru와 함께 완성',
+    asked: (n: number) => `optimaru에게 ${n}번 물어봄`,
     unfinished: '끝내기 전에 optimaru의 답을 확인함',
     solo: '내 답',
     practice: '연습',
@@ -57,9 +61,13 @@ export interface ShareInput {
   pageUrl: string;
 }
 
-/** The link that opens the same board, with the sender's final number when there is one. */
-export function shareLink(pageUrl: string, board: BoardRef, result: Pick<PlayResult, 'value'> | null): string {
-  return pageUrl + boardQuery(board, { vs: result?.value ?? null });
+/** The link that opens the same board, with the sender's final number when there is one of their own. */
+export function shareLink(
+  pageUrl: string,
+  board: BoardRef,
+  result: Pick<PlayResult, 'value' | 'outcome'> | null
+): string {
+  return pageUrl + boardQuery(board, { vs: result && result.outcome !== 'joint' ? result.value : null });
 }
 
 function gapLine(label: string, width: number, ratio: number, rank: Rank | 0, lang: Lang, words: string): string {
@@ -80,6 +88,12 @@ export function shareText(input: ShareInput): string {
   const { first } = result;
   if (result.outcome === 'unfinished') {
     lines.push(words.unfinished);
+  } else if (result.outcome === 'joint') {
+    // No squares: nobody earned them alone. What the player did before is theirs.
+    if (first !== null && first.gap !== null) {
+      lines.push(gapLine(words.firstTry, words.firstTry.length, first.gap, first.rank, lang, ''));
+    }
+    lines.push(result.gap === null ? words.joint : `${words.joint}  ${formatGap(result.gap, lang)}`);
   } else if (result.gap === null || result.par === null) {
     // No par: the number stands alone.
     if (input.valueText !== null) lines.push(`${words.solo}: ${input.valueText}`);
@@ -92,6 +106,8 @@ export function shareText(input: ShareInput): string {
     // The first try was the final answer.
     lines.push(gapLine(words.firstTry, words.firstTry.length, result.gap, result.rank, lang, outcomeWords));
   }
+
+  if (result.asked) lines.push(words.asked(result.asked));
 
   const times: string[] = [];
   if (result.outcome !== 'unfinished') times.push(`${words.me} ${formatClock(result.timeMs)}`);

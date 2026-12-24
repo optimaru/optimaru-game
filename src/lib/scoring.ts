@@ -101,3 +101,12 @@ export function atLeastAsGood(value: number, other: number, better: Better): boo
 export function strictlyBetter(value: number, other: number, better: Better): boolean {
   return better === 'lower' ? value < other : value > other;
 }
+
+/** Where the best of several numbers stands in their list; the first of equals. -1 for an empty list. */
+export function bestIndex(values: readonly number[], better: Better): number {
+  let best = -1;
+  values.forEach((value, i) => {
+    if (best < 0 || strictlyBetter(value, values[best] as number, better)) best = i;
+  });
+  return best;
+}

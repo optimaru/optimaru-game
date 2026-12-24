@@ -38,10 +38,16 @@ export interface ResultCardProps {
   /** Where in its solve the engine found its answer; null when that is not known (any more). */
   found: { step: number; elapsedMs: number } | null;
   rematch: RematchState<unknown>;
-  /** The step limit a rematch gets. */
+  /** The step limit a rematch gets, all its solves together. */
   rematchSteps: number;
   onRematch: () => void;
   onAgain: () => void;
+  /**
+   * Opens "Optimize from here" for a look back at where the gap opened, and closes it again; null where there is
+   * nothing to look for.
+   */
+  onWhere: (() => void) | null;
+  whereOpen: boolean;
   /** More ways on, after the buttons (a new board, a link to the game's page). */
   children?: ReactNode;
 }
@@ -54,6 +60,8 @@ export function headline(lang: Lang, result: PlayResult): string {
       return t.headTie;
     case 'beat':
       return t.headBeat;
+    case 'joint':
+      return t.headJoint;
     case 'unfinished':
       return t.headUnfinished;
     case 'solo':
@@ -125,9 +133,10 @@ export default function ResultCard(props: ResultCardProps) {
   }, []);
 
   // ---- the numbers and the times ----
+  const joint = result.outcome === 'joint';
   const scores: Bar[] = [];
   if (result.value !== null && result.par !== null && result.gap !== null) {
-    const improved = first !== null && first.gap !== null && first.value !== result.value;
+    const improved = first !== null && first.gap !== null && (joint || first.value !== result.value);
     if (improved) {
       scores.push({
         key: 'first',
@@ -139,7 +148,7 @@ export default function ResultCard(props: ResultCardProps) {
     }
     scores.push({
       key: 'mine',
-      label: improved ? t.fixes(result.edits) : t.firstTry,
+      label: joint ? t.together : improved ? t.fixes(result.edits) : t.firstTry,
       value: result.value,
       text: format(result.value),
       gap: formatGap(result.gap, lang),
@@ -159,16 +168,33 @@ export default function ResultCard(props: ResultCardProps) {
   }
 
   // ---- what the engine did, in one sentence ----
+  const solves = engine?.solves ?? 1;
   let engineLine: string | null = null;
   if (engine) {
     const steps = formatCount(engine.steps, lang);
     const time = formatEngineTime(engine.elapsedMs, lang);
-    const ratio = result.outcome === 'unfinished' ? null : timeRatio(result.timeMs, engine.elapsedMs);
+    const alone = result.outcome !== 'unfinished' && !joint;
+    const ratio = alone ? timeRatio(result.timeMs, engine.elapsedMs) : null;
     engineLine = engine.limitedByTime
       ? t.engineLimited(steps, formatCount(engine.stepLimit, lang), time)
       : ratio === null
         ? t.engineDid(steps, time)
         : t.engineDidFaster(steps, time, formatCount(ratio, lang));
+    if (solves > 1) engineLine += ` ${t.engineSolves(formatCount(solves, lang))}`;
+  }
+
+  let factsLine: string | null = null;
+  if (engine) {
+    const steps = formatCount(engine.stepLimit / solves, lang);
+    factsLine =
+      solves > 1
+        ? t.engineFactsSolves(engine.version, formatCount(solves - 1, lang), steps)
+        : t.engineFacts(engine.version, steps);
+    if (props.found) {
+      const step = formatCount(props.found.step, lang);
+      const time = formatEngineTime(props.found.elapsedMs, lang);
+      factsLine += ` \u00b7 ${solves > 1 ? t.engineFoundSolves(formatCount(engine.seed ?? 0, lang), step, time) : t.engineFound(step, time)}`;
+    }
   }
 
   // ---- the rematch ----
@@ -176,7 +202,9 @@ export default function ResultCard(props: ResultCardProps) {
   if (rematch.status === 'running') {
     rematchLine = t.rematchRunning(formatCount(rematch.stepLimit, lang));
     if (rematch.best && rematch.best.value !== null) {
-      rematchLine += ` ${t.rematchBest(format(rematch.best.value), formatCount(rematch.best.step, lang))}`;
+      const best = format(rematch.best.value);
+      // A step says something in a single solve only: of several, each counts its own.
+      rematchLine += ` ${solves > 1 ? t.rematchBestSolves(best) : t.rematchBest(best, formatCount(rematch.best.step, lang))}`;
     }
   } else if (rematch.status === 'ready' && result.value !== null) {
     const steps = formatCount(rematch.par.engine.steps, lang);
@@ -198,7 +226,7 @@ export default function ResultCard(props: ResultCardProps) {
   let friendLine: string | null = null;
   if (props.vs !== null) {
     friendLine = t.friendValue(format(props.vs));
-    if (result.value !== null) {
+    if (result.value !== null && !joint) {
       const { outcome } = gapTo(result.value, props.vs, better);
       friendLine += ` \u00b7 ${outcome === 'beat' ? t.friendWon : outcome === 'tie' ? t.friendDrew : t.friendLost}`;
     }
@@ -226,8 +254,14 @@ export default function ResultCard(props: ResultCardProps) {
         {result.outcome === 'beat' && engine && (
           <p className="rcard-line">{t.beatNote(formatCount(engine.steps, lang))}</p>
         )}
+        {joint && <p className="rcard-line">{t.jointNote}</p>}
         {result.outcome === 'unfinished' && <p className="rcard-line">{t.unfinishedNote}</p>}
         {result.outcome === 'solo' && <p className="rcard-line">{t.soloNote}</p>}
+        {result.asked !== undefined && result.asked > 0 && (
+          <p className="rcard-line" data-testid="asked">
+            {t.asked(result.asked)}
+          </p>
+        )}
       </div>
 
       {result.outcome === 'beat' && (
@@ -251,6 +285,18 @@ export default function ResultCard(props: ResultCardProps) {
           <Bars title={props.measure} bars={scores} />
           {times.length > 0 && <Bars title={t.time} bars={times} />}
         </table>
+      )}
+      {props.onWhere && (
+        <button
+          type="button"
+          className="btn btn--ghost"
+          onClick={props.onWhere}
+          aria-expanded={props.whereOpen}
+          data-ask
+          data-testid="where"
+        >
+          {t.fillWhere}
+        </button>
       )}
       {engineLine && <p className="rcard-line">{engineLine}</p>}
 
@@ -300,13 +346,7 @@ export default function ResultCard(props: ResultCardProps) {
         </pre>
       </details>
 
-      {engine && (
-        <p className="fineprint">
-          {t.engineFacts(engine.version, formatCount(engine.stepLimit, lang))}
-          {props.found &&
-            ` \u00b7 ${t.engineFound(formatCount(props.found.step, lang), formatEngineTime(props.found.elapsedMs, lang))}`}
-        </p>
-      )}
+      {factsLine && <p className="fineprint">{factsLine}</p>}
     </section>
   );
 }

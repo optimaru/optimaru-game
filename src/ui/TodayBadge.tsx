@@ -15,8 +15,8 @@ export interface TodayBadgeProps {
 }
 
 const t = {
-  en: { today: "Today's puzzle:", done: 'Played', seen: 'Answer seen' },
-  ko: { today: '오늘의 퍼즐:', done: '플레이함', seen: '답 확인함' },
+  en: { today: "Today's puzzle:", done: 'Played', joint: 'Done with optimaru', seen: 'Answer seen' },
+  ko: { today: '오늘의 퍼즐:', done: '플레이함', joint: 'optimaru와 함께', seen: '답 확인함' },
 };
 
 export default function TodayBadge({ lang, game }: TodayBadgeProps) {
@@ -27,7 +27,8 @@ export default function TodayBadge({ lang, game }: TodayBadgeProps) {
   if (!result) return null;
   const { rank, gap, outcome } = result;
   if (rank === 0 || gap === null) {
-    return <span className="tag today-badge">{finished(result) ? words.done : words.seen}</span>;
+    const how = outcome === 'joint' ? words.joint : finished(result) ? words.done : words.seen;
+    return <span className="tag today-badge">{how}</span>;
   }
   return (
     <span className="tag today-badge">

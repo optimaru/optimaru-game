@@ -6,7 +6,8 @@
  * that move are the ones nobody has to reach with the keyboard. */
 
 .gs {
-  --gs-aspect: 1;
+  /* The board's shape, from the game: one column, and (below) the board beside its numbers. */
+  --gs-aspect: var(--gs-narrow-aspect, 1);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-10);
@@ -33,7 +34,8 @@
 
 .gs-tools,
 .gs-notice,
-.rcard {
+.rcard,
+.gs-next {
   order: 4;
 }
 
@@ -125,6 +127,23 @@
 .gs-main {
   flex: 1 1 auto;
   padding: 0 var(--space-6);
+  text-wrap: balance;
+}
+
+.gs-short {
+  display: none;
+}
+
+/* "Give up", beside "Optimize from here": the quieter of the two. */
+.gs-quiet {
+  flex: 0 1 auto;
+  border-color: transparent;
+  color: var(--ink-2);
+  font-weight: 550;
+}
+
+.gs-quiet:not([data-armed]) {
+  flex-shrink: 0;
 }
 
 .gs-view {
@@ -178,6 +197,67 @@
   line-height: 1.5;
 }
 
+/* Where the game leads, under the result: a quiet line, with a finger's room for the link. */
+.gs-next {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  line-height: 1.55;
+}
+
+.gs-next > a {
+  display: inline-block;
+  padding-block: var(--space-12);
+  margin-block: calc(-1 * var(--space-12));
+}
+
+/* A phone's browser leaves the page about 660 of its 850 pixels: every line above the board pushes the tools
+ * under it out of sight, so here they are as low as they can be read. */
+@media (max-width: 639px) {
+  .gs[data-variant='page'] {
+    gap: var(--space-8);
+  }
+
+  .gs[data-variant='page'] .gs-head {
+    row-gap: var(--space-2);
+  }
+
+  .gs[data-variant='page'] .gs-title {
+    font-size: var(--text-title);
+  }
+
+  .gs[data-variant='page'] .gs-pitch {
+    line-height: 1.4;
+  }
+
+  .gs[data-variant='page'] .gs-hint {
+    min-height: 2.8em;
+    font-size: var(--text-caption);
+    line-height: 1.4;
+  }
+
+  /* Up to five buttons in a row. */
+  .gs[data-variant='page'] .gs-tools {
+    gap: var(--space-6);
+  }
+
+  .gs[data-variant='page'] .gs-long {
+    display: none;
+  }
+
+  .gs[data-variant='page'] .gs-short {
+    display: inline;
+  }
+}
+
+/* The narrowest phones: the two buttons with words share what is left, and two lines still hold them. */
+@media (max-width: 379px) {
+  .gs[data-variant='page'] .gs-main {
+    flex: 1 1 0;
+    padding: 0 var(--space-4);
+    font-size: var(--text-caption);
+  }
+}
+
 /* One column on a tablet or a phone on its side: the board leaves the window room for the numbers above it
  * and the tools below it. */
 @media (min-width: 640px) and (max-width: 899px) {
@@ -191,6 +271,7 @@
 
 @media (min-width: 900px) {
   .gs[data-variant='page'] {
+    --gs-aspect: var(--gs-wide-aspect, 1);
     --gs-side: 320px;
     grid-template-columns:
       min(100% - var(--gs-side) - var(--space-32), max(420px, 100vh - var(--header-h) - 130px) * var(--gs-aspect))
@@ -255,6 +336,16 @@
   }
 }
 
+/* With less motion, the site (global.css) gives every transition a hundredth of a millisecond, and so gives one to
+ * every property that has none of its own: for a frame the old layout still stands, and what is measured or
+ * scrolled to in it is wrong. In here a change is simply there. */
+@media (prefers-reduced-motion: reduce) {
+  .gs,
+  .gs * {
+    transition-property: none !important;
+  }
+}
+
 /* The numbers and the board are on top of the window for the reveal, close under the bar: the page itself
  * leaves more room there (scroll-padding in global.css). */
 .status {
@@ -308,15 +399,10 @@
 @media (max-width: 639px) {
   .gs[data-variant='home'] .status-cell {
     grid-template-rows: auto 1.625rem 1.25rem;
-    padding-top: var(--space-4);
   }
 
   .gs[data-variant='home'] .status-number {
     font-size: var(--text-title);
-  }
-
-  .gs[data-variant='home'] .status-sub {
-    line-height: 1.25rem;
   }
 }
 

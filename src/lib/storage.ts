@@ -62,7 +62,7 @@ export interface StoreData {
   best: Record<string, Record<string, Rank>>;
   /** progress["<game>|<board key>"] */
   progress: Record<string, Stamped>;
-  /** pars["<game>|<board key>|<engine version>|<step limit>"] */
+  /** pars["<game>|<board key>|<engine version>|<solves>x<steps of each>"] */
   pars: Record<string, Stamped>;
 }
 
@@ -343,9 +343,9 @@ export function recordDay(data: StoreData, game: string, date: DateKey, record: 
   if (record.counted && finished(record.result)) creditDay(data.streak, date);
 }
 
-/** An attempt counts as finished when the player made a complete valid answer. */
+/** An attempt counts as finished when the player made a complete valid answer, without optimaru filling it in. */
 export function finished(result: PlayResult): boolean {
-  return result.outcome !== 'unfinished';
+  return result.outcome === 'joint' ? result.first !== null : result.outcome !== 'unfinished';
 }
 
 function creditDay(streak: Streak, date: DateKey): void {
@@ -387,8 +387,15 @@ export function progressKey(game: string, board: string): string {
   return `${game}|${board}`;
 }
 
-export function parKey(game: string, board: string, engineVersion: string, stepLimit: number): string {
-  return `${game}|${board}|${engineVersion}|${stepLimit}`;
+/** A par is what its solves were given: `solves` of them (seeds 0, 1, 2, ...) with `stepLimit` steps each. */
+export function parKey(
+  game: string,
+  board: string,
+  engineVersion: string,
+  stepLimit: number,
+  solves: number = 1
+): string {
+  return `${game}|${board}|${engineVersion}|${solves}x${stepLimit}`;
 }
 
 export function putStamped(entries: Record<string, Stamped>, key: string, value: unknown, at: number): void {

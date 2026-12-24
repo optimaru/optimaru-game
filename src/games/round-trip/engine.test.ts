@@ -1,7 +1,11 @@
 // Round Trip against the real engine module: the shared contract, and how good its par is.
 import { describe, expect, it } from 'vitest';
+import type { BoardRef } from '@/lib/board';
+import { dailyBoard, freeBoard } from '@/lib/board';
 import { createNodeEngine } from '@/lib/engine/node';
+import { levelOf } from '@/lib/game';
 import { testGameContract } from '@/lib/testing/gameContract';
+import { parUnderNode } from '@/lib/testing/par';
 import type { RoundTripInstance } from './model';
 import { model } from './model';
 
@@ -17,6 +21,8 @@ testGameContract(model, {
     { order: ['1'] },
     { order: [instance.stops + 1] },
   ],
+  // The loop begins with the stops that were kept, in their order.
+  holds: (_instance, answer, keep) => keep.order.every((stop, i) => answer.order[i] === stop),
 });
 
 /** The length of the shortest loop there is, by dynamic programming over the sets of stops visited. */
@@ -42,14 +48,15 @@ function shortest(instance: RoundTripInstance): number {
 }
 
 describe('par', () => {
-  it('is the shortest loop on small boards, by a method that shares nothing with the engine', async () => {
+  // By a method that shares nothing with the engine.
+  it('is the shortest loop there is, on small boards and on the first daily ones', async () => {
     const engine = createNodeEngine();
-    const level = model.levels[0]!;
-    for (let k = 0; k < 6; k++) {
-      const instance = model.generate(`exact/${k}`, level);
-      const options = { timeLimitMs: 60_000, stepLimit: level.parSteps, seed: 0 };
-      const { score } = await engine.solve('routing', model.toProblem(instance), options).result;
-      expect(model.valueOf(score)).toBe(shortest(instance));
+    const small = Array.from({ length: 6 }, (_, k): BoardRef => freeBoard(model, '10', `exact${k}`));
+    const daily = ['2026-12-24', '2026-12-25', '2026-12-26'].map((day) => dailyBoard(model, day));
+    for (const board of [...small, ...daily]) {
+      const level = levelOf(model, board.level);
+      const instance = model.generate(board.seed, level);
+      expect((await parUnderNode(model, instance, level, engine)).value, board.seed).toBe(shortest(instance));
     }
-  });
+  }, 120_000);
 });

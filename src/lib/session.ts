@@ -8,6 +8,11 @@
 //   done       the attempt is over: the player asked for optimaru's answer, or tied or beat par. The result
 //              is fixed. "Play again" starts a practice attempt at the same board.
 //
+// On the way the player may ask what comes out when their decisions stay and optimaru makes the rest ("Optimize from
+// here", src/lib/fill.ts). The session keeps what is due to the result: how often that was, and which answers are not
+// the player's alone, because the filled one was taken. Such an answer never ends the attempt by itself, and it is
+// neither the first try nor the best one.
+//
 // Par may arrive at any moment (the engine runs in the background) or not at all (the engine cannot start):
 // the board is playable in every case.
 import type { DateKey } from '@/lib/daily';
@@ -30,11 +35,11 @@ export interface ParFrame<Answer> {
   answer: Answer;
 }
 
-/** The engine's answer to a board. */
+/** The engine's answer to a board: the best one, where the level asks for several solves (Level.parSeeds). */
 export interface Par<Answer> {
   value: number;
   answer: Answer;
-  /** The new-best answers in order; the last one is `answer`. */
+  /** The new-best answers of the solve that found it, in order; the last one is `answer`. */
   frames: ParFrame<Answer>[];
   engine: EngineFacts;
 }
@@ -54,6 +59,7 @@ export type RematchState<Answer> =
   | { status: 'idle' }
   | {
       status: 'running';
+      /** Of all its solves together, like the figures of EngineFacts. */
       stepLimit: number;
       /** The engine's best so far, as it reports it. */
       best: { value: number | null; step: number; elapsedMs: number } | null;
@@ -75,14 +81,18 @@ export interface SessionState<Answer> {
   /** The undo history: answers[cursor] is the answer on the board. */
   answers: readonly Answer[];
   cursor: number;
+  /** For each of `answers` whether optimaru filled in a part of it, or of one it was made from. */
+  joint: readonly boolean[];
   /** evaluate() of the answer on the board. */
   evaluation: Evaluation;
-  /** The first complete valid answer of this attempt. */
+  /** The first complete valid answer of this attempt that is the player's own. */
   first: { value: number; timeMs: number } | null;
-  /** The best complete valid answer of this attempt: what the result is about. */
+  /** The best complete valid answer of the player's own: what the result is about, unless it is a joint one. */
   best: { value: number; answer: Answer } | null;
   /** Changes after the first try that gave a complete valid answer. */
   edits: number;
+  /** The answers the player asked optimaru to fill in before the end, each of them once. */
+  asked: readonly Answer[];
   clock: Clock;
   par: ParState<Answer>;
   /** Set when the attempt is done. */
@@ -101,6 +111,10 @@ export type SessionAction<Answer> =
   | { type: 'redo'; at: number }
   /** Back to the empty answer (one undo step, like any change). */
   | { type: 'reset'; at: number }
+  /** The player was told what comes out when `answer` stays as it is and optimaru makes the rest. */
+  | { type: 'asked'; answer: Answer }
+  /** The player takes the answer that optimaru filled in (one undo step). */
+  | { type: 'take'; answer: Answer; at: number }
   | { type: 'par'; par: Par<Answer>; at: number }
   | { type: 'parFailed'; reason: ParFailure }
   /** "Show optimaru's answer" (or "Finish" when there is no par). */
@@ -143,6 +157,9 @@ export interface SessionSnapshot {
   result: PlayResult | null;
   practice: boolean;
   startedOn: DateKey;
+  /** Only where there is something to say: optimaru was asked, a filled answer was taken. */
+  asked?: unknown[];
+  joint?: boolean[];
 }
 
 function sameAnswer(a: unknown, b: unknown): boolean {
@@ -162,6 +179,11 @@ export function elapsedMs(state: { clock: Clock }, at: number): number {
 /** The answer on the board. */
 export function currentAnswer<Answer>(state: SessionState<Answer>): Answer {
   return state.answers[state.cursor] as Answer;
+}
+
+/** Whether optimaru filled in a part of the answer on the board. */
+export function isJoint(state: SessionState<unknown>): boolean {
+  return state.joint[state.cursor] === true;
 }
 
 export function canUndo(state: SessionState<unknown>): boolean {
@@ -185,8 +207,8 @@ export function liveGap(state: SessionState<unknown>, better: 'lower' | 'higher'
 export function canReveal(state: SessionState<unknown>): boolean {
   if (state.phase === 'done') return false;
   if (state.par.status === 'pending') return false;
-  // Without a par there is something to finish only once the player has an answer.
-  if (state.par.status === 'failed') return state.best !== null;
+  // Without a par there is something to finish only once there is an answer.
+  if (state.par.status === 'failed') return state.best !== null || (isJoint(state) && isScored(state.evaluation));
   return true;
 }
 
@@ -201,10 +223,12 @@ export function createSession<Instance, Answer>(
       phase: 'building',
       answers: [empty],
       cursor: 0,
+      joint: [false],
       evaluation: model.evaluate(instance, empty),
       first: null,
       best: null,
       edits: 0,
+      asked: [],
       clock: { activeMs: 0, since: null, started: false },
       par: { status: 'pending' },
       result: null,
@@ -225,24 +249,23 @@ export function createSession<Instance, Answer>(
   }
 
   /** Puts `answer` on the board as a new history entry and scores it. */
-  function place(state: SessionState<Answer>, answer: Answer, at: number): SessionState<Answer> {
-    let answers = [...state.answers.slice(0, state.cursor + 1), answer];
-    if (answers.length > HISTORY_LIMIT) answers = answers.slice(answers.length - HISTORY_LIMIT);
+  function place(state: SessionState<Answer>, answer: Answer, at: number, shared: boolean): SessionState<Answer> {
+    const answers = [...state.answers.slice(0, state.cursor + 1), answer].slice(-HISTORY_LIMIT);
+    const joint = [...state.joint.slice(0, state.cursor + 1), shared].slice(-HISTORY_LIMIT);
     const clock = running(state.clock, at);
     const evaluation = model.evaluate(instance, answer);
     let { phase, first, best, edits } = state;
     if (isScored(evaluation)) {
-      if (first === null) {
-        first = { value: evaluation.value, timeMs: elapsedMs({ clock }, at) };
-        phase = 'polishing';
-      } else {
-        edits += 1;
-      }
-      if (best === null || strictlyBetter(evaluation.value, best.value, model.better)) {
-        best = { value: evaluation.value, answer };
+      phase = 'polishing';
+      if (!shared) {
+        if (first === null) first = { value: evaluation.value, timeMs: elapsedMs({ clock }, at) };
+        else edits += 1;
+        if (best === null || strictlyBetter(evaluation.value, best.value, model.better)) {
+          best = { value: evaluation.value, answer };
+        }
       }
     }
-    return { ...state, answers, cursor: answers.length - 1, evaluation, phase, first, best, edits, clock };
+    return { ...state, answers, joint, cursor: answers.length - 1, evaluation, phase, first, best, edits, clock };
   }
 
   /** Moves along the history without changing it. */
@@ -251,18 +274,37 @@ export function createSession<Instance, Answer>(
     return { ...state, cursor, evaluation: model.evaluate(instance, answer), clock: running(state.clock, at) };
   }
 
+  /**
+   * The answer the attempt comes to: the player's best. With a joint one on the board it is the best of those made since
+   * the filled answer was taken, unless the player's own is as good. One that was undone does not count.
+   */
+  function finalOf(state: SessionState<Answer>): { value: number; answer: Answer; shared: boolean } | null {
+    let final = state.best && { ...state.best, shared: false };
+    for (let i = state.cursor; i >= 0 && state.joint[i]; i--) {
+      const answer = state.answers[i] as Answer;
+      const evaluation = model.evaluate(instance, answer);
+      if (!isScored(evaluation)) continue;
+      if (final === null || strictlyBetter(evaluation.value, final.value, model.better)) {
+        final = { value: evaluation.value, answer, shared: true };
+      }
+    }
+    return final;
+  }
+
   function finish(state: SessionState<Answer>, at: number): SessionState<Answer> {
     const par = state.par.status === 'ready' ? state.par.par : null;
-    const { best, first } = state;
-    const gap = best && par ? gapTo(best.value, par.value, model.better) : null;
+    const { first } = state;
+    const final = finalOf(state);
+    const shared = final?.shared === true;
+    const gap = final && par ? gapTo(final.value, par.value, model.better) : null;
     const firstGap = first && par ? gapTo(first.value, par.value, model.better) : null;
     const clock = stopped(state.clock, at);
     const result: PlayResult = {
-      outcome: par === null ? 'solo' : gap === null ? 'unfinished' : gap.outcome,
-      value: best ? best.value : null,
+      outcome: shared ? 'joint' : par === null ? 'solo' : gap === null ? 'unfinished' : gap.outcome,
+      value: final ? final.value : null,
       par: par ? par.value : null,
       gap: gap ? gap.ratio : null,
-      rank: gap ? gap.rank : 0,
+      rank: gap && !shared ? gap.rank : 0,
       first: first
         ? {
             value: first.value,
@@ -274,15 +316,17 @@ export function createSession<Instance, Answer>(
       edits: state.edits,
       timeMs: clock.activeMs,
       engine: par ? par.engine : null,
+      ...(state.asked.length > 0 && { asked: state.asked.length }),
     };
     // The board ends on the answer the result is about.
-    let { answers, cursor, evaluation } = state;
-    if (best && !sameAnswer(answers[cursor], best.answer)) {
-      answers = [...answers.slice(0, cursor + 1), best.answer].slice(-HISTORY_LIMIT);
+    let { answers, joint, cursor, evaluation } = state;
+    if (final && !sameAnswer(answers[cursor], final.answer)) {
+      answers = [...answers.slice(0, cursor + 1), final.answer].slice(-HISTORY_LIMIT);
+      joint = [...joint.slice(0, cursor + 1), shared].slice(-HISTORY_LIMIT);
       cursor = answers.length - 1;
-      evaluation = model.evaluate(instance, best.answer);
+      evaluation = model.evaluate(instance, final.answer);
     }
-    return { ...state, phase: 'done', answers, cursor, evaluation, clock, result };
+    return { ...state, phase: 'done', answers, joint, cursor, evaluation, clock, result };
   }
 
   /** Tying or beating par ends the attempt by itself. */
@@ -295,11 +339,22 @@ export function createSession<Instance, Answer>(
     switch (action.type) {
       case 'edit': {
         if (state.phase === 'done' || sameAnswer(currentAnswer(state), action.answer)) return state;
-        return settle(place(state, action.answer, action.at), action.at);
+        // What is made of a joint answer is one too, until nothing of it is left.
+        const shared = isJoint(state) && !sameAnswer(action.answer, empty);
+        return settle(place(state, action.answer, action.at, shared), action.at);
       }
       case 'reset': {
         if (state.phase === 'done' || sameAnswer(currentAnswer(state), empty)) return state;
-        return place(state, empty, action.at);
+        return place(state, empty, action.at, false);
+      }
+      case 'asked': {
+        // Looking back after the end is no help, and the same question twice is one.
+        if (state.phase === 'done' || state.asked.some((answer) => sameAnswer(answer, action.answer))) return state;
+        return { ...state, asked: [...state.asked, action.answer] };
+      }
+      case 'take': {
+        if (state.phase === 'done' || sameAnswer(currentAnswer(state), action.answer)) return state;
+        return place(state, action.answer, action.at, true);
       }
       case 'undo':
         return canUndo(state) ? show(state, state.cursor - 1, action.at) : state;
@@ -352,6 +407,8 @@ export function createSession<Instance, Answer>(
       result: state.result,
       practice: state.practice,
       startedOn: state.startedOn,
+      ...(state.asked.length > 0 && { asked: [...state.asked] }),
+      ...(state.joint.includes(true) && { joint: [...state.joint] }),
     };
   }
 
@@ -361,12 +418,21 @@ export function createSession<Instance, Answer>(
     if (snap.v !== 1 || !Array.isArray(snap.answers) || snap.answers.length === 0) return null;
     if (snap.phase !== 'building' && snap.phase !== 'polishing' && snap.phase !== 'done') return null;
     if (snap.answers.length > HISTORY_LIMIT) return null;
-    const answers: Answer[] = [];
-    for (const item of snap.answers) {
-      const answer = model.readAnswer(instance, item);
-      if (answer === null) return null;
-      answers.push(answer);
-    }
+    const read = (list: readonly unknown[]): Answer[] | null => {
+      const all: Answer[] = [];
+      for (const item of list) {
+        const answer = model.readAnswer(instance, item);
+        if (answer === null) return null;
+        all.push(answer);
+      }
+      return all;
+    };
+    const answers = read(snap.answers);
+    const asked = read(Array.isArray(snap.asked) ? snap.asked : []);
+    if (answers === null || asked === null) return null;
+    const joint: unknown = snap.joint ?? answers.map(() => false);
+    if (!Array.isArray(joint) || joint.length !== answers.length) return null;
+    if (!joint.every((one): one is boolean => typeof one === 'boolean')) return null;
     const cursor = snap.cursor;
     if (typeof cursor !== 'number' || !Number.isInteger(cursor) || cursor < 0 || cursor >= answers.length) return null;
     if (!isDateKey(snap.startedOn) || typeof snap.practice !== 'boolean') return null;
@@ -390,24 +456,29 @@ export function createSession<Instance, Answer>(
       if (!isScored(evaluation) || evaluation.value !== snap.best.value) return null;
       best = { value: evaluation.value, answer };
     }
-    // A first try and a best answer come and go together, and the phase follows them.
+    // A first try and a best answer come and go together, and the phase follows them. Polishing without a first try is
+    // that of a filled answer, and nobody gets one without asking.
     if ((first === null) !== (best === null)) return null;
     if (snap.phase === 'building' && first !== null) return null;
-    if (snap.phase === 'polishing' && first === null) return null;
+    if (snap.phase === 'polishing' && first === null && asked.length === 0) return null;
+    const evaluation = model.evaluate(instance, answers[cursor] as Answer);
     let result: PlayResult | null = null;
     if (snap.phase === 'done') {
       if (!isPlayResult(snap.result)) return null;
       result = snap.result;
-      if ((result.value === null) !== (best === null) || (best !== null && result.value !== best.value)) return null;
+      const value = result.outcome === 'joint' ? evaluation.value : best && best.value;
+      if (result.value !== value) return null;
     }
     return {
       phase: snap.phase,
       answers,
       cursor,
-      evaluation: model.evaluate(instance, answers[cursor] as Answer),
+      joint,
+      evaluation,
       first,
       best,
       edits: snap.edits,
+      asked,
       clock: { activeMs: snap.activeMs, since: null, started: snap.activeMs > 0 || answers.length > 1 },
       par: { status: 'pending' },
       result,

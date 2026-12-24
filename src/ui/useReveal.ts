@@ -5,6 +5,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { planReplay } from '@/lib/replay';
 import type { PlayResult } from '@/lib/result';
+import type { Better } from '@/lib/scoring';
+import { atLeastAsGood } from '@/lib/scoring';
 import type { ParFrame } from '@/lib/session';
 import { prefersCalm } from './hooks';
 
@@ -24,7 +26,11 @@ export interface Reveal {
   skip(): void;
 }
 
-export function useReveal(result: PlayResult | null, frames: readonly ParFrame<unknown>[] | null): Reveal {
+export function useReveal(
+  result: PlayResult | null,
+  frames: readonly ParFrame<unknown>[] | null,
+  better: Better
+): Reveal {
   const plan = useMemo(() => planReplay(frames ? frames.length : 0), [frames]);
   const canReplay = plan.frames.length > 1;
   // The result whose opening is over. One that is there from the start was opened in an earlier visit.
@@ -33,7 +39,9 @@ export function useReveal(result: PlayResult | null, frames: readonly ParFrame<u
 
   const opening = result !== null && result !== opened && result.outcome !== 'solo' && !prefersCalm();
   // Worked out while rendering, so the first picture after the last move is already the first frame.
-  const replays = opening && canReplay && (result.outcome === 'behind' || result.outcome === 'unfinished');
+  const equal =
+    result !== null && result.value !== null && result.par !== null && atLeastAsGood(result.value, result.par, better);
+  const replays = opening && canReplay && !equal;
   const position = replays ? (at ?? 0) : at;
 
   const skip = useCallback(() => {

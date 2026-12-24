@@ -58,12 +58,6 @@ export function daysBetween(from: DateKey, to: DateKey): number {
   return dayIndex(to) - dayIndex(from);
 }
 
-/** 0 is Sunday, 6 is Saturday. */
-export function weekday(date: DateKey): number {
-  // 1970-01-01 was a Thursday.
-  return (((dayIndex(date) + 4) % 7) + 7) % 7;
-}
-
 /**
  * The calendar date at an instant: the visitor's local date, or the date in `timeZone` (an IANA name) when
  * one is given. The visitor's own zone is the default, read from the clock of the device.
@@ -112,12 +106,13 @@ export function openableDaily(value: unknown, today: DateKey): DateKey | null {
 }
 
 /**
- * The game featured on the home page on a day: it changes with the weekday among the live games, in catalog
- * order. With seven live games each weekday has its own; with one, it is that one. Null when none is live.
+ * The game featured on the home page on a day: the live games take turns, in catalog order, so each of them comes up
+ * once in as many days as there are games. Null when none is live.
  */
 export function featuredGame(date: DateKey, live: readonly GameId[]): GameId | null {
   if (live.length === 0) return null;
-  return live[weekday(date) % live.length] ?? null;
+  // Not negative for a day before the first board either.
+  return live[((dayIndex(date) % live.length) + live.length) % live.length] ?? null;
 }
 
 /** "Dec 24" / "12월 24일": the date of a board, in the page language (no weekday, no year). */

@@ -5,7 +5,7 @@ import { formatCount, formatEngineTime } from '@/lib/format';
 import type { Better } from '@/lib/scoring';
 import { formatGap, gapTo, rankName, strictlyBetter } from '@/lib/scoring';
 import type { ParFrame, SessionState } from '@/lib/session';
-import { liveGap } from '@/lib/session';
+import { isJoint, liveGap } from '@/lib/session';
 import { useTween } from './hooks';
 import Icon from './Icon';
 import Ranks from './Ranks';
@@ -13,6 +13,7 @@ import { shellText } from './shellText';
 import './status.css';
 
 const DASH = '\u2013';
+const FILL_LAMP = { solving: 'lamp--wait', ready: '', none: 'lamp--off', off: 'lamp--off' };
 
 export interface StatusProps {
   lang: Lang;
@@ -22,6 +23,17 @@ export interface StatusProps {
   format: (value: number) => string;
   /** The engine's answer on the board during a replay. */
   frame: ParFrame<unknown> | null;
+  /** While "Optimize from here" is open: its number stands on optimaru's side, and nothing about par. */
+  fill?: FillNumber | null;
+}
+
+export interface FillNumber {
+  /** The number of the answer on the board; null while there is none. */
+  value: number | null;
+  /** How many of the player's decisions are in it. */
+  kept: number;
+  /** 'solving' until the engine is done with it. 'none': it found no way on. 'off': it did not answer. */
+  state: 'solving' | 'ready' | 'none' | 'off';
 }
 
 /**
@@ -32,23 +44,27 @@ function LiveNumber({
   value,
   format,
   testId,
+  quiet = false,
 }: {
   value: number | null;
   format: (value: number) => string;
   testId: string;
+  /** For a number that is read out elsewhere: this one is only there to be found. */
+  quiet?: boolean;
 }) {
   const shown = useTween(value);
+  const Spoken = quiet ? 'span' : 'output';
   return (
     <span className="status-number num">
       <span aria-hidden="true">{shown === null ? DASH : format(shown)}</span>
-      <output className="visually-hidden" data-testid={testId}>
+      <Spoken className="visually-hidden" data-testid={testId}>
         {value === null ? DASH : format(value)}
-      </output>
+      </Spoken>
     </span>
   );
 }
 
-export default function Status({ lang, state, better, format, frame }: StatusProps) {
+export default function Status({ lang, state, better, format, frame, fill = null }: StatusProps) {
   const t = shellText[lang];
   const { evaluation, phase, result } = state;
   const done = phase === 'done';
@@ -64,9 +80,12 @@ export default function Status({ lang, state, better, format, frame }: StatusPro
   const second = state.rematch.status === 'ready' ? state.rematch.par : null;
   const theirs = second ?? par;
   const gap = second && mine !== null ? gapTo(mine, second.value, better) : liveGap(state, better);
+  // Nobody ranks an answer that optimaru filled in.
+  const joint = isJoint(state);
   const failed = state.par.status === 'failed';
   const sealed = phase === 'building' && !failed;
   const best = result?.value ?? null;
+  const solves = theirs?.engine.solves ?? 1;
   const ahead = frame !== null && frame.value !== null && best !== null && strictlyBetter(frame.value, best, better);
 
   return (
@@ -83,9 +102,11 @@ export default function Status({ lang, state, better, format, frame }: StatusPro
             </span>
           ) : gap ? (
             <span className="status-gap" data-testid="gap">
-              {!second && <Ranks rank={gap.rank} />}
+              {!second && !joint && <Ranks rank={gap.rank} />}
               <strong className="num">{formatGap(gap.ratio, lang)}</strong>
-              {second ? (
+              {joint ? (
+                <span>{t.together}</span>
+              ) : second ? (
                 <span className="status-words">{t.rematchGap}</span>
               ) : (
                 <span className={gap.rank === 5 ? 'visually-hidden' : 'status-words'}>{rankName(gap, lang)}</span>
@@ -102,7 +123,9 @@ export default function Status({ lang, state, better, format, frame }: StatusPro
           {t.engine}
           {ahead && <span className="status-ahead">{t.replayAhead}</span>}
         </span>
-        {sealed ? (
+        {fill ? (
+          <LiveNumber key="fill" value={fill.value} format={format} testId="filled" quiet />
+        ) : sealed ? (
           <span className="status-sealed" data-testid="sealed">
             <Icon name="lock" />
             <span>{t.sealed}</span>
@@ -111,7 +134,18 @@ export default function Status({ lang, state, better, format, frame }: StatusPro
           <LiveNumber value={frame ? frame.value : (theirs?.value ?? null)} format={format} testId="par" />
         )}
         <span className="status-sub">
-          {frame ? (
+          {fill ? (
+            <span className="status-lamp">
+              <span className={`lamp ${FILL_LAMP[fill.state]}`} aria-hidden="true" />
+              <span className="num">
+                {fill.state === 'solving'
+                  ? t.fillSolving
+                  : fill.state === 'off'
+                    ? t.off
+                    : t.fillKept(formatCount(fill.kept, lang))}
+              </span>
+            </span>
+          ) : frame ? (
             <span className="num">
               {t.replayStep(formatCount(frame.step, lang), formatEngineTime(frame.elapsedMs, lang))}
             </span>
@@ -119,7 +153,13 @@ export default function Status({ lang, state, better, format, frame }: StatusPro
             <span className="status-lamp" data-testid="engine-state">
               <span className={failed ? 'lamp lamp--off' : theirs ? 'lamp' : 'lamp lamp--wait'} aria-hidden="true" />
               <span>
-                {failed ? t.off : theirs ? t.doneIn(formatEngineTime(theirs.engine.elapsedMs, lang)) : t.solving}
+                {failed
+                  ? t.off
+                  : !theirs
+                    ? t.solving
+                    : solves > 1
+                      ? t.doneInSolves(formatCount(solves, lang), formatEngineTime(theirs.engine.elapsedMs, lang))
+                      : t.doneIn(formatEngineTime(theirs.engine.elapsedMs, lang))}
                 {theirs?.engine.limitedByTime && ` \u00b7 ${t.limited}`}
               </span>
             </span>

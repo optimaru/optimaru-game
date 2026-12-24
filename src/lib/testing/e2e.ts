@@ -11,13 +11,11 @@
 //   });
 import { expect, test as base } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
-import { createNodeEngine } from '@/lib/engine/node';
-import type { EngineModuleId } from '@/lib/engine/types';
-import type { GameModel, Level } from '@/lib/game';
+import { parUnderNode } from '@/lib/testing/par';
 import { layoutMap } from '@/ui/routeMapPaint';
 import type { MapNode } from '@/ui/routeMapPaint';
 
-export { expect };
+export { expect, parUnderNode };
 
 export interface GameTestOptions {
   /** The visitor's date: a daily board is the same one whenever the tests run. Default 2026-12-26, board #3. */
@@ -42,9 +40,9 @@ export const test = base.extend<GameTestOptions & { quiet: void }>({
       });
       page.on('pageerror', (error) => note(`uncaught: ${error.message}`));
       page.on('requestfailed', (request) => {
-        // A request that is cancelled because the visitor leaves the page did not fail.
+        // A request that is cancelled because the visitor leaves the page did not fail (each browser has its word).
         const reason = request.failure()?.errorText ?? '';
-        if (!/ERR_ABORTED/.test(reason)) note(`request: ${request.url()} ${reason}`);
+        if (!/ERR_ABORTED|BINDING_ABORTED|cancelled/.test(reason)) note(`request: ${request.url()} ${reason}`);
       });
       await use();
       expect(problems).toEqual([]);
@@ -71,6 +69,19 @@ export interface ShellParts {
   undo: Locator;
   redo: Locator;
   reset: Locator;
+  /** "Optimize from here". Only a game whose model has `decisions` has it, and only on its own page. */
+  ask: Locator;
+  /** What is there while that is open. `value` stands on optimaru's side of the status. */
+  fill: {
+    value: Locator;
+    back: Locator;
+    take: Locator;
+    /** Of an unfinished answer: what came out, in a sentence. */
+    said: Locator;
+    /** Of a finished one: the slider that says how many decisions stay, and the line about the costliest of them. */
+    range: Locator;
+    line: Locator;
+  };
   /** "Give up" while building, "Show optimaru's answer" after the first try, "Finish" without an engine. */
   reveal: Locator;
   /** Ends the replay. */
@@ -81,6 +92,10 @@ export interface ShellParts {
   shareText: Locator;
   copy: Locator;
   again: Locator;
+  /** "Where did the gap open?": opens the slider for a look back at a finished attempt. */
+  where: Locator;
+  /** The way on to another page (GameText.next), under the result. Absent while the site has no such page. */
+  next: Locator;
 }
 
 export function shellParts(page: Page): ShellParts {
@@ -98,6 +113,15 @@ export function shellParts(page: Page): ShellParts {
     undo: tools.nth(0),
     redo: tools.nth(1),
     reset: tools.nth(2),
+    ask: part('ask'),
+    fill: {
+      value: part('filled'),
+      back: part('fill-back'),
+      take: part('fill-take'),
+      said: part('fill-said'),
+      range: part('fill-range'),
+      line: part('fill-line'),
+    },
     reveal: part('reveal'),
     skip: part('skip'),
     result: part('result'),
@@ -105,6 +129,8 @@ export function shellParts(page: Page): ShellParts {
     shareText: part('share-text'),
     copy: part('copy'),
     again: part('again'),
+    where: part('where'),
+    next: part('next'),
   };
 }
 
@@ -140,7 +166,11 @@ export async function press(page: Page, at: PagePoint): Promise<void> {
   else await page.mouse.click(at.x, at.y);
 }
 
-/** Drags along points with a finger or with the mouse, a few steps to each. */
+/**
+ * Drags along points with a finger or with the mouse, a few steps to each. Playwright's own finger only taps. In
+ * Chromium the drag goes through the browser's input events; elsewhere the part of the page under the first point
+ * gets pointer events made here, which nothing can capture (`setPointerCapture` throws) and which scroll nothing.
+ */
 export async function drag(page: Page, points: readonly PagePoint[]): Promise<void> {
   const [from, ...rest] = points;
   if (!from) return;
@@ -150,8 +180,12 @@ export async function drag(page: Page, points: readonly PagePoint[]): Promise<vo
     for (let k = 1; k <= 6; k++) way.push({ x: at.x + ((to.x - at.x) * k) / 6, y: at.y + ((to.y - at.y) * k) / 6 });
     at = to;
   }
-  if (await touches(page)) {
-    // Playwright's touchscreen only taps: a drag goes through the browser's own input events (Chromium).
+  if (!(await touches(page))) {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    for (const point of way) await page.mouse.move(point.x, point.y);
+    await page.mouse.up();
+  } else if (page.context().browser()?.browserType().name() === 'chromium') {
     const session = await page.context().newCDPSession(page);
     const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: PagePoint[]): Promise<unknown> =>
       session.send('Input.dispatchTouchEvent', { type, touchPoints });
@@ -160,10 +194,36 @@ export async function drag(page: Page, points: readonly PagePoint[]): Promise<vo
     await touch('touchEnd', []);
     await session.detach();
   } else {
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    for (const point of way) await page.mouse.move(point.x, point.y);
-    await page.mouse.up();
+    await page.evaluate(
+      async ({ from, way }) => {
+        const part = document.elementFromPoint(from.x, from.y);
+        const finger = (type: string, { x, y }: { x: number; y: number }, buttons: number): void => {
+          const pointer = {
+            pointerId: 99,
+            pointerType: 'touch',
+            isPrimary: true,
+            button: type === 'pointermove' ? -1 : 0,
+          };
+          const event = {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            clientX: x,
+            clientY: y,
+            buttons,
+            ...pointer,
+          };
+          part?.dispatchEvent(new PointerEvent(type, event));
+        };
+        finger('pointerdown', from, 1);
+        for (const point of way) {
+          await new Promise((frame) => requestAnimationFrame(frame));
+          finger('pointermove', point, 1);
+        }
+        finger('pointerup', way.at(-1) ?? from, 0);
+      },
+      { from, way }
+    );
   }
 }
 
@@ -199,20 +259,4 @@ export async function findMap(
     Math.round(box.height)
   );
   return ({ x, y }) => ({ x: box.x + offsetX + x * scale, y: box.y + offsetY + y * scale });
-}
-
-/**
- * Par as the engine gives it under Node. The page computes its own in the browser, and both are the same: that
- * is what makes a board and its par the same for everyone.
- */
-export async function parUnderNode<Instance, Answer, M extends EngineModuleId, L extends Level>(
-  model: GameModel<Instance, Answer, M, L>,
-  instance: Instance,
-  level: L
-): Promise<{ answer: Answer; value: number }> {
-  const options = { timeLimitMs: 120_000, stepLimit: level.parSteps, seed: 0 };
-  const { solution, score } = await createNodeEngine().solve(model.module, model.toProblem(instance), options).result;
-  const value = model.valueOf(score);
-  if (value === null) throw new Error('The engine has no complete answer for this board.');
-  return { answer: model.fromSolution(instance, solution), value };
 }

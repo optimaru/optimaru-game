@@ -65,37 +65,86 @@ function changeText(lang: Lang, before: number, after: number): string {
 /** What a drag under way is doing, and where the pointer is (field units). */
 type Drag = { kind: 'draw'; x: number; y: number } | { kind: 'move'; stop: number; x: number; y: number };
 
-/** The scene of a finished answer or two, with no interaction: the reveal, the replay, the share card. */
+/**
+ * The scene of a finished answer or two, with no interaction: the reveal, the replay, the picture. The one in
+ * front has the numbers and the full colour. That is optimaru's, or the player's when it `won`.
+ */
 function comparisonScene(
   instance: RoundTripInstance,
   mine: readonly number[],
   rival: readonly number[] | null,
-  show: 'both' | 'mine' | 'rival'
+  show: 'both' | 'mine' | 'rival',
+  won: boolean
 ): RouteMapScene {
-  const routes: MapRoute[] = [];
-  const mineClosed = mine.length === instance.stops;
-  const minePath = mine.length === 0 ? [] : mineClosed ? [0, ...mine, 0] : [0, ...mine];
-  const showRival = rival !== null && show !== 'mine';
   // Both sides found the same loop: draw it once, numbered the way the player went round.
   const theirs = rival !== null && sameLoop(mine, rival) ? mine : rival;
-  if (show !== 'rival' || rival === null) {
-    routes.push({ id: 'mine', path: minePath, color: 1, style: showRival ? 'ghost' : 'solid' });
-  }
-  if (showRival && theirs) routes.push({ id: 'rival', path: [0, ...theirs, 0], color: 'go' });
-  // The numbers are those of the answer in front.
-  const front = showRival && theirs ? theirs : mine;
+  const mineClosed = mine.length === instance.stops;
+  const minePath = mine.length === 0 ? [] : mineClosed ? [0, ...mine, 0] : [0, ...mine];
+  const mineRoute: MapRoute = { id: 'mine', path: minePath, color: 1 };
+  const theirRoute: MapRoute | null = theirs && { id: 'rival', path: [0, ...theirs, 0], color: 'go' };
+  const mineInFront = theirs === null || show === 'mine' || (show === 'both' && won);
+
+  const routes: MapRoute[] = [];
+  if (theirRoute && show === 'both') routes.push({ ...(mineInFront ? theirRoute : mineRoute), style: 'ghost' });
+  routes.push(theirRoute && !mineInFront ? theirRoute : mineRoute);
   const place = new Map<number, number>();
-  front.forEach((stop, index) => place.set(stop, index + 1));
+  (mineInFront ? mine : theirs).forEach((stop, index) => place.set(stop, index + 1));
   const markers: MapMarker[] = [{ node: 0, shape: 'home', color: 'ink' }];
   for (let stop = 1; stop <= instance.stops; stop++) {
     const at = place.get(stop);
     markers.push(
       at === undefined
         ? { node: stop, color: 'idle', state: 'open' }
-        : { node: stop, color: showRival ? 'goInk' : 1, label: String(at) }
+        : { node: stop, color: mineInFront ? 1 : 'goInk', label: String(at) }
     );
   }
   return { width: FIELD, height: FIELD, grid: FIELD / 10, padding: 'none', nodes: instance.points, routes, markers };
+}
+
+/**
+ * "Optimize from here": the stops that stay are the player's way so far, and optimaru goes on from there. The loop the
+ * player has closed lies thin and faint under it, where there is one. While the engine works, `answer` is no more than
+ * what stays, and the board waits as it would for the next stop.
+ */
+function filledScene(
+  instance: RoundTripInstance,
+  mine: readonly number[],
+  keep: readonly number[],
+  answer: readonly number[]
+): RouteMapScene {
+  const last = keep.at(-1) ?? 0;
+  const whole = answer.length === instance.stops;
+  const routes: MapRoute[] = [];
+  if (mine.length === instance.stops && !sameLoop(mine, answer)) {
+    routes.push({ id: 'before', path: [0, ...mine, 0], color: 1, style: 'ghost' });
+  }
+  if (!whole) routes.push({ id: 'home-leg', path: [last, 0], color: 'idle', style: 'dashed' });
+  else if (keep.length < instance.stops) {
+    routes.push({ id: 'rival', path: [last, ...answer.slice(keep.length), 0], color: 'go' });
+  }
+  routes.push({ id: 'mine', path: keep.length === instance.stops ? [0, ...keep, 0] : [0, ...keep], color: 1 });
+
+  const place = new Map(answer.map((stop, index) => [stop, index + 1]));
+  const markers: MapMarker[] = [{ node: 0, shape: 'home', color: 'ink', ring: keep.length === 0 ? 'head' : undefined }];
+  for (let stop = 1; stop <= instance.stops; stop++) {
+    const at = place.get(stop);
+    markers.push(
+      at === undefined
+        ? { node: stop, color: 'idle', state: 'open' }
+        : {
+            node: stop,
+            color: at <= keep.length ? 1 : 'goInk',
+            label: String(at),
+            ring: stop === last && keep.length < instance.stops ? 'head' : undefined,
+          }
+    );
+  }
+  return { width: FIELD, height: FIELD, grid: FIELD / 10, padding: 'none', nodes: instance.points, routes, markers };
+}
+
+/** Whether the player's loop is complete and shorter than optimaru's. */
+function beats(instance: RoundTripInstance, mine: readonly number[], rival: readonly number[]): boolean {
+  return mine.length === instance.stops && loopLength(instance, mine) < loopLength(instance, rival);
 }
 
 export default function Board({
@@ -105,8 +154,10 @@ export default function Board({
   evaluation,
   commit,
   locked,
+  fill,
   rival,
   show,
+  target,
   say,
 }: BoardProps<RoundTripInstance, RoundTripAnswer>) {
   const words = t[lang];
@@ -131,7 +182,13 @@ export default function Board({
   }, [drag, closed, order, instance]);
 
   const scene = useMemo<RouteMapScene>(() => {
-    if (locked) return comparisonScene(instance, order, rival ? rival.order : null, show);
+    if (fill) return filledScene(instance, order, fill.keep.order, fill.answer.order);
+    if (locked) {
+      // During the replay optimaru is still on its way: who has won shows when it has arrived.
+      const arrived = rival !== null && loopLength(instance, rival.order) === target;
+      const won = arrived && beats(instance, order, rival.order);
+      return comparisonScene(instance, order, rival ? rival.order : null, show, won);
+    }
 
     const shown = preview ?? order;
     const place = new Map<number, number>();
@@ -226,7 +283,7 @@ export default function Board({
       spots,
       tether,
     };
-  }, [instance, order, closed, locked, rival, show, lifted, drag, preview, words, lang]);
+  }, [instance, order, closed, locked, fill, rival, show, target, lifted, drag, preview, words, lang]);
 
   const onTap = (target: MapTarget): void => {
     if (locked) return;
@@ -317,23 +374,19 @@ export default function Board({
   return <RouteMap scene={scene} label={words.map(instance.stops)} onTap={onTap} onDrag={onDrag} />;
 }
 
-/** The board as a picture: the player's loop, with optimaru's over it when there is one. */
+/** The board as a picture: both loops, the better one in front. */
 export function paintBoard(
   context: CanvasRenderingContext2D,
   box: { x: number; y: number; width: number; height: number },
-  picture: BoardPicture<RoundTripInstance, RoundTripAnswer>
+  { instance, answer, rival, palette }: BoardPicture<RoundTripInstance, RoundTripAnswer>
 ): void {
-  const scene = comparisonScene(
-    picture.instance,
-    picture.answer.order,
-    picture.rival ? picture.rival.order : null,
-    'both'
-  );
+  const won = rival !== null && beats(instance, answer.order, rival.order);
+  const scene = comparisonScene(instance, answer.order, rival ? rival.order : null, 'both', won);
   context.save();
   context.translate(box.x, box.y);
   context.beginPath();
   context.rect(0, 0, box.width, box.height);
   context.clip();
-  paintMap(context, scene, layoutMap(scene, box.width, box.height), picture.palette);
+  paintMap(context, scene, layoutMap(scene, box.width, box.height), palette);
   context.restore();
 }

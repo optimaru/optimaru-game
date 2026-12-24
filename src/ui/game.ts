@@ -33,6 +33,20 @@ export interface BoardProps<Instance, Answer> {
   /** Which answers to draw once `rival` is there. */
   show: 'both' | 'mine' | 'rival';
   /**
+   * The engine's number, from the moment the page shows it beside the player's own (after the first try); null
+   * before, and where there is none. For a board on which the number is a place: a finishing line in a chart.
+   */
+  target?: number | null;
+  /**
+   * "Optimize from here": the board as optimaru fills it in around decisions of the player, null while nobody asks for
+   * it. `keep` holds the decisions that stay, `answer` is a whole answer that contains them (or `keep` once more, for as
+   * long as the engine works on it). It is drawn in the place of the player's `answer`: what is in `keep` in the player's
+   * colour, all the rest in optimaru's green. The board is `locked` and `rival` is null meanwhile. When a finished answer
+   * is looked back at, `keep` runs from nothing to all of it, and the board may show `answer` faintly beside the fill.
+   * Only a game whose model has `decisions` ever gets one.
+   */
+  fill?: { keep: Answer; answer: Answer } | null;
+  /**
    * A short line for the hint under the board, also read out by a screen reader: what just happened, or
    * what the next tap will do. Null puts the standing hint back.
    */
@@ -41,9 +55,16 @@ export interface BoardProps<Instance, Answer> {
 
 /** What `paint` gets to draw a board into a picture (the share card). */
 export interface BoardPicture<Instance, Answer> {
+  /** The language of the page, for a board with words on it. */
+  lang: Lang;
   instance: Instance;
   answer: Answer;
   rival: Answer | null;
+  /**
+   * The words for the player's side, for a board that names the two: "Me", or "Together" where optimaru filled in a part
+   * of the answer. The shell always gives them. The other side is "optimaru".
+   */
+  who?: string;
   /** The design tokens of the page's theme. */
   palette: MapPalette;
 }
@@ -53,6 +74,11 @@ export interface Game<Instance, Answer, M extends EngineModuleId = EngineModuleI
   Board: ComponentType<BoardProps<Instance, Answer>>;
   /** Width / height of the box the board is given. Default 1: a square. */
   aspect?: number;
+  /**
+   * The same where the window is wide enough (900px) for the board to stand beside its numbers, and in the picture
+   * of the result. For a board with rows of a finger's height, which is taller than wide on a phone. Default: `aspect`.
+   */
+  wideAspect?: number;
   /**
    * Draws the board into a box of a canvas, for a picture of the result. The context is in CSS pixels and
    * the box is clear. Optional: a game without it gets a card with the numbers only.

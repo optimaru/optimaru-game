@@ -14,7 +14,6 @@ import {
   isDateKey,
   localDateKey,
   openableDaily,
-  weekday,
 } from './daily';
 
 describe('date keys', () => {
@@ -54,13 +53,6 @@ describe('date keys', () => {
 
   it('refuses to count from something that is not a date', () => {
     expect(() => dayIndex('yesterday')).toThrow(RangeError);
-  });
-
-  it('knows the weekday', () => {
-    expect(weekday('1970-01-01')).toBe(4);
-    expect(weekday('2026-12-24')).toBe(4);
-    expect(weekday('2026-12-27')).toBe(0);
-    expect(weekday('1969-12-28')).toBe(0);
   });
 });
 
@@ -140,11 +132,10 @@ describe('the featured game', () => {
     }
   });
 
-  it('gives each of seven games one weekday', () => {
-    expect(all).toHaveLength(7);
-    const week = Array.from({ length: 7 }, (_, day) => featuredGame(addDays('2026-12-24', day), all));
-    expect(new Set(week).size).toBe(7);
-    expect(featuredGame('2026-12-31', all)).toBe(week[0]);
+  it('gives every game its turn, before the first board too', () => {
+    const turn = Array.from({ length: all.length }, (_, day) => featuredGame(addDays('2026-12-20', day), all));
+    expect(new Set(turn).size).toBe(all.length);
+    expect(featuredGame(addDays('2026-12-20', all.length), all)).toBe(turn[0]);
   });
 
   it('is none when nothing is live', () => {

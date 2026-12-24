@@ -444,9 +444,24 @@ export default function RouteMap({ scene, label, onTap, onDrag, still = false }:
     refresh();
   };
 
+  /** Ends a press without a tap, and a drag without a drop. */
+  const letGo = (held: Press): void => {
+    press.current = null;
+    setHover(null);
+    if (held.dragging && held.target?.target.kind === 'node') {
+      const { node } = held.target.target;
+      live.current.onDrag?.({ phase: 'cancel', node, ...fieldPoint(held.x, held.y), over: null });
+    }
+  };
+
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
-    // One pointer at a time: a second finger changes nothing.
-    if (event.button !== 0 || press.current) return;
+    if (event.button !== 0) return;
+    if (press.current) {
+      // One pointer at a time: a second finger changes nothing. A first finger, while one is thought to be down,
+      // says that nobody told of that one's end: it is over now, or every later tap would be taken for a second.
+      if (!event.isPrimary) return;
+      letGo(press.current);
+    }
     const { x, y } = pointOf(event);
     const target = targetAt(x, y);
     press.current = {
@@ -506,15 +521,9 @@ export default function RouteMap({ scene, label, onTap, onDrag, still = false }:
     else if (held.target.tappable) live.current.onTap?.(held.target.target);
   };
 
+  /** The browser has taken the pointer away (a system gesture, a call): the press is over, and nothing is done. */
   const onPointerCancel = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
-    const held = press.current;
-    if (!held || held.pointer !== event.pointerId) return;
-    press.current = null;
-    setHover(null);
-    if (held.dragging && held.target?.target.kind === 'node') {
-      const { node } = held.target.target;
-      live.current.onDrag?.({ phase: 'cancel', node, ...fieldPoint(held.x, held.y), over: null });
-    }
+    if (press.current?.pointer === event.pointerId) letGo(press.current);
   };
 
   // A finger that lands on a mark which can be dragged must not scroll the page; a finger anywhere else on
@@ -605,6 +614,7 @@ export default function RouteMap({ scene, label, onTap, onDrag, still = false }:
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
+        onLostPointerCapture={onPointerCancel}
         onPointerLeave={() => setHover(null)}
       />
       {layout &&

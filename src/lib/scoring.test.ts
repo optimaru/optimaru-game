@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { atLeastAsGood, bestRank, formatGap, formatPercent, gapTo, rankName, squares, strictlyBetter } from './scoring';
+import {
+  atLeastAsGood,
+  bestIndex,
+  bestRank,
+  formatGap,
+  formatPercent,
+  gapTo,
+  rankName,
+  squares,
+  strictlyBetter,
+} from './scoring';
 
 describe('gapTo', () => {
   it('ranks at the edges with exact arithmetic', () => {
@@ -100,5 +110,14 @@ describe('comparing', () => {
     expect(atLeastAsGood(2, 2, 'lower')).toBe(true);
     expect(atLeastAsGood(2, 2, 'higher')).toBe(true);
     expect(atLeastAsGood(3, 2, 'lower')).toBe(false);
+  });
+});
+
+describe('bestIndex', () => {
+  it('is the first of the best, whichever way the game counts', () => {
+    expect(bestIndex([7, 5, 9, 5], 'lower')).toBe(1);
+    expect(bestIndex([7, 9, 5, 9], 'higher')).toBe(1);
+    expect(bestIndex([3], 'lower')).toBe(0);
+    expect(bestIndex([], 'lower')).toBe(-1);
   });
 });

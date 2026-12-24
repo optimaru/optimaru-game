@@ -9,6 +9,7 @@ import {
   createSession,
   currentAnswer,
   elapsedMs,
+  isJoint,
   liveGap,
 } from './session';
 
@@ -51,6 +52,10 @@ function run(...actions: Array<SessionAction<Numbers>>): SessionState<Numbers> {
 }
 const edit = (at: number, ...answer: number[]): SessionAction<Numbers> => ({ type: 'edit', answer, at });
 const arrives = (value: number, at = 0): SessionAction<Numbers> => ({ type: 'par', par: par(value), at });
+const asks = (...answer: number[]): SessionAction<Numbers> => ({ type: 'asked', answer });
+const takes = (at: number, ...answer: number[]): SessionAction<Numbers> => ({ type: 'take', answer, at });
+const reveal = (at: number): SessionAction<Numbers> => ({ type: 'reveal', at });
+const undo = (at: number): SessionAction<Numbers> => ({ type: 'undo', at });
 
 describe('building', () => {
   it('starts with an empty board and a clock that has not started', () => {
@@ -234,6 +239,126 @@ describe('the end', () => {
   });
 });
 
+describe('asking optimaru to fill in the rest', () => {
+  it('is counted once for every answer asked about', () => {
+    const state = run(arrives(6), edit(0, 9), asks(9), asks(9), edit(1, 9, 2), asks(9, 2), undo(2), asks(9));
+    expect(state.asked).toEqual([[9], [9, 2]]);
+    expect(state).toMatchObject({ phase: 'building', first: null, best: null });
+    const done = [edit(3, 9, 1, 2), reveal(4)].reduce(session.reduce, state);
+    // It was help on the way: the rank is the player's own all the same.
+    expect(done.result).toMatchObject({ outcome: 'behind', value: 12, rank: 1, asked: 2 });
+    // Looking back afterwards is not.
+    expect(session.reduce(done, asks(9, 1, 2))).toBe(done);
+  });
+
+  it('is not mentioned where nobody asked', () => {
+    expect(run(arrives(6), edit(0, 9, 1, 2), reveal(1)).result).not.toHaveProperty('asked');
+  });
+});
+
+describe('taking what optimaru filled in', () => {
+  it('is one undo step, and neither a first try nor a best answer', () => {
+    const own = run(arrives(6), edit(0, 9), asks(9));
+    const state = session.reduce(own, takes(5_000, 9, 1, 2));
+    expect(currentAnswer(state)).toEqual([9, 1, 2]);
+    expect(isJoint(state)).toBe(true);
+    expect(state).toMatchObject({ phase: 'polishing', first: null, best: null, edits: 0 });
+    expect(liveGap(state, 'lower')?.outcome).toBe('behind');
+    const back = session.reduce(state, undo(6_000));
+    expect(currentAnswer(back)).toEqual([9]);
+    expect(isJoint(back)).toBe(false);
+    // The number is out now, and so is par.
+    expect(back.phase).toBe('polishing');
+    // Goes on alone: the first try is the player's, and so is the result.
+    const alone = [edit(7_000, 9, 1), edit(9_000, 9, 1, 3), reveal(9_500)].reduce(session.reduce, back);
+    expect(alone.first).toEqual({ value: 13, timeMs: 9_000 });
+    expect(alone.result).toMatchObject({ outcome: 'behind', value: 13, asked: 1 });
+  });
+
+  it('makes a joint result: no rank, and what was the player\u2019s own beside it', () => {
+    const state = run(
+      arrives(6),
+      edit(0, 9, 1, 2),
+      asks(9, 1, 2),
+      takes(1_000, 5, 1, 2),
+      edit(2_000, 5, 1, 3),
+      edit(4_000, 7, 1, 3)
+    );
+    expect(isJoint(state)).toBe(true);
+    const { result, answers, cursor } = session.reduce(state, reveal(5_000));
+    expect(result).toMatchObject({
+      outcome: 'joint',
+      value: 8,
+      gap: 2 / 6,
+      rank: 0,
+      first: { value: 12, rank: 1 },
+      edits: 0,
+      asked: 1,
+    });
+    // Its best, not its last.
+    expect(answers[cursor]).toEqual([5, 1, 2]);
+  });
+
+  it('never ends the attempt by itself, even at par: the player may still undo it', () => {
+    const taken = run(edit(0, 1), asks(1), takes(1, 1, 2, 3), arrives(6));
+    expect(taken).toMatchObject({ phase: 'polishing', result: null });
+    expect(session.reduce(taken, reveal(2)).result).toMatchObject({ outcome: 'joint', gap: 0, rank: 0, first: null });
+    const alone = [undo(2), edit(3, 1, 2), edit(4, 1, 2, 3)].reduce(session.reduce, taken);
+    expect(alone.result).toMatchObject({ outcome: 'tie', rank: 5, asked: 1 });
+  });
+
+  it('does not count when it was undone or started over', () => {
+    const taken = run(arrives(6), edit(0, 9, 1, 2), asks(9, 1, 2), takes(1, 5, 1, 2));
+    expect([undo(2), reveal(3)].reduce(session.reduce, taken).result).toMatchObject({ outcome: 'behind', value: 12 });
+    const over = session.reduce(taken, { type: 'reset', at: 2 });
+    expect(isJoint(over)).toBe(false);
+    expect([edit(3, 8, 1, 2), reveal(4)].reduce(session.reduce, over).result).toMatchObject({
+      outcome: 'behind',
+      value: 11,
+    });
+    // Taken apart by hand down to nothing is starting over as well.
+    expect(isJoint([edit(3, 5), edit(4)].reduce(session.reduce, taken))).toBe(false);
+  });
+
+  it('gives way to an answer of the player\u2019s own that is as good', () => {
+    const state = run(arrives(6), edit(0, 5, 1, 2), edit(1, 9, 1, 2), asks(9, 1, 2), takes(2, 1, 2, 5), reveal(3));
+    expect(state.result).toMatchObject({ outcome: 'behind', value: 8, edits: 1 });
+    expect(currentAnswer(state)).toEqual([5, 1, 2]);
+    expect(isJoint(state)).toBe(false);
+  });
+
+  it('is nothing when it is the answer on the board', () => {
+    const state = run(arrives(6), edit(0, 9, 1, 2), asks(9, 1, 2));
+    expect(session.reduce(state, takes(1, 9, 1, 2))).toBe(state);
+  });
+
+  it('is over with the attempt', () => {
+    const done = run(arrives(6), edit(0, 9, 1, 2), reveal(1));
+    expect(session.reduce(done, takes(2, 5, 1, 2))).toBe(done);
+    const again = [{ type: 'again' } as const, edit(3, 4)].reduce(session.reduce, done);
+    expect(again).toMatchObject({ asked: [], practice: true });
+  });
+
+  it('can be finished when the engine is gone after a reload', () => {
+    const taken = run(edit(0, 9), asks(9), takes(1, 9, 1, 2), { type: 'parFailed', reason: 'unavailable' });
+    expect(canReveal(taken)).toBe(true);
+    expect(session.reduce(taken, reveal(2)).result).toMatchObject({
+      outcome: 'joint',
+      value: 12,
+      par: null,
+      gap: null,
+    });
+    expect(canReveal(session.reduce(taken, undo(2)))).toBe(false);
+  });
+
+  it('keeps its place in a long history', () => {
+    let state = run(arrives(6), edit(0, 9), asks(9), takes(1, 9, 1, 2));
+    for (let i = 0; i < HISTORY_LIMIT + 20; i++) state = session.reduce(state, edit(i, i + 10));
+    expect(state.joint).toHaveLength(HISTORY_LIMIT);
+    expect(isJoint(state)).toBe(true);
+  });
+});
+
 describe('without an engine', () => {
   const failed: SessionAction<Numbers> = { type: 'parFailed', reason: 'unavailable' };
 
@@ -347,6 +472,17 @@ describe('a stored attempt', () => {
     done: run(arrives(6), edit(0, 9, 1, 2), { type: 'reveal', at: 1_000 }),
     'looked at': run(arrives(6), edit(0, 9), { type: 'reveal', at: 1_000 }),
     practice: run(arrives(6), edit(0, 9, 1, 2), { type: 'reveal', at: 1 }, { type: 'again' }, edit(5, 4)),
+    asked: run(edit(0, 9), asks(9), edit(1_000, 9, 1)),
+    taken: run(edit(0, 9), asks(9), takes(1_000, 9, 1, 2)),
+    'taken and undone': run(edit(0, 9), asks(9), takes(1_000, 9, 1, 2), undo(2_000), edit(2_500, 9, 1)),
+    'finished together': run(arrives(6), edit(0, 9), asks(9), takes(1_000, 9, 1, 2), reveal(2_000)),
+    'finished together, after a first try': run(
+      arrives(6),
+      edit(0, 9, 1, 2),
+      asks(9, 1, 2),
+      takes(1_000, 5, 1, 2),
+      reveal(2_000)
+    ),
   };
 
   for (const [name, state] of Object.entries(states)) {
@@ -384,9 +520,24 @@ describe('a stored attempt', () => {
       // Numbers are scored again: a stored one that is better than its answer is a hand edit.
       { best: { value: 1, answer: [8, 1, 2] } },
       { best: { value: 11, answer: [8, 1] } },
+      { joint: [true] },
+      { joint: [0, 0, 1] },
+      { asked: [[1, 2, 3, 4]] },
     ];
     for (const change of wrong) expect(session.restore({ ...good, ...change }), JSON.stringify(change)).toBeNull();
     for (const other of [null, undefined, 5, 'x', [], {}]) expect(session.restore(other)).toBeNull();
     expect(session.restore(good)).not.toBeNull();
+    // Nor is a joint result whose number is not that of its answer.
+    const together = session.snapshot(states['finished together']!, 3_000);
+    expect(session.restore({ ...together, result: { ...together.result, value: 1 } })).toBeNull();
+    // A board without a first try is polished only after a filled answer was taken.
+    const taken = session.snapshot(states.taken!, 3_000);
+    expect(session.restore({ ...taken, asked: undefined })).toBeNull();
+  });
+
+  it('of a visit before there was anything to ask comes back too', () => {
+    const { asked, joint, ...before } = session.snapshot(states.polishing!, 3_000);
+    expect([asked, joint]).toEqual([undefined, undefined]);
+    expect(session.restore(before)).toMatchObject({ asked: [], joint: [false, false, false] });
   });
 });

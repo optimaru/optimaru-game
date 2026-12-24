@@ -17,6 +17,8 @@ const result: PlayResult = {
 describe('isPlayResult', () => {
   it('accepts a result after a trip through JSON', () => {
     expect(isPlayResult(JSON.parse(JSON.stringify(result)))).toBe(true);
+    expect(isPlayResult({ ...result, engine: { ...result.engine, solves: 5, seed: 3 } })).toBe(true);
+    expect(isPlayResult({ ...result, outcome: 'joint', rank: 0, first: null, asked: 2 })).toBe(true);
     expect(isPlayResult({ ...result, outcome: 'solo', par: null, gap: null, rank: 0, engine: null })).toBe(true);
     expect(isPlayResult({ ...result, outcome: 'unfinished', value: null, gap: null, rank: 0, first: null })).toBe(true);
   });
@@ -36,6 +38,8 @@ describe('isPlayResult', () => {
       { timeMs: Number.NaN },
       { engine: { ...result.engine, version: 20 } },
       { engine: { ...result.engine, limitedByTime: undefined } },
+      { engine: { ...result.engine, solves: 'five' } },
+      { engine: { ...result.engine, seed: -1 } },
     ];
     for (const change of wrong) expect(isPlayResult({ ...result, ...change }), JSON.stringify(change)).toBe(false);
     for (const other of [null, undefined, 1, 'x', [], {}]) expect(isPlayResult(other)).toBe(false);

@@ -312,6 +312,17 @@ describe('the streak', () => {
     expect(currentStreak(data, '2027-02-10')).toBe(1);
   });
 
+  it('counts a board finished together with optimaru only after an answer of the player\u2019s own', () => {
+    const data = emptyData();
+    const joint = result({ outcome: 'joint', rank: 0 });
+    play(data, '2027-02-09', { result: { ...joint, first: null } });
+    expect(currentStreak(data, '2027-02-09')).toBe(0);
+    play(data, '2027-02-10', { result: joint });
+    expect(currentStreak(data, '2027-02-10')).toBe(1);
+    recordBest(data, 'round-trip', '18', joint.rank);
+    expect(bestOf(data, 'round-trip', '18')).toBe(0);
+  });
+
   it('does not run backwards when the clock does', () => {
     const data = emptyData();
     play(data, '2027-02-10');
@@ -327,5 +338,6 @@ describe('keys', () => {
     expect(progressKey('round-trip', '18|round-trip:2026-12-24')).toBe('round-trip|18|round-trip:2026-12-24');
     expect(parKey('round-trip', 'b', '0.20.0', 20_000)).not.toBe(parKey('round-trip', 'b', '0.20.1', 20_000));
     expect(parKey('round-trip', 'b', '0.20.0', 20_000)).not.toBe(parKey('round-trip', 'b', '0.20.0', 200_000));
+    expect(parKey('round-trip', 'b', '0.20.0', 20_000)).not.toBe(parKey('round-trip', 'b', '0.20.0', 20_000, 5));
   });
 });

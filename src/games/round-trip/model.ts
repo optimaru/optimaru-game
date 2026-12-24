@@ -42,12 +42,22 @@ export interface RoundTripAnswer {
   order: readonly number[];
 }
 
-// Par step limits: see docs/adding-a-game.md, "Choosing the par step limit".
+// Par is the best of eight short solves: a solve that is stuck stays stuck, and another seed is the better use of the
+// same steps. How the numbers were found: docs/adding-a-game.md, "Choosing the par step limit".
+const parSeeds = 8;
 const levels: readonly RoundTripLevel[] = [
-  { id: '10', stops: 10, spacing: 150, parSteps: 20_000, label: { en: '10 stops', ko: '지점 10개' } },
-  { id: '18', stops: 18, spacing: 120, parSteps: 20_000, free: false, label: { en: '18 stops', ko: '지점 18개' } },
-  { id: '25', stops: 25, spacing: 100, parSteps: 20_000, label: { en: '25 stops', ko: '지점 25개' } },
-  { id: '40', stops: 40, spacing: 84, parSteps: 20_000, label: { en: '40 stops', ko: '지점 40개' } },
+  { id: '10', stops: 10, spacing: 150, parSteps: 3_000, parSeeds, label: { en: '10 stops', ko: '지점 10개' } },
+  {
+    id: '18',
+    stops: 18,
+    spacing: 120,
+    parSteps: 3_000,
+    parSeeds,
+    free: false,
+    label: { en: '18 stops', ko: '지점 18개' },
+  },
+  { id: '25', stops: 25, spacing: 100, parSteps: 5_000, parSeeds, label: { en: '25 stops', ko: '지점 25개' } },
+  { id: '40', stops: 40, spacing: 84, parSteps: 5_000, parSeeds, label: { en: '40 stops', ko: '지점 40개' } },
 ];
 
 // ---------------------------------------------------------------------------------------------------------
@@ -212,6 +222,53 @@ export function nearestFirst(instance: RoundTripInstance): number[] {
   return order;
 }
 
+/** Home and the stops on the outline of the board (their convex hull), the way round one walks it. */
+function outlineOf(points: readonly Point[]): number[] {
+  const sorted = points.map((_, node) => node);
+  const at = (node: number): Point => points[node] as Point;
+  sorted.sort((a, b) => at(a).x - at(b).x || at(a).y - at(b).y);
+  // From left to right along one side, and back along the other: a node that the side would bend in at is not on it.
+  const side = (nodes: readonly number[]): number[] => {
+    const chain: number[] = [];
+    for (const node of nodes) {
+      while (chain.length > 1) {
+        const [a, b, c] = [at(chain[chain.length - 2] as number), at(chain[chain.length - 1] as number), at(node)];
+        if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0) break;
+        chain.pop();
+      }
+      chain.push(node);
+    }
+    return chain.slice(0, -1);
+  };
+  return [...side(sorted), ...side([...sorted].reverse())];
+}
+
+/**
+ * The loop most people see first: around the outline, with every other stop taken in where it adds the least, the
+ * least first.
+ */
+export function outlineFirst(instance: RoundTripInstance): number[] {
+  const loop = outlineOf(instance.points);
+  const left = new Set(instance.points.keys());
+  for (const node of loop) left.delete(node);
+  while (left.size > 0) {
+    let pick = 0;
+    let place = 0;
+    let least = Infinity;
+    for (const node of left) {
+      for (let e = 0; e < loop.length; e++) {
+        const [from, to] = [loop[e] as number, loop[(e + 1) % loop.length] as number];
+        const added = leg(instance, from, node) + leg(instance, node, to) - leg(instance, from, to);
+        if (added < least) [pick, place, least] = [node, e + 1, added];
+      }
+    }
+    loop.splice(place, 0, pick);
+    left.delete(pick);
+  }
+  const home = loop.indexOf(0);
+  return [...loop.slice(home + 1), ...loop.slice(0, home)];
+}
+
 /**
  * What moveIntoLeg(order, stop, legIndex) adds to the length of the loop; negative when the loop gets shorter.
  * Only the legs at the stop's old and new place change, so nothing else is added up.
@@ -315,35 +372,42 @@ function layout(rng: Rng, level: RoundTripLevel): Point[] | null {
   return points;
 }
 
-/** How many layouts a seed may try before the most wasteful one so far is taken. */
-const LAYOUT_TRIES = 30;
-/** A board is worth playing when going to the nearest stop every time wastes at least this many percent. */
-const MIN_WASTE_PERCENT = 10;
+/** How many layouts a seed may try before the best one so far is taken. */
+const LAYOUT_TRIES = 200;
+/**
+ * A board is worth playing when both plans that come to mind miss: going to the nearest stop every time by at least
+ * MIN_NEAREST percent, and going around the outline by at least MIN_OUTLINE. The second is a good plan. Without that
+ * rule it was the shortest loop on every fourth daily board, and a careful player was done at first sight.
+ */
+const MIN_NEAREST = 10;
+const MIN_OUTLINE = 1;
 
 function instanceOf(points: readonly Point[]): RoundTripInstance {
   return { stops: points.length - 1, points, matrix: matrixOf(points) };
 }
 
-/** By how many percent the nearest-stop-first loop is longer than a tidy one, rounded down. */
-export function wastePercent(instance: RoundTripInstance): number {
-  const greedy = nearestFirst(instance);
-  const greedyLength = loopLength(instance, greedy);
-  const tidyLength = loopLength(instance, tidy(instance, greedy));
-  return tidyLength === 0 ? 0 : Math.floor(((greedyLength - tidyLength) * 100) / tidyLength);
+/** By how many percent the two plans are longer than the best loop that tidying them up leads to, rounded down. */
+export function waste(instance: RoundTripInstance): { nearest: number; outline: number } {
+  const plans = { nearest: nearestFirst(instance), outline: outlineFirst(instance) };
+  const tidied = Object.values(plans).map((order) => loopLength(instance, tidy(instance, order)));
+  const best = Math.min(...tidied);
+  const over = (order: readonly number[]): number => Math.floor(((loopLength(instance, order) - best) * 100) / best);
+  return { nearest: over(plans.nearest), outline: over(plans.outline) };
 }
 
 function generate(seed: string, level: RoundTripLevel): RoundTripInstance {
   let best: RoundTripInstance | null = null;
-  let bestWaste = -1;
+  let bestWorth = -1;
   for (let attempt = 0; attempt < LAYOUT_TRIES; attempt++) {
     const points = layout(createRng(`${seed}#${attempt}`), level);
     if (points === null) continue;
     const instance = instanceOf(points);
-    const waste = wastePercent(instance);
-    if (waste >= MIN_WASTE_PERCENT) return instance;
-    if (waste > bestWaste) {
+    const { nearest, outline } = waste(instance);
+    if (nearest >= MIN_NEAREST && outline >= MIN_OUTLINE) return instance;
+    const worth = Math.min(nearest / MIN_NEAREST, outline / MIN_OUTLINE);
+    if (worth > bestWorth) {
       best = instance;
-      bestWaste = waste;
+      bestWorth = worth;
     }
   }
   if (best) return best;
@@ -401,7 +465,7 @@ function readAnswer(instance: RoundTripInstance, raw: unknown): RoundTripAnswer 
   return { order: order as number[] };
 }
 
-function toProblem(instance: RoundTripInstance): RoutingProblem {
+function toProblem(instance: RoundTripInstance, keep?: RoundTripAnswer): RoutingProblem {
   const nodeCount = instance.stops + 1;
   let longest = 0;
   for (const d of instance.matrix) longest = Math.max(longest, d);
@@ -419,6 +483,8 @@ function toProblem(instance: RoundTripInstance): RoutingProblem {
     service: zeros,
     vehicles: 1,
     capacity: 1,
+    // The loop begins with the stops that are decided already, in their order.
+    ...(keep && keep.order.length > 0 && { fixed: [keep.order] }),
   };
 }
 
@@ -442,5 +508,10 @@ export const model: GameModel<RoundTripInstance, RoundTripAnswer, 'routing', Rou
   fromSolution: (_instance, solution): RoundTripAnswer => ({ order: [...(solution.routes[0] ?? [])] }),
   // The engine counts a distance as a cost: its soft score is minus the loop length.
   valueOf: (score: EngineScore) => (score.hard === 0 && score.medium === 0 ? 0 - score.soft : null),
+  // Every stop is one decision, in the order of the loop.
+  decisions: {
+    count: (_instance, { order }) => order.length,
+    first: (_instance, { order }, k) => ({ order: order.slice(0, k) }),
+  },
   text,
 };

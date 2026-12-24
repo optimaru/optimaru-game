@@ -18,14 +18,19 @@ import type { BoardRef } from '@/lib/board';
 import { boardKey, boardQuery } from '@/lib/board';
 import { formatDay } from '@/lib/daily';
 import { getEngine } from '@/lib/engine';
+import { bestKeeping, isSettled } from '@/lib/fill';
+import { formatCount } from '@/lib/format';
+import type { NextPage } from '@/lib/game';
+import { parSeedsOf } from '@/lib/game';
 import { page } from '@/lib/paths';
 import type { Play } from '@/lib/play';
 import { startPlay } from '@/lib/play';
-import { formatPercent, gapTo } from '@/lib/scoring';
+import { atLeastAsGood, formatPercent, gapTo } from '@/lib/scoring';
 import type { SessionState } from '@/lib/session';
-import { REMATCH_FACTOR, canRedo, canReveal, canUndo, currentAnswer } from '@/lib/session';
+import { REMATCH_FACTOR, canRedo, canReveal, canUndo, currentAnswer, isJoint, liveGap } from '@/lib/session';
 import { shareText } from '@/lib/share';
 import { currentStreak, dayRecord, finished } from '@/lib/storage';
+import FillPanel from './FillPanel';
 import type { AnyGame } from './game';
 import { pageStore, prefersCalm, today, useStoreData } from './hooks';
 import Icon from './Icon';
@@ -49,13 +54,19 @@ export interface GameShellProps {
   menu?: ReactNode;
   /** One more way on in the result card: a new board. */
   after?: ReactNode;
+  /** The page this game leads to (GameText.next), when the site has it: a line under the result card. */
+  next?: NextPage;
 }
 
 type View = 'both' | 'mine' | 'rival';
 
-function frameStyle(id: GameId, aspect: number): CSSProperties {
-  // The player's side is in the game's own colour, optimaru's in green.
-  return { '--gs-aspect': String(aspect), '--gs-mine': `var(--series-${catalogEntry(id).series})` } as CSSProperties;
+function frameStyle(id: GameId, { aspect = 1, wideAspect = aspect }: Pick<AnyGame, 'aspect' | 'wideAspect'>) {
+  return {
+    '--gs-narrow-aspect': String(aspect),
+    '--gs-wide-aspect': String(wideAspect),
+    // The player's side is in the game's own colour, optimaru's in green.
+    '--gs-mine': `var(--series-${catalogEntry(id).series})`,
+  } as CSSProperties;
 }
 
 function boardName(board: BoardRef, levelLabel: string, lang: Lang): string {
@@ -89,12 +100,14 @@ function Shell({
   variant = 'page',
   menu,
   after,
+  next,
 }: GameShellProps & { play: Play<unknown, unknown> }) {
   const t = shellText[lang];
   const { model, Board } = game;
   const entry = catalogEntry(model.id);
   const home = variant === 'home';
   const state: SessionState<unknown> = useSyncExternalStore(play.subscribe, play.getState);
+  const fill = useSyncExternalStore(play.subscribe, play.getFill);
   const data = useStoreData();
   const root = useRef<HTMLElement>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -104,12 +117,12 @@ function Shell({
 
   const { evaluation, result, practice } = state;
   const done = state.phase === 'done';
-  const early = state.first === null;
+  const early = state.phase === 'building';
   const untouched = state.answers.length === 1;
   const par = state.par.status === 'ready' ? state.par.par : null;
   const rematch = state.rematch.status === 'ready' ? state.rematch.par : null;
   const answer = currentAnswer(state);
-  const reveal = useReveal(result, done && par && !rematch ? par.frames : null);
+  const reveal = useReveal(result, done && par && !rematch ? par.frames : null, model.better);
   const { stage, frame } = reveal;
 
   useEffect(() => {
@@ -126,6 +139,46 @@ function Shell({
     const target = home ? shell : shell.querySelector('.status');
     target?.scrollIntoView({ block: home ? 'nearest' : 'start', behavior: prefersCalm() ? 'auto' : 'smooth' });
   }, [stage, home]);
+
+  // ---- "Optimize from here" ----
+  const decided = model.decisions?.count(play.instance, answer) ?? 0;
+  const canAsk = !home && model.decisions !== undefined && state.par.status !== 'failed';
+  const filled = fill && bestKeeping(fill, fill.keep, model.better);
+  const settled = fill !== null && isSettled(fill, fill.keep, model.better);
+  const keep = useMemo(
+    () => (fill ? model.decisions?.first(play.instance, fill.base, fill.keep) : null),
+    [model, play, fill]
+  );
+  const open = fill !== null;
+  const strip = fill?.finished === true;
+  useEffect(() => {
+    const shell = root.current;
+    if (!open || !shell) return;
+    // The strip needs more room than the buttons it takes the place of, and the card that leads to it is further down.
+    // So on a phone the numbers and the board go to the top of the window; beside the board it is enough to see them.
+    if (strip) {
+      const beside = window.matchMedia('(min-width: 900px)').matches;
+      const how = { block: beside ? 'nearest' : 'start', behavior: prefersCalm() ? 'auto' : 'smooth' } as const;
+      shell.querySelector('.status')?.scrollIntoView(how);
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      play.back();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      // The focus goes back to the button that opened it, which is there again with the next picture. Only a keyboard
+      // has to be shown where that is.
+      requestAnimationFrame(() => {
+        if (document.activeElement !== null && document.activeElement !== document.body) return;
+        const button = shell.querySelector<HTMLElement>('[data-ask]');
+        button?.focus({ preventScroll: true });
+        if (button?.matches(':focus-visible')) button.scrollIntoView({ block: 'nearest' });
+      });
+    };
+  }, [open, strip, play]);
 
   // ---- "give up" asks twice ----
   useEffect(() => {
@@ -148,7 +201,7 @@ function Shell({
 
   // Ctrl+Z (Cmd+Z) and its opposites, as everywhere else.
   useEffect(() => {
-    if (done) return;
+    if (done || open) return;
     const onKeyDown = (event: KeyboardEvent): void => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.defaultPrevented) return;
       if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]'))
@@ -161,7 +214,7 @@ function Shell({
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [done, act, play]);
+  }, [done, open, act, play]);
 
   // ---- the lines around the board ----
   const levelLabel = play.level.label[lang];
@@ -190,7 +243,17 @@ function Shell({
   if (stage === 'play') {
     hint = said ?? (evaluation.complete ? model.text.polish[lang] : model.text.build[lang]);
   } else if (stage === 'opening') {
-    hint = result?.outcome === 'tie' ? t.openingNote : result?.outcome === 'beat' ? t.beatOpeningNote : t.replayNote;
+    const solves = par?.engine.solves ?? 1;
+    hint =
+      result?.outcome === 'joint' && result.value === result.par
+        ? t.headJoint
+        : result !== null && result.value === result.par
+          ? t.openingNote
+          : result?.outcome === 'beat'
+            ? t.beatOpeningNote
+            : solves > 1
+              ? t.replayNoteSolves(formatCount(solves, lang))
+              : t.replayNote;
   } else if (result) {
     hint = headline(lang, result);
   }
@@ -221,7 +284,7 @@ function Shell({
       name: practice ? `${name} \u00b7 ${t.practice}` : name,
       result,
       format,
-      aspect: game.aspect ?? 1,
+      aspect: game.wideAspect ?? game.aspect ?? 1,
       paint: game.paint && {
         draw: game.paint,
         instance: play.instance,
@@ -232,6 +295,19 @@ function Shell({
   }, [lang, model, entry, name, practice, t, result, format, game, play, answer, par]);
 
   // ---- what stands where the tools are ----
+  // An answer that optimaru helped with does not end the attempt, not even at par: then there is only this left.
+  const gap = liveGap(state, model.better);
+  const atPar = !done && isJoint(state) && gap !== null && gap.outcome !== 'behind';
+  const revealWords =
+    state.par.status === 'failed' || atPar
+      ? t.finish
+      : early
+        ? armed
+          ? t.revealSure
+          : t.revealEarly
+        : state.par.status === 'pending'
+          ? t.revealWaiting
+          : t.reveal;
   let tools: ReactNode;
   if (stage === 'play') {
     tools = (
@@ -243,23 +319,42 @@ function Shell({
           // Nobody gives up before the first move: its place is kept, and nothing is offered in it.
           <span className="gs-main" />
         ) : (
-          <button
-            type="button"
-            className={early || state.par.status === 'pending' ? 'btn btn--ghost gs-main' : 'btn btn--go gs-main'}
-            onClick={showAnswer}
-            disabled={!canReveal(state)}
-            data-testid="reveal"
-          >
-            {state.par.status === 'failed'
-              ? t.finish
-              : early
-                ? armed
-                  ? t.revealSure
-                  : t.revealEarly
-                : state.par.status === 'pending'
-                  ? t.revealWaiting
-                  : t.reveal}
-          </button>
+          <>
+            {canAsk && (
+              <button
+                type="button"
+                className="btn btn--ghost gs-main"
+                onClick={() => act(play.ask)}
+                disabled={decided === 0 || !evaluation.valid}
+                data-ask
+                data-testid="ask"
+              >
+                {t.ask}
+              </button>
+            )}
+            <button
+              type="button"
+              className={
+                early || state.par.status === 'pending'
+                  ? `btn btn--ghost gs-main${canAsk ? ' gs-quiet' : ''}`
+                  : 'btn btn--go gs-main'
+              }
+              onClick={showAnswer}
+              disabled={!canReveal(state)}
+              aria-label={revealWords}
+              data-armed={armed || undefined}
+              data-testid="reveal"
+            >
+              {revealWords === t.reveal && canAsk ? (
+                <>
+                  <span className="gs-long">{revealWords}</span>
+                  <span className="gs-short">{t.revealShort}</span>
+                </>
+              ) : (
+                revealWords
+              )}
+            </button>
+          </>
         )}
       </>
     );
@@ -316,6 +411,18 @@ function Shell({
     );
   }
 
+  const shownFill = useMemo(
+    () => (keep === null || keep === undefined ? null : { keep, answer: filled ? filled.answer : keep }),
+    [keep, filled]
+  );
+  // A look back is for a gap: after a tie or a win no decision cost anything.
+  const gapped =
+    result !== null &&
+    result.value !== null &&
+    result.par !== null &&
+    !atLeastAsGood(result.value, result.par, model.better) &&
+    decided > 1;
+
   const title = (
     <header className="gs-head">
       {home ? <h2 className="gs-title">{entry.title[lang]}</h2> : <h1 className="gs-title">{entry.title[lang]}</h1>}
@@ -344,7 +451,7 @@ function Shell({
       data-phase={state.phase}
       data-stage={stage}
       data-game={model.id}
-      style={frameStyle(model.id, game.aspect ?? 1)}
+      style={frameStyle(model.id, game)}
     >
       <div className="gs-top">
         {title}
@@ -358,26 +465,57 @@ function Shell({
           answer={answer}
           evaluation={evaluation}
           commit={commit}
-          locked={done}
-          rival={!done ? null : frame ? frame.answer : ((rematch ?? par)?.answer ?? null)}
+          locked={done || open}
+          fill={shownFill}
+          rival={!done || open ? null : frame ? frame.answer : ((rematch ?? par)?.answer ?? null)}
           show={view}
+          target={state.phase === 'building' ? null : ((rematch ?? par)?.value ?? null)}
           say={setSaid}
         />
       </div>
 
       <div className="gs-side">
         {friend && <p className="gs-friend">{friend}</p>}
-        <Status lang={lang} state={state} better={model.better} format={format} frame={frame} />
+        <Status
+          lang={lang}
+          state={state}
+          better={model.better}
+          format={format}
+          frame={frame}
+          fill={
+            fill && {
+              value: fill.finished || settled ? (filled?.value ?? null) : null,
+              kept: fill.keep,
+              state: fill.failed ? 'off' : !settled ? 'solving' : filled ? 'ready' : 'none',
+            }
+          }
+        />
+        {fill && (
+          <FillPanel
+            lang={lang}
+            fill={fill}
+            better={model.better}
+            format={format}
+            over={done}
+            onKeep={play.keepOnly}
+            onBack={play.back}
+            onTake={() => {
+              play.take();
+              setSaid(t.filled);
+            }}
+          />
+        )}
         <p
           className={stage === 'settled' && !home ? 'visually-hidden' : 'gs-hint'}
           role="status"
+          hidden={open}
           data-testid="hint"
           data-headline={stage === 'settled' || undefined}
         >
           {hint}
           {home && sharing.sent && ` ${sentText(lang, sharing.sent)}`}
         </p>
-        {tools && <div className="gs-tools">{tools}</div>}
+        {tools && !open && <div className="gs-tools">{tools}</div>}
         {state.par.status === 'failed' && !done && (
           <p className="gs-notice" data-testid="engine-off">
             <span className="lamp lamp--off" aria-hidden="true" />
@@ -399,12 +537,22 @@ function Shell({
             vs={vs}
             found={par?.frames.at(-1) ?? null}
             rematch={state.rematch}
-            rematchSteps={play.level.parSteps * REMATCH_FACTOR}
+            rematchSteps={play.level.parSteps * parSeedsOf(play.level).length * REMATCH_FACTOR}
             onRematch={play.rematch}
             onAgain={() => act(play.again)}
+            onWhere={canAsk && gapped ? (open ? play.back : play.ask) : null}
+            whereOpen={open}
           >
             {after}
           </ResultCard>
+        )}
+        {stage === 'settled' && !home && next && (
+          <p className="gs-next" data-testid="next">
+            {next.text[lang]}{' '}
+            <a className="text-link" href={page(lang, next.path) + (next.query?.(board) ?? '')}>
+              {next.label[lang]}
+            </a>
+          </p>
         )}
       </div>
     </section>
@@ -418,18 +566,20 @@ function Shell({
 export function ShellSkeleton({
   lang,
   id,
-  aspect = 1,
+  aspect,
+  wideAspect,
   failed = false,
 }: {
   lang: Lang;
   id: GameId;
   aspect?: number;
+  wideAspect?: number;
   failed?: boolean;
 }) {
   const t = shellText[lang];
   const entry = catalogEntry(id);
   return (
-    <section className="gs gs--waiting" data-variant="page" style={frameStyle(id, aspect)}>
+    <section className="gs gs--waiting" data-variant="page" style={frameStyle(id, { aspect, wideAspect })}>
       <div className="gs-top">
         <header className="gs-head">
           <h1 className="gs-title">{entry.title[lang]}</h1>
@@ -507,7 +657,8 @@ export default function GameShell(props: GameShellProps) {
   if (!play) {
     // The home page has a still drawing in the box until a board stands there.
     if (variant === 'home') return null;
-    return <ShellSkeleton lang={lang} id={game.model.id} aspect={game.aspect} failed={failed} />;
+    const { aspect, wideAspect } = game;
+    return <ShellSkeleton lang={lang} id={game.model.id} aspect={aspect} wideAspect={wideAspect} failed={failed} />;
   }
   return <Shell key={key} {...props} play={play} />;
 }

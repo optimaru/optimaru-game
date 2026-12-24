@@ -1,0 +1,143 @@
+/* "Optimize from here" (FillPanel.tsx): the sentence, the strip of a finished answer, the ways on. */
+
+.fill {
+  display: grid;
+  gap: var(--space-8);
+  order: 4;
+  min-width: 0;
+}
+
+.fill-says {
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* The strip is the slider: left of the grip the decisions that stay, on the player's colour; right of it optimaru's
+ * part, on its own. The bars belong to the player wherever they stand: they are what the decisions cost. */
+.fill-strip {
+  --fill-grip: 20px;
+  position: relative;
+  padding-inline: calc(var(--fill-grip) / 2);
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.fill-bars {
+  position: relative;
+  display: flex;
+  height: 56px;
+  /* The number over the highest bar takes its room from all of them alike: their heights are there to be compared. */
+  padding-top: calc(1.2 * var(--text-2xs) + var(--space-4));
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--gs-mine, var(--ink)) 14%, var(--surface)) calc(var(--fill-at) * 100%),
+    var(--go-wash) calc(var(--fill-at) * 100%)
+  );
+}
+
+.fill-bar {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+}
+
+.fill-bar > i {
+  position: relative;
+  width: min(100% - 2px, 14px);
+  min-height: 3px;
+  background: var(--gs-mine, var(--ink));
+  opacity: 0.5;
+  transition: height 0.2s ease-out;
+}
+
+/* Not known yet. */
+.fill-bar[data-state='open'] > i {
+  background: var(--idle);
+}
+
+.fill-bar[data-most] > i {
+  opacity: 1;
+}
+
+.fill-bar b {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  color: var(--ink);
+  font-size: var(--text-2xs);
+  font-style: normal;
+  font-weight: 650;
+  line-height: 1.2;
+  translate: -50%;
+}
+
+.fill-grip {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--fill-at) * 100%);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+
+.fill-grip::after {
+  position: absolute;
+  bottom: calc(var(--fill-grip) / -2);
+  left: 50%;
+  width: var(--fill-grip);
+  height: var(--fill-grip);
+  border: 3px solid var(--paper);
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  content: '';
+  translate: -50%;
+}
+
+/* For the keyboard and for a screen reader: the pointer has the whole strip. */
+.fill-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fill-range:focus-visible + .fill-bars {
+  outline: 2px solid var(--go-ink);
+  outline-offset: 3px;
+}
+
+.fill-line {
+  padding-top: var(--space-4);
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  line-height: 1.4;
+}
+
+/* Side by side at every width, also where the shell gives its main button a line of its own. */
+.gs[data-variant] .fill-ways > .gs-main {
+  flex: 1 1 0;
+}
+
+/* With the numbers on top of the window, all of it fits what a phone's browser leaves of the page. */
+@media (max-width: 639px) {
+  .fill {
+    gap: var(--space-6);
+  }
+
+  .fill-bars {
+    height: var(--tap);
+  }
+
+  .fill :is(.fill-says, .fill-line) {
+    font-size: var(--text-caption);
+    line-height: 1.35;
+  }
+}

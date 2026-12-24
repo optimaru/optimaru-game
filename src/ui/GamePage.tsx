@@ -45,11 +45,14 @@ const t = {
 export interface GamePageProps {
   lang: Lang;
   id: GameId;
-  /** The board's width / height, for the box shown until the game's code is there. */
+  /** The board's width / height (Game.aspect, Game.wideAspect), for the box shown until the game's code is there. */
   aspect?: number;
+  wideAspect?: number;
+  /** Whether the site has the page the game leads to (GameText.next); only the server can tell. */
+  nextIsOpen?: boolean;
 }
 
-export default function GamePage({ lang, id, aspect }: GamePageProps) {
+export default function GamePage({ lang, id, aspect, wideAspect, nextIsOpen = false }: GamePageProps) {
   const [game, setGame] = useState<AnyGame | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -67,11 +70,11 @@ export default function GamePage({ lang, id, aspect }: GamePageProps) {
       gone = true;
     };
   }, [id]);
-  if (!game) return <ShellSkeleton lang={lang} id={id} aspect={aspect} failed={failed} />;
-  return <Boards game={game} lang={lang} />;
+  if (!game) return <ShellSkeleton lang={lang} id={id} aspect={aspect} wideAspect={wideAspect} failed={failed} />;
+  return <Boards game={game} lang={lang} nextIsOpen={nextIsOpen} />;
 }
 
-function Boards({ game, lang }: { game: AnyGame; lang: Lang }) {
+function Boards({ game, lang, nextIsOpen }: { game: AnyGame; lang: Lang; nextIsOpen: boolean }) {
   const words = t[lang];
   const { model } = game;
   const [link, setLink] = useState<BoardLink>(() => readBoard(model, window.location.search, today()));
@@ -153,9 +156,10 @@ function Boards({ game, lang }: { game: AnyGame; lang: Lang }) {
     </div>
   );
 
-  // The way on from a result: today's puzzle after an older one, another board after a free one, and free play
-  // at another size once today's puzzle is done.
-  const next = levels.find((level) => level.id !== model.dailyLevel) ?? levels[0];
+  // The way on from a result: today's puzzle after an older one, another board after a free one, and once
+  // today's puzzle is done free play at the next size up from it, or at the largest there is.
+  const sizeOf = (id: string): number => model.levels.findIndex((level) => level.id === id);
+  const next = levels.find((level) => sizeOf(level.id) > sizeOf(model.dailyLevel)) ?? levels.at(-1);
   const onward =
     day === null
       ? { words: words.playNext, go: () => openFree(board.level) }
@@ -168,5 +172,15 @@ function Boards({ game, lang }: { game: AnyGame; lang: Lang }) {
     </button>
   );
 
-  return <GameShell game={game} lang={lang} board={board} vs={link.vs} menu={menu} after={after} />;
+  return (
+    <GameShell
+      game={game}
+      lang={lang}
+      board={board}
+      vs={link.vs}
+      menu={menu}
+      after={after}
+      next={nextIsOpen ? model.text.next : undefined}
+    />
+  );
 }

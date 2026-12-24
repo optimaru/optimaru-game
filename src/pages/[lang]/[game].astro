@@ -12,6 +12,9 @@ import type { Lang } from '@/i18n';
 import { locales } from '@/i18n';
 import Base from '@/layouts/Base.astro';
 import { moduleUseCase } from '@/lib/engine/types';
+import type { GameText } from '@/lib/game';
+import { hasPage } from '@/lib/pages';
+import { page } from '@/lib/paths';
 import GamePage from '@/ui/GamePage';
 import { ShellSkeleton } from '@/ui/GameShell';
 
@@ -23,7 +26,10 @@ export function getStaticPaths() {
 const lang = Astro.params.lang as Lang;
 const id = Astro.params.game as GameId;
 const entry = catalogEntry(id);
-const { model, aspect = 1 } = await loadGame(id);
+const { model, aspect, wideAspect } = await loadGame(id);
+const text: GameText = model.text;
+// Where the game leads, once there is a page: until then neither this page nor the board says a word of it.
+const next = text.next && hasPage(text.next.path) ? text.next : undefined;
 
 const t = {
   en: {
@@ -31,6 +37,7 @@ const t = {
     about: 'About this problem',
     name: 'In textbooks',
     useCase: 'The optimaru use case that solves it, in Python',
+    ownModel: 'How a model of your own is built on the engine, as this game does',
     source: 'The engine on GitHub',
   },
   ko: {
@@ -38,18 +45,22 @@ const t = {
     about: '이 문제에 대하여',
     name: '교과서에서 부르는 이름',
     useCase: '이 문제를 푸는 optimaru 유스케이스 (Python)',
+    ownModel: '이 게임처럼 엔진 위에 나만의 모델을 만드는 방법 (영어)',
     source: 'GitHub의 엔진 소스',
   },
 }[lang];
 
-const docs = `https://developers.optimaru.com/docs/python/${moduleUseCase[model.module as keyof typeof moduleUseCase]}/?lang=${lang}`;
+const useCase = moduleUseCase[model.module as keyof typeof moduleUseCase];
+const docs = useCase
+  ? { href: `https://developers.optimaru.com/docs/python/${useCase}/?lang=${lang}`, label: t.useCase }
+  : { href: 'https://github.com/optimaru/optimaru/blob/v0.20.0/docs/extending.md', label: t.ownModel };
 ---
 
 <Base lang={lang} title={entry.title[lang]} description={entry.pitch[lang]} path={id}>
   <div class="game wrap" data-game-page={id}>
     <noscript><p class="tag">{t.noScript}</p></noscript>
-    <GamePage client:only="react" lang={lang} id={id} aspect={aspect}>
-      <ShellSkeleton slot="fallback" lang={lang} id={id} aspect={aspect} />
+    <GamePage client:only="react" {lang} {id} {aspect} {wideAspect} nextIsOpen={next !== undefined}>
+      <ShellSkeleton slot="fallback" {lang} {id} {aspect} {wideAspect} />
     </GamePage>
   </div>
 
@@ -57,10 +68,11 @@ const docs = `https://developers.optimaru.com/docs/python/${moduleUseCase[model.
     <div class="about wrap">
       <h2 class="h-subsection" id="about-title">{t.about}</h2>
       <div class="prose">
-        {(model.text.about[lang] as readonly string[]).map((paragraph) => <p>{paragraph}</p>)}
+        {text.about[lang].map((paragraph) => <p>{paragraph}</p>)}
+        {next && <p>{next.text[lang]} <a href={page(lang, next.path)}>{next.label[lang]}</a></p>}
         <p class="about-links">
           <span>{t.name}: {entry.problem[lang]}</span>
-          <ExternalLink lang={lang} href={docs}>{t.useCase}</ExternalLink>
+          <ExternalLink lang={lang} href={docs.href}>{docs.label}</ExternalLink>
           <ExternalLink lang={lang} href="https://github.com/optimaru/optimaru">{t.source}</ExternalLink>
         </p>
       </div>
@@ -82,7 +94,7 @@ const docs = `https://developers.optimaru.com/docs/python/${moduleUseCase[model.
   .game {
     display: grid;
     gap: var(--space-12);
-    padding-top: var(--space-16);
+    padding-top: var(--space-8);
   }
 
   .about {
@@ -94,6 +106,12 @@ const docs = `https://developers.optimaru.com/docs/python/${moduleUseCase[model.
     display: grid;
     gap: var(--space-6);
     justify-items: start;
+  }
+
+  @media (min-width: 640px) {
+    .game {
+      padding-top: var(--space-16);
+    }
   }
 
   @media (min-width: 900px) {

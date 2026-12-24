@@ -1,98 +1,63 @@
-// Not a test of the site but the measurement behind a game's par step limits (docs/adding-a-game.md, "Choosing
-// the par step limit"). It runs only when it is asked to, on the real engine under Node, for any game that is
-// registered:
+// The measurement behind a game's par: how many steps, and from how many seeds (docs/adding-a-game.md, "Choosing
+// the par step limit"). `npm test` only sees that it works; asked for, it measures a registered game:
 //
-//   MEASURE_PAR=round-trip npx vitest run src/games/measure-par.test.ts
+//   MEASURE_PAR=round-trip LEVEL=25 npx vitest run src/games/measure-par.test.ts
 //
-// and writes a table to .cache/par-<game>.txt as it goes. Options, as environment variables: LEVEL=25 (one
-// level only), BOARDS=20, STEPS=1000,5000,20000 (the limits to compare), SEEDS=4 (extra solves with the largest
-// limit from other seeds, which make the reference better). Milliseconds are those of this machine under Node.
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+// and writes a table per level to .cache/par-<game>-<level>.txt, new after every ten boards. Options, as
+// environment variables: LEVEL (one level only; levels can be measured side by side), BOARDS=100,
+// STEPS=5000,20000,50000 (the step limits to compare), SEEDS=1,3,5 (for each, par as the best of so many seeds).
+//
+// Every row is compared with the best answer that any of the runs found, which is no proof that there is
+// nothing better: a game whose boards can be solved exactly compares with that in its own test.
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { it } from 'vitest';
-import { createNodeEngine } from '@/lib/engine/node';
-import type { AnyGameModel } from '@/lib/game';
-import { gapTo, strictlyBetter } from '@/lib/scoring';
+import { describe, expect, it } from 'vitest';
+import { levelOf } from '@/lib/game';
+import { measurePar, parTable } from '@/lib/testing/measurePar';
+import type { ParMeasure } from '@/lib/testing/measurePar';
 import type { GameId } from './catalog';
 import { loadGame } from './registry';
 
-const {
-  MEASURE_PAR,
-  LEVEL,
-  BOARDS = '20',
-  STEPS = '1000,2000,5000,10000,20000,50000,100000',
-  SEEDS = '4',
-} = process.env;
+const { MEASURE_PAR, LEVEL, BOARDS = '100', STEPS = '5000,20000,50000', SEEDS = '1,3,5' } = process.env;
 
-const middle = (list: number[]): number => [...list].sort((a, b) => a - b)[list.length >> 1] ?? 0;
-const mean = (list: number[]): number => list.reduce((sum, value) => sum + value, 0) / list.length;
+const numbers = (list: string): number[] => list.split(',').map(Number);
 
-it.runIf(MEASURE_PAR)(
-  'measures how good par is at several step limits',
-  async () => {
-    const model: AnyGameModel = (await loadGame(MEASURE_PAR as GameId)).model;
-    const engine = createNodeEngine();
-    const limits = STEPS.split(',').map(Number);
-    const folder = fileURLToPath(new URL('../../.cache/', import.meta.url));
-    const file = `${folder}par-${model.id}.txt`;
-    const say = (line: string): void => {
-      appendFileSync(file, `${line}\n`);
-      console.log(line);
-    };
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(file, `${model.id}: ${BOARDS} boards per level, engine seed 0\n`);
-
-    for (const level of model.levels) {
-      if (LEVEL && level.id !== LEVEL) continue;
-      const runs = limits.map(() => ({
-        values: [] as number[],
-        ms: [] as number[],
-        bests: [] as number[],
-        last: [] as number[],
-      }));
-      const references: number[] = [];
-      for (let k = 0; k < Number(BOARDS); k++) {
-        const instance = model.generate(`measure/${level.id}/${k}`, level);
-        const problem = model.toProblem(instance);
-        const solve = async (stepLimit: number, seed: number) => {
-          const result = await engine.solve(model.module, problem, { timeLimitMs: 600_000, stepLimit, seed }).result;
-          const value = model.valueOf(result.score);
-          if (value === null) throw new Error(`No complete answer for board ${k} of level ${level.id}.`);
-          return { value, result };
-        };
-        // The reference is the best answer any run found: no proof that there is nothing better.
-        let reference: number | null = null;
-        const consider = (value: number): void => {
-          if (reference === null || strictlyBetter(value, reference, model.better)) reference = value;
-        };
-        for (const [i, stepLimit] of limits.entries()) {
-          const { value, result } = await solve(stepLimit, 0);
-          const run = runs[i]!;
-          run.values.push(value);
-          run.ms.push(result.elapsedMs);
-          run.bests.push(result.bests.length);
-          run.last.push(result.bests.at(-1)?.step ?? 0);
-          consider(value);
-        }
-        for (let seed = 1; seed <= Number(SEEDS); seed++) consider((await solve(Math.max(...limits), seed)).value);
-        references.push(reference!);
-      }
-      say(`\nlevel ${level.id} (parSteps ${level.parSteps})`);
-      say(
-        '    steps  as good as the reference  behind it: mean, worst  time  new bests  last best at step: median, last'
-      );
-      for (const [i, stepLimit] of limits.entries()) {
-        const { values, ms, bests, last } = runs[i]!;
-        const behind = values.map((value, k) => gapTo(value, references[k]!, model.better).behind * 100);
-        const equal = `${behind.filter((gap) => gap === 0).length} of ${values.length}`;
-        say(
-          `  ${String(stepLimit).padStart(7)}  ${equal.padStart(24)}  ` +
-            `${`${mean(behind).toFixed(2)}%, ${Math.max(...behind).toFixed(2)}%`.padStart(22)}  ` +
-            `${mean(ms).toFixed(0)} ms  ${mean(bests).toFixed(1)}  ${middle(last)}, ${Math.max(...last)}`
-        );
-      }
+describe('measuring par', () => {
+  it('compares step limits and numbers of seeds', async () => {
+    const { model } = await loadGame('round-trip');
+    const rows = await measurePar(model, levelOf(model, '10'), { boards: 3, steps: [1, 2000], seeds: [1, 2] });
+    expect(rows.map(({ seeds, steps }) => [seeds, steps])).toEqual([
+      [1, 1],
+      [1, 2000],
+      [2, 1],
+      [2, 2000],
+    ]);
+    // Ten stops are easy: 2,000 steps find the best of all these runs, which a single step does not.
+    expect(rows.map((row) => row.equal === 3)).toEqual([false, true, false, true]);
+    for (const row of rows) {
+      expect(row.worst === 0).toBe(row.equal === 3);
+      expect(row.mean).toBeLessThanOrEqual(row.worst);
+      expect(row.last).toBeLessThanOrEqual(row.steps);
     }
-    say(`\nWritten to ${file}`);
-  },
-  3_600_000
-);
+    expect(parTable(rows, 3).split('\n')).toHaveLength(5);
+  });
+
+  if (MEASURE_PAR) {
+    it(`measures ${MEASURE_PAR}`, { timeout: 7_200_000 }, async () => {
+      const { model } = await loadGame(MEASURE_PAR as GameId);
+      const options = { boards: Number(BOARDS), steps: numbers(STEPS), seeds: numbers(SEEDS) };
+      const folder = fileURLToPath(new URL('../../.cache/', import.meta.url));
+      mkdirSync(folder, { recursive: true });
+      for (const level of model.levels) {
+        if (LEVEL && level.id !== LEVEL) continue;
+        const now = `now ${level.parSeeds ?? 1} x ${level.parSteps}`;
+        const write = (rows: ParMeasure[], boards: number): void =>
+          writeFileSync(
+            `${folder}par-${model.id}-${level.id}.txt`,
+            `${model.id}, level ${level.id}, ${boards} of ${options.boards} boards (${now})\n${parTable(rows, boards)}\n`
+          );
+        write(await measurePar(model, level, options, write), options.boards);
+      }
+    });
+  }
+});

@@ -32,6 +32,8 @@ const unfinished: PlayResult = {
   edits: 0,
 };
 const solo: PlayResult = { ...behind, outcome: 'solo', par: null, gap: null, rank: 0, engine: null };
+/** An answer that optimaru filled in, better than the player's own of 504.0 km. */
+const joint: PlayResult = { ...behind, outcome: 'joint', value: 4200, gap: 0, rank: 0, edits: 1, asked: 2 };
 
 const second = (value: number): RematchState<unknown> => ({
   status: 'ready',
@@ -58,6 +60,8 @@ function read(change: Partial<ResultCardProps> = {}): string {
       rematchSteps: 200_000,
       onRematch: () => {},
       onAgain: () => {},
+      onWhere: null,
+      whereOpen: false,
       ...change,
     })
   );
@@ -113,6 +117,31 @@ describe('the result card', () => {
     expect(read({ result: beat, rematch: second(4_200), better: 'higher' })).toContain('better than yours');
   });
 
+  it('says whose answer it is when optimaru filled in a part of it', () => {
+    const text = read({ result: joint, vs: 4_300 });
+    expect(text).toContain('Finished together with optimaru.');
+    expect(text).toContain('so it has no rank');
+    // What the player did alone stands beside it, whatever its number was.
+    expect(text).toContain('First try 504.0 km +20.0%');
+    expect(text).toContain('Together 420.0 km 0.0%');
+    expect(text).not.toMatch(/tied|beat|times faster|After|did better/);
+    expect(read({ result: { ...joint, first: null } })).not.toContain('First try');
+  });
+
+  it('counts how often optimaru was asked on the way', () => {
+    const line = (asked: number, lang: 'en' | 'ko' = 'en') => read({ lang, result: { ...behind, asked } });
+    expect(line(1)).toContain('You asked optimaru once on the way.');
+    expect(line(2)).toContain('You asked optimaru twice on the way.');
+    expect(line(7)).toContain('You asked optimaru 7 times on the way.');
+    expect(line(2, 'ko')).toContain('2번');
+    expect(read()).not.toContain('asked');
+  });
+
+  it('leads to where the gap opened, where there is something to look for', () => {
+    expect(read({ onWhere: () => {} })).toContain('Where did the gap open?');
+    expect(read()).not.toContain('Where did the gap open?');
+  });
+
   it('claims no comparison where there is none', () => {
     const looked = read({ result: unfinished });
     expect(looked).toContain("You looked at optimaru's answer.");
@@ -122,6 +151,28 @@ describe('the result card', () => {
     expect(alone).toContain('462.0 km');
     expect(alone).toContain('optimaru could not start on this device');
     expect(alone).not.toMatch(/tried|behind|0\.20\.0/);
+  });
+
+  it('says what it was when par is the best of several solves', () => {
+    const several = { ...engine, steps: 100_000, stepLimit: 100_000, elapsedMs: 190, solves: 5, seed: 3 };
+    const result = { ...behind, engine: several };
+    const text = read({ result });
+    expect(text).toContain('optimaru tried 100,000 changes in 190 ms on this device, about 380 times faster than you.');
+    expect(text).toContain(
+      'It solved the board 5 times, each time with other random choices, and kept the best answer.'
+    );
+    expect(text).toContain(
+      'optimaru 0.20.0 \u00b7 seeds 0 to 4 \u00b7 20,000 steps each \u00b7 answer found from seed 3 at step 1,720, after 4.2 ms'
+    );
+    // A step of one of them would say nothing about the others.
+    const rematch: RematchState<unknown> = {
+      status: 'running',
+      stepLimit: 1_000_000,
+      best: { value: 4180, step: 31_000, elapsedMs: 50 },
+    };
+    const running = read({ result: { ...beat, engine: several }, rematch });
+    expect(running).toContain('now with 1,000,000 steps\u2026 Best so far: 418.0 km.');
+    expect(read({ result, lang: 'ko' })).toContain('시드 0~4 \u00b7 각 20,000단계');
   });
 
   it('says when the time limit stopped the engine', () => {
@@ -142,7 +193,7 @@ describe('the result card', () => {
 
   it('is whole in every language and for every outcome', () => {
     for (const lang of locales) {
-      for (const result of [behind, tie, beat, unfinished, solo]) {
+      for (const result of [behind, tie, beat, joint, unfinished, solo]) {
         for (const rematch of [{ status: 'idle' }, second(4_000), second(4_300), { status: 'failed' }] as const) {
           const text = read({ lang, result, rematch, streak: 2, vs: 4_300, note: 'note' });
           expect(text).toContain(headline(lang, result));

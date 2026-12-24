@@ -95,6 +95,35 @@ describe('shareText', () => {
     ]);
   });
 
+  it('says so when optimaru was asked on the way', () => {
+    expect(text({ ...tie, asked: 2 })).toEqual([
+      'optimaru play \u00b7 Round Trip #12',
+      'first try  +11.8%  \u25a0\u25a1\u25a1\u25a1\u25a1',
+      '6 fixes      0.0%  \u25a0\u25a0\u25a0\u25a0\u25a0  tied optimaru',
+      'asked optimaru twice',
+      'me 1:12 \u00b7 optimaru 3.2 ms',
+      `${pageUrl}?d=2027-01-04&vs=4127`,
+    ]);
+    expect(text({ ...tie, asked: 1 })).toContain('asked optimaru once');
+    expect(text({ ...tie, asked: 3 }, { lang: 'ko' })).toContain('optimaru에게 3번 물어봄');
+  });
+
+  it('gives an answer that both of them made no squares, no rank and no number to beat', () => {
+    const joint: PlayResult = { ...tie, outcome: 'joint', rank: 0, asked: 1 };
+    expect(text(joint)).toEqual([
+      'optimaru play \u00b7 Round Trip #12',
+      'first try  +11.8%  \u25a0\u25a1\u25a1\u25a1\u25a1',
+      'finished together with optimaru  0.0%',
+      'asked optimaru once',
+      'me 1:12 \u00b7 optimaru 3.2 ms',
+      `${pageUrl}?d=2027-01-04`,
+    ]);
+    // Nothing of the player's own: only that.
+    const lines = text({ ...joint, first: null }, { lang: 'ko' });
+    expect(lines[1]).toBe('optimaru와 함께 완성  0.0%');
+    expect(lines.join('\n')).not.toMatch(/[\u25a0\u25a1]|동점|vs=/);
+  });
+
   it('compares with nothing when there was no engine', () => {
     const solo: PlayResult = { ...tie, outcome: 'solo', par: null, gap: null, rank: 0, engine: null };
     expect(text(solo)).toEqual([

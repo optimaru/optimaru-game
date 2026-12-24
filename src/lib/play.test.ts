@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RoundTripAnswer, RoundTripInstance } from '@/games/round-trip/model';
-import { loopLength, model, nearestFirst, tidy } from '@/games/round-trip/model';
+import { loopLength, model as roundTrip, nearestFirst, tidy } from '@/games/round-trip/model';
 import type { BoardRef } from './board';
 import { boardKey, dailyBoard, freeBoard } from './board';
+import { bestKeeping, costs, nextQuestion } from './fill';
 import type { Play, PlayDeps } from './play';
 import { ENGINE_VERSION, PAR_TIME_LIMIT_MS, startPlay } from './play';
 import { REMATCH_FACTOR, currentAnswer, elapsedMs, liveGap } from './session';
@@ -13,6 +14,13 @@ import { createFakeEngine, fakeRouting } from './testing/fakeEngine';
 
 const TODAY = '2026-12-24';
 type RoundTrip = Play<RoundTripInstance, RoundTripAnswer>;
+
+/** Round Trip with a par of its own: what the game chose for its levels is not tested here. */
+const withPar = (parSeeds: number): typeof roundTrip => ({
+  ...roundTrip,
+  levels: roundTrip.levels.map((level) => ({ ...level, parSteps: 20_000, parSeeds })),
+});
+const model = withPar(1);
 
 /** A page: storage that outlives a board, a clock the test moves, and an engine that answers when told. */
 function setUp(options: FakeEngineOptions = {}, today = TODAY) {
@@ -50,9 +58,12 @@ function setUp(options: FakeEngineOptions = {}, today = TODAY) {
     deps,
     open: (board: BoardRef = dailyBoard(model, today), more: Partial<PlayDeps> = {}): RoundTrip =>
       startPlay(model, board, { ...deps, ...more }),
-    /** Lets the engine answer and everything that waits for it run. */
-    async answer() {
-      fake.release();
+    /** The same board where par is the best of several solves. */
+    openWith: (parSeeds: number, more: Partial<PlayDeps> = {}): RoundTrip =>
+      startPlay(withPar(parSeeds), dailyBoard(model, today), { ...deps, ...more }),
+    /** Lets the engine answer (or only one of its solves) and everything that waits for it run. */
+    async answer(index?: number) {
+      fake.release(index);
       await settled();
     },
     /** What a timer would do a moment later. */
@@ -66,7 +77,7 @@ function setUp(options: FakeEngineOptions = {}, today = TODAY) {
 }
 
 async function settled(): Promise<void> {
-  for (let i = 0; i < 10; i++) await Promise.resolve();
+  for (let i = 0; i < 20; i++) await Promise.resolve();
 }
 
 const greedy = (play: RoundTrip): RoundTripAnswer => ({ order: nearestFirst(play.instance) });
@@ -138,6 +149,161 @@ describe('par', () => {
     const play = page.open();
     await page.answer();
     expect(play.getState().par).toMatchObject({ status: 'ready', par: { engine: { limitedByTime: true } } });
+  });
+});
+
+describe('par as the best of several solves', () => {
+  /** Seed 0 is lazy, 1 and 2 do as well as each other, each its own way round. */
+  const bySeed: FakeSolver<'routing'> = (problem, options) => {
+    const solved = (options.seed === 0 ? lazy : fakeRouting)(problem, options);
+    if (options.seed !== 2) return solved;
+    const turned = solved.bests.map((best) => ({
+      ...best,
+      solution: { ...best.solution, routes: [[...best.solution.routes[0]!].reverse()] },
+    }));
+    return { ...solved, bests: turned };
+  };
+  const parOf = (play: RoundTrip) => {
+    const { par } = play.getState();
+    if (par.status !== 'ready') throw new Error('There is no par.');
+    return par.par;
+  };
+
+  it('asks for all of them at once, and takes the best', async () => {
+    const page = setUp({ solvers: { routing: bySeed } });
+    const play = page.openWith(3);
+    expect(page.calls.map((call) => call.options.seed)).toEqual([0, 1, 2]);
+    expect(new Set(page.calls.map((call) => call.options.stepLimit))).toEqual(new Set([play.level.parSteps]));
+    // The last seed is done first: of equal answers the lower seed's is par all the same.
+    await page.answer(2);
+    await page.answer(1);
+    expect(play.getState().par.status).toBe('pending');
+    await page.answer(0);
+
+    const alone = [0, 1, 2].map((seed) =>
+      bySeed(model.toProblem(play.instance), { timeLimitMs: 1, stepLimit: play.level.parSteps, seed })
+    );
+    const par = parOf(play);
+    expect(par.answer.order).toEqual(alone[1]!.bests.at(-1)!.solution.routes[0]);
+    expect(par.value).toBe(loopLength(play.instance, par.answer.order));
+    expect(par.value).toBeLessThan(loopLength(play.instance, nearestFirst(play.instance)));
+    // The replay is the solve that found it; what the engine did is all of them together.
+    expect(par.frames.map((frame) => frame.step)).toEqual(alone[1]!.bests.map((best) => best.step));
+    expect(par.engine).toEqual({
+      steps: alone.reduce((sum, solved) => sum + solved.steps, 0),
+      stepLimit: 3 * play.level.parSteps,
+      elapsedMs: alone.reduce((sum, solved) => sum + solved.elapsedMs, 0),
+      limitedByTime: false,
+      version: ENGINE_VERSION,
+      solves: 3,
+      seed: 1,
+    });
+  });
+
+  it('is stored for what it is: another number of solves is another par', async () => {
+    const page = setUp({ solvers: { routing: bySeed } });
+    const first = page.openWith(3);
+    await page.answer();
+    first.dispose();
+    expect(parOf(page.openWith(3))).toEqual(parOf(first));
+    expect(page.calls).toHaveLength(3);
+    page.openWith(1);
+    expect(page.calls).toHaveLength(4);
+  });
+
+  it('is all of the solves or none', async () => {
+    const page = setUp({
+      solvers: {
+        routing: (problem, options) => {
+          if (options.seed === 1) throw new Error('This one broke.');
+          return fakeRouting(problem, options);
+        },
+      },
+    });
+    const play = page.openWith(4);
+    await page.answer(0);
+    await page.answer(1);
+    expect(play.getState().par).toEqual({ status: 'failed', reason: 'unavailable' });
+    expect(page.calls.slice(2).map((call) => call.cancelled)).toEqual([true, true]);
+    expect(page.store.read().pars).toEqual({});
+    expect(page.problems).toHaveLength(1);
+  });
+
+  it('leaves out a solve that found no whole answer', async () => {
+    const nothing: FakeSolver<'routing'> = (problem) => {
+      const { bests } = lazy(problem, { timeLimitMs: 0 });
+      const best = bests[0]!;
+      const [route] = best.solution.routes;
+      const solution = { routes: [route!.slice(1)], unassigned: [route![0]!] };
+      return { bests: [{ ...best, solution, score: { hard: 0, medium: -1, soft: 0 } }], steps: 1, elapsedMs: 1 };
+    };
+    const page = setUp({
+      solvers: { routing: (problem, options) => (options.seed === 0 ? nothing : lazy)(problem, options) },
+    });
+    const play = page.openWith(2);
+    await page.answer();
+    expect(parOf(play)).toMatchObject({ value: loopLength(play.instance, nearestFirst(play.instance)) });
+    expect(parOf(play).engine).toMatchObject({ solves: 2, seed: 1 });
+    // Where none has one there is no par.
+    const none = page.openWith(1, { store: createStore(null, () => TODAY) });
+    await page.answer();
+    expect(none.getState().par.status).toBe('failed');
+  });
+
+  it('stops them all when the board leaves the page', async () => {
+    const page = setUp();
+    const play = page.openWith(3);
+    await page.answer(0);
+    play.dispose();
+    expect(page.calls.map((call) => call.cancelled)).toEqual([false, true, true]);
+    await page.answer();
+    expect(play.getState().par.status).toBe('pending');
+    expect(page.problems).toEqual([]);
+  });
+
+  it('waits for as long as one solve after the other ends', async () => {
+    vi.useFakeTimers();
+    const page = setUp();
+    const play = page.openWith(3, { parTimeLimitMs: 1_000 });
+    await vi.advanceTimersByTimeAsync(15_900);
+    page.release(0);
+    await vi.advanceTimersByTimeAsync(15_900);
+    expect(play.getState().par.status).toBe('pending');
+    await vi.advanceTimersByTimeAsync(200);
+    expect(play.getState().par).toEqual({ status: 'failed', reason: 'unavailable' });
+    expect(page.calls.map((call) => call.cancelled)).toEqual([false, true, true]);
+  });
+
+  it('has a rematch with ten times the steps for each, told as one search', async () => {
+    const page = setUp({
+      solvers: {
+        routing: (problem, options) =>
+          (options.stepLimit === 20_000 || options.seed === 0 ? lazy : fakeRouting)(problem, options),
+      },
+    });
+    const play = page.openWith(2);
+    await page.answer();
+    play.edit(good(play));
+    expect(play.getState().result?.outcome).toBe('beat');
+    play.rematch();
+    expect(page.calls.slice(2).map(({ options }) => [options.seed, options.stepLimit])).toEqual([
+      [0, 200_000],
+      [1, 200_000],
+    ]);
+    expect(play.getState().rematch).toMatchObject({ status: 'running', stepLimit: 400_000 });
+    const told: number[] = [];
+    play.subscribe(() => {
+      const { rematch } = play.getState();
+      if (rematch.status === 'running' && rematch.best) told.push(rematch.best.value!);
+    });
+    // The better one speaks first: the other has nothing to add.
+    await page.answer(3);
+    const count = told.length;
+    expect(told).toEqual([...told].sort((a, b) => b - a));
+    expect(count).toBeGreaterThan(1);
+    await page.answer(2);
+    expect(told).toHaveLength(count);
+    expect(play.getState().rematch).toMatchObject({ status: 'ready', par: { engine: { solves: 2, seed: 1 } } });
   });
 });
 
@@ -269,6 +435,289 @@ describe('a win', () => {
     again.rematch();
     await settled();
     expect(again.getState()).toMatchObject({ rematch: { status: 'failed' }, result: { outcome: 'beat' } });
+  });
+});
+
+describe('"Optimize from here"', () => {
+  /** What the engine makes of the first k stops of an order. */
+  const filledIn = (play: RoundTrip, order: readonly number[], k: number): number => {
+    const problem = model.toProblem(play.instance, { order: order.slice(0, k) });
+    const { bests } = fakeRouting(problem, { timeLimitMs: 1, stepLimit: play.level.parSteps });
+    return loopLength(play.instance, bests.at(-1)!.solution.routes[0]!);
+  };
+  /** Lets the engine answer until it is asked nothing more. */
+  const toTheEnd = async (page: ReturnType<typeof setUp>, play: RoundTrip): Promise<void> => {
+    for (let i = 0; i < 30 && play.getFill() && nextQuestion(play.getFill()!, 'lower') !== null; i++) {
+      await page.answer();
+    }
+  };
+
+  it('keeps what the player has decided and has the engine make the rest, the way par is made', async () => {
+    const page = setUp();
+    const play = page.openWith(2);
+    await page.answer();
+    const { order } = greedy(play);
+    play.edit({ order: order.slice(0, 7) });
+    play.ask();
+    expect(page.calls.slice(2).map(({ options }) => options)).toEqual(page.calls.slice(0, 2).map((c) => c.options));
+    expect(play.getFill()).toMatchObject({ base: { order: order.slice(0, 7) }, count: 7, keep: 7, finished: false });
+    // Closed before it is there, it was no help.
+    expect(play.getState().asked).toEqual([]);
+    await page.answer();
+    const found = bestKeeping(play.getFill()!, 7, 'lower')!;
+    expect(found.answer.order.slice(0, 7)).toEqual(order.slice(0, 7));
+    expect(found.answer.order).toHaveLength(18);
+    expect(found.value).toBe(loopLength(play.instance, found.answer.order));
+    expect(found.value).toBe(filledIn(play, order, 7));
+    expect(play.getState()).toMatchObject({ phase: 'building', asked: [{ order: order.slice(0, 7) }] });
+
+    // Back: the board is as it was. The same question again is neither solved nor counted again.
+    play.back();
+    expect(play.getFill()).toBeNull();
+    expect(currentAnswer(play.getState())).toEqual({ order: order.slice(0, 7) });
+    play.ask();
+    expect(bestKeeping(play.getFill()!, 7, 'lower')).toEqual(found);
+    expect(page.calls).toHaveLength(4);
+    expect(play.getState().asked).toHaveLength(1);
+  });
+
+  it('is taken as one undo step, and the result says so', async () => {
+    const page = setUp();
+    const play = page.open();
+    await page.answer();
+    const { order } = greedy(play);
+    play.edit({ order: order.slice(0, 7) });
+    play.ask();
+    // Nothing to take yet.
+    play.take();
+    expect(play.getFill()).not.toBeNull();
+    await page.answer();
+    play.take();
+    expect(play.getFill()).toBeNull();
+    expect(play.getState()).toMatchObject({ phase: 'polishing', cursor: 2, joint: [false, false, true] });
+    play.undo();
+    expect(currentAnswer(play.getState())).toEqual({ order: order.slice(0, 7) });
+    play.redo();
+    play.reveal();
+    expect(play.getState().result).toMatchObject({ outcome: 'joint', rank: 0, asked: 1, first: null });
+    // Filed for the day, with no share of the streak or of the best ranks.
+    expect(dayRecord(page.store.read(), 'round-trip', TODAY)?.result.outcome).toBe('joint');
+    expect(currentStreak(page.store.read(), TODAY)).toBe(0);
+    expect(bestOf(page.store.read(), 'round-trip', '18')).toBe(0);
+  });
+
+  it('tells of a finished answer what each decision cost', async () => {
+    const page = setUp();
+    const play = page.open();
+    await page.answer();
+    const { order } = greedy(play);
+    play.edit({ order });
+    const own = loopLength(play.instance, order);
+    play.ask();
+    expect(play.getFill()).toMatchObject({ count: 18, keep: 9, finished: true });
+    // What is known without the engine: the player's own number, and par.
+    const known = () => [...play.getFill()!.known].map(([k, found]) => [k, found?.value]);
+    const { par } = play.getState();
+    expect(known()).toEqual([
+      [18, own],
+      [0, par.status === 'ready' && par.par.value],
+    ]);
+    await toTheEnd(page, play);
+    expect(nextQuestion(play.getFill()!, 'lower')).toBeNull();
+    const list = costs(play.getFill()!, 'lower') as number[];
+    expect(list).toHaveLength(18);
+    expect(Math.min(...list)).toBeGreaterThanOrEqual(0);
+    expect(list.reduce((sum, cost) => sum + cost, 0)).toBe(own - (known()[1]![1] as number));
+    // Looking at it from every side is one question.
+    play.keepOnly(3);
+    expect(play.getFill()!.keep).toBe(3);
+    play.keepOnly(99);
+    expect(play.getFill()!.keep).toBe(18);
+    expect(play.getState().asked).toHaveLength(1);
+    // Taken with all of it kept, it is the player's own answer: nothing happens.
+    play.take();
+    expect(play.getState()).toMatchObject({ cursor: 1, joint: [false, false] });
+  });
+
+  it('asks about what the player looks at before the rest', async () => {
+    const page = setUp();
+    const play = page.open();
+    await page.answer();
+    play.edit(greedy(play));
+    play.ask();
+    play.keepOnly(5);
+    play.keepOnly(4);
+    await page.answer();
+    await page.answer();
+    const fill = play.getFill()!;
+    expect([...fill.known.keys()].slice(0, 4)).toEqual([18, 0, 9, 4]);
+    expect(bestKeeping(fill, 4, 'lower')!.value).toBeLessThanOrEqual(filledIn(play, greedy(play).order, 4));
+  });
+
+  it('looks back after the end, which counts for nothing', async () => {
+    const page = setUp();
+    const play = page.open();
+    await page.answer();
+    play.edit(greedy(play));
+    play.reveal();
+    const { result } = play.getState();
+    play.ask();
+    await toTheEnd(page, play);
+    expect(costs(play.getFill()!, 'lower')).not.toContain(null);
+    play.take();
+    play.back();
+    expect(play.getState()).toMatchObject({ phase: 'done', asked: [], result });
+  });
+
+  it('gets par when it comes late', async () => {
+    const page = setUp();
+    const play = page.open();
+    play.edit(greedy(play));
+    play.ask();
+    expect(page.calls).toHaveLength(2);
+    await page.answer(1);
+    expect([...play.getFill()!.known.keys()]).toEqual([18, 9]);
+    // Nothing more to ask before the other end is known.
+    expect(page.calls).toHaveLength(2);
+    await page.answer(0);
+    expect(play.getFill()!.known.has(0)).toBe(true);
+    expect(page.calls).toHaveLength(3);
+  });
+
+  it('is closed by any move, and its solves are called off', async () => {
+    const page = setUp();
+    const play = page.open();
+    await page.answer();
+    const { order } = greedy(play);
+    play.edit({ order: order.slice(0, 3) });
+    play.ask();
+    play.edit({ order: order.slice(0, 4) });
+    expect(play.getFill()).toBeNull();
+    expect(page.calls[1]?.cancelled).toBe(true);
+    await page.answer();
+    expect(play.getState().asked).toEqual([]);
+    play.ask();
+    play.dispose();
+    expect(page.calls[2]?.cancelled).toBe(true);
+    expect(page.problems).toEqual([]);
+  });
+
+  it('is not there without a decision, with a broken rule or for a game that has none', async () => {
+    const page = setUp();
+    const play = page.open();
+    await page.answer();
+    play.ask();
+    expect(play.getFill()).toBeNull();
+    play.edit({ order: [1, 1] });
+    play.ask();
+    expect(play.getFill()).toBeNull();
+    const { decisions: _none, ...plain } = model;
+    const other = startPlay(plain, dailyBoard(model, TODAY), page.deps);
+    other.edit({ order: [1, 2] });
+    other.ask();
+    expect(other.getFill()).toBeNull();
+    expect(page.calls).toHaveLength(1);
+  });
+
+  it('fills up an answer that counts as complete with something left to decide', async () => {
+    const page = setUp();
+    // A game that is complete from the third stop on, as a truck is after the first try.
+    const early = {
+      ...model,
+      evaluate: (instance: RoundTripInstance, answer: RoundTripAnswer) => ({
+        ...model.evaluate(instance, answer),
+        complete: answer.order.length > 2,
+      }),
+      decisions: {
+        ...model.decisions!,
+        isOpen: (instance: RoundTripInstance, answer: RoundTripAnswer) => answer.order.length < instance.stops,
+      },
+    };
+    // Par is still on its way: five stops would beat it.
+    const play = startPlay(early, dailyBoard(model, TODAY), page.deps);
+    const { order } = greedy(play);
+    play.edit({ order: order.slice(0, 5) });
+    play.ask();
+    expect(play.getFill()).toMatchObject({ count: 5, keep: 5, finished: false });
+    await page.answer(1);
+    expect(bestKeeping(play.getFill()!, 5, 'lower')?.answer.order).toHaveLength(18);
+    play.back();
+    play.edit({ order });
+    play.ask();
+    expect(play.getFill()).toMatchObject({ count: 18, finished: true });
+  });
+
+  it('tells the game what stayed, for answers that carry an order of their own', async () => {
+    const page = setUp();
+    const told: (RoundTripAnswer | undefined)[] = [];
+    const listening: typeof model = {
+      ...model,
+      fromSolution(instance, solution, keep) {
+        told.push(keep);
+        return model.fromSolution(instance, solution);
+      },
+    };
+    const play = startPlay(listening, dailyBoard(model, TODAY), page.deps);
+    await page.answer();
+    expect(new Set(told)).toEqual(new Set([undefined]));
+    told.length = 0;
+    const begun = { order: greedy(play).order.slice(0, 4) };
+    play.edit(begun);
+    play.ask();
+    await page.answer();
+    expect(told).toEqual([begun]);
+  });
+
+  it('says when there is no way on, and when the engine does not answer', async () => {
+    const nobody: FakeSolver<'routing'> = (problem, options) => {
+      if (!problem.fixed) return fakeRouting(problem, options);
+      const routes = [[...(problem.fixed[0] as number[])]];
+      const score = { hard: 0, medium: -5, soft: -1 };
+      return {
+        bests: [{ step: 0, elapsedMs: 0, score, solution: { routes, unassigned: [] } }],
+        steps: 9,
+        elapsedMs: 1,
+      };
+    };
+    const page = setUp({ solvers: { routing: nobody } });
+    let { engine } = page;
+    const play = page.open(undefined, { engine: () => engine });
+    await page.answer();
+    play.edit({ order: [1, 2] });
+    play.ask();
+    await page.answer();
+    expect(play.getFill()!.known.get(2)).toBeNull();
+    expect(play.getState().asked).toHaveLength(1);
+    play.take();
+    expect(currentAnswer(play.getState())).toEqual({ order: [1, 2] });
+    play.back();
+
+    ({ engine } = createFakeEngine({ broken: true }));
+    play.edit({ order: [1, 2, 3] });
+    play.ask();
+    await settled();
+    expect(play.getFill()).toMatchObject({ failed: true });
+    expect(page.problems).toHaveLength(1);
+    expect(play.getState().asked).toHaveLength(1);
+  });
+
+  it('is remembered over a reload: what was asked, and what was taken', async () => {
+    const page = setUp();
+    const play = page.open();
+    await page.answer();
+    const { order } = greedy(play);
+    play.edit({ order: order.slice(0, 7) });
+    play.ask();
+    await page.answer();
+    play.take();
+    play.dispose();
+    const back = page.open();
+    expect(back.getFill()).toBeNull();
+    expect(back.getState()).toMatchObject({
+      phase: 'polishing',
+      joint: [false, false, true],
+      asked: [{ order: order.slice(0, 7) }],
+    });
   });
 });
 

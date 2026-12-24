@@ -14,10 +14,11 @@ import {
   nearestFirst,
   nearestLeg,
   nodeAt,
+  outlineFirst,
   sameLoop,
   tidy,
   uncross,
-  wastePercent,
+  waste,
 } from './model';
 
 /** A board from points written by hand; the first is home. */
@@ -43,54 +44,56 @@ describe('the generator', () => {
     const board = dailyBoard(model, '2026-12-24');
     const instance = model.generate(board.seed, levelOf(model, board.level));
     expect(pointsOf(instance)).toEqual([
-      [432, 497],
-      [591, 423],
-      [761, 448],
-      [675, 253],
-      [193, 747],
-      [875, 407],
-      [564, 671],
-      [169, 396],
-      [360, 770],
-      [437, 240],
-      [720, 734],
-      [594, 893],
-      [445, 118],
-      [409, 926],
-      [262, 238],
-      [266, 495],
-      [910, 922],
-      [822, 93],
-      [253, 76],
+      [343, 323],
+      [724, 406],
+      [335, 665],
+      [688, 121],
+      [753, 669],
+      [325, 521],
+      [118, 579],
+      [654, 779],
+      [504, 339],
+      [842, 772],
+      [552, 905],
+      [873, 538],
+      [811, 148],
+      [75, 891],
+      [814, 890],
+      [193, 248],
+      [168, 705],
+      [586, 574],
+      [127, 458],
     ]);
-    expect(hash32(JSON.stringify(instance))).toBe(3383517049);
-    expect(loopLength(instance, nearestFirst(instance))).toBe(4901);
+    expect(hash32(JSON.stringify(instance))).toBe(380827252);
+    expect(loopLength(instance, nearestFirst(instance))).toBe(4499);
+    expect(loopLength(instance, outlineFirst(instance))).toBe(3870);
   });
 
   it('is pinned: one board of every size', () => {
     const small = model.generate('pin/10', levelOf(model, '10'));
     expect(pointsOf(small)).toEqual([
-      [358, 423],
-      [225, 300],
-      [503, 763],
-      [427, 922],
-      [244, 871],
-      [886, 202],
-      [600, 262],
-      [545, 513],
-      [735, 663],
-      [893, 818],
-      [928, 464],
+      [447, 673],
+      [255, 669],
+      [793, 806],
+      [736, 501],
+      [529, 856],
+      [824, 325],
+      [551, 112],
+      [575, 412],
+      [112, 566],
+      [896, 507],
+      [127, 366],
     ]);
     const hashes = model.levels.map((level) => hash32(JSON.stringify(model.generate(`pin/${level.id}`, level))));
     expect(model.levels.map((level) => level.id)).toEqual(['10', '18', '25', '40']);
-    expect(hashes).toEqual([2299758696, 876757655, 2820493243, 3837363694]);
+    expect(hashes).toEqual([1732219483, 2697462150, 2853482460, 3837363694]);
   });
 
   for (const level of model.levels) {
     it(`makes boards worth playing: ${level.id} stops`, () => {
-      const seen = { sizes: new Set<string>(), whole: true, low: FIELD, high: 0, nearest: Infinity, waste: Infinity };
+      const seen = { sizes: new Set<string>(), whole: true, low: FIELD, high: 0, nearest: Infinity };
       const home = { low: FIELD, high: 0 };
+      const wasted = { nearest: Infinity, outline: Infinity };
       for (let k = 0; k < 250; k++) {
         const instance = model.generate(`many/${level.id}/${k}`, level);
         const { stops, points, matrix } = instance;
@@ -103,7 +106,9 @@ describe('the generator', () => {
           seen.high = Math.max(seen.high, p.x, p.y);
           for (const q of points.slice(i + 1)) seen.nearest = Math.min(seen.nearest, Math.hypot(p.x - q.x, p.y - q.y));
         });
-        seen.waste = Math.min(seen.waste, wastePercent(instance));
+        const { nearest, outline } = waste(instance);
+        wasted.nearest = Math.min(wasted.nearest, nearest);
+        wasted.outline = Math.min(wasted.outline, outline);
       }
       expect([...seen.sizes]).toEqual([[level.stops, level.stops + 1, (level.stops + 1) ** 2].join()]);
       expect(seen.whole).toBe(true);
@@ -112,9 +117,11 @@ describe('the generator', () => {
       expect(seen.high).toBeLessThanOrEqual(FIELD - 70);
       expect(home.low).toBeGreaterThanOrEqual(300);
       expect(home.high).toBeLessThanOrEqual(700);
-      // Far enough apart for a finger, and always going to the nearest stop is a visibly bad plan.
+      // Far enough apart for a finger. Always going to the nearest stop is a visibly bad plan, and what the eye sees
+      // first is not the best one.
       expect(seen.nearest).toBeGreaterThanOrEqual(level.spacing);
-      expect(seen.waste).toBeGreaterThanOrEqual(10);
+      expect(wasted.nearest).toBeGreaterThanOrEqual(10);
+      expect(wasted.outline).toBeGreaterThanOrEqual(1);
     });
   }
 
@@ -241,6 +248,34 @@ describe('moving a stop', () => {
   });
 });
 
+describe('the two plans that come to mind', () => {
+  // Home in the middle of the left side, a stop on every corner, and two stops inside.
+  const board = boardOf([
+    [0, 200],
+    [0, 0],
+    [400, 0],
+    [400, 400],
+    [0, 400],
+    [200, 60],
+    [120, 180],
+  ]);
+
+  it('go to the nearest stop every time', () => {
+    expect(nearestFirst(board)).toEqual([6, 5, 1, 2, 3, 4]);
+  });
+
+  it('go around the outline and take the rest in where it adds the least', () => {
+    // Stop 5 lies almost on the way from corner to corner. Stop 6 costs 137 between home and stop 1, and 152 beside 5.
+    expect(sameLoop(outlineFirst(board), [6, 1, 5, 2, 3, 4])).toBe(true);
+    const level = levelOf(model, '40');
+    const all = Array.from({ length: 40 }, (_, i) => i + 1);
+    for (let k = 0; k < 10; k++) {
+      const loop = outlineFirst(model.generate(`outline/${k}`, level));
+      expect([...loop].sort((a, b) => a - b)).toEqual(all);
+    }
+  });
+});
+
 describe('loops', () => {
   it('number their stops from home and back', () => {
     expect([0, 1, 2, 3, 4].map((position) => nodeAt([7, 8, 9], position))).toEqual([0, 7, 8, 9, 0]);
@@ -284,9 +319,9 @@ describe('the engine\u2019s problem', () => {
   });
 
   it('reads its score back as the loop\u2019s length, and only when every stop is visited', () => {
-    expect(model.valueOf({ hard: 0, medium: 0, soft: -1400 })).toBe(1400);
-    expect(model.valueOf({ hard: 0, medium: -1, soft: -900 })).toBeNull();
-    expect(model.valueOf({ hard: -5, medium: 0, soft: -900 })).toBeNull();
-    expect(Object.is(model.valueOf({ hard: 0, medium: 0, soft: 0 }), 0)).toBe(true);
+    expect(model.valueOf({ hard: 0, medium: 0, soft: -1400 }, corners)).toBe(1400);
+    expect(model.valueOf({ hard: 0, medium: -1, soft: -900 }, corners)).toBeNull();
+    expect(model.valueOf({ hard: -5, medium: 0, soft: -900 }, corners)).toBeNull();
+    expect(Object.is(model.valueOf({ hard: 0, medium: 0, soft: 0 }, corners), 0)).toBe(true);
   });
 });

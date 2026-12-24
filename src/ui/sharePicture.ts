@@ -42,12 +42,17 @@ interface Side {
   color: string;
 }
 
+/** The words for the player's side of the picture. */
+const whose = (lang: Lang, { outcome }: PlayResult): string =>
+  outcome === 'joint' ? shellText[lang].together : shellText[lang].pictureMe;
+
 function sides(input: SharePicture, palette: MapPalette, mine: string): Side[] {
   const { lang, result, format } = input;
   const t = shellText[lang];
   const list: Side[] = [];
   if (result.value !== null) {
-    list.push({ who: t.pictureMe, value: format(result.value), time: formatClock(result.timeMs), color: mine });
+    const who = whose(lang, result);
+    list.push({ who, value: format(result.value), time: formatClock(result.timeMs), color: mine });
   }
   if (result.par !== null && result.engine) {
     const time = formatEngineTime(result.engine.elapsedMs, lang);
@@ -60,6 +65,7 @@ function sides(input: SharePicture, palette: MapPalette, mine: string): Side[] {
 function told(lang: Lang, result: PlayResult): string {
   const t = shellText[lang];
   if (result.outcome === 'behind') return t.headBehind(formatPercent(result.gap ?? 0, lang));
+  if (result.outcome === 'joint') return t.pictureJoint;
   if (result.outcome === 'tie' || result.outcome === 'beat') {
     return rankName({ rank: 5, outcome: result.outcome }, lang);
   }
@@ -72,18 +78,27 @@ export async function makeSharePicture(input: SharePicture): Promise<File> {
   const mine = getComputedStyle(input.element).getPropertyValue('--gs-mine').trim() || palette.ink;
   const both = sides(input, palette, mine);
   const words = told(lang, result);
+  const asked = result.asked ? shellText[lang].pictureAsked(result.asked) : '';
   const link = input.address.host + input.address.pathname.replace(/\/$/, '');
   const font = (weight: number, size: number): string => `${weight} ${size}px ${palette.font}`;
 
   // The web font comes in slices: ask for the ones these words need, or the canvas draws a fallback.
-  const text = [input.site, input.title, input.name, words, link, ...both.flatMap((side) => Object.values(side))];
+  const text = [
+    input.site,
+    input.title,
+    input.name,
+    words,
+    asked,
+    link,
+    ...both.flatMap((side) => Object.values(side)),
+  ];
   await Promise.all([500, 650].map((weight) => document.fonts.load(font(weight, 40), text.join(' ')))).catch(() => []);
 
   const boardHeight = paint ? Math.min(BOARD_MAX, Math.round(INNER / input.aspect)) : 0;
   const boardWidth = paint ? Math.min(INNER, Math.round(boardHeight * input.aspect)) : 0;
   const top = MARGIN + 60;
   const scores = top + (paint ? 36 + boardHeight : 0) + 56;
-  const height = scores + (result.rank > 0 ? 64 : 0) + 72 + 190 + MARGIN;
+  const height = scores + (result.rank > 0 ? 64 : 0) + 72 + (asked ? 48 : 0) + 190 + MARGIN;
 
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
@@ -119,7 +134,14 @@ export async function makeSharePicture(input: SharePicture): Promise<File> {
     paint.draw(
       context,
       { x: 0, y: 0, width: boardWidth / BOARD_SCALE, height: boardHeight / BOARD_SCALE },
-      { instance: paint.instance, answer: paint.answer, rival: paint.rival, palette }
+      {
+        lang,
+        instance: paint.instance,
+        answer: paint.answer,
+        rival: paint.rival,
+        who: whose(lang, result),
+        palette,
+      }
     );
     context.restore();
     context.strokeStyle = palette.grid;
@@ -144,6 +166,10 @@ export async function makeSharePicture(input: SharePicture): Promise<File> {
   }
   write(words, MARGIN, y + 50, { weight: 650, size: 48, color: palette.ink });
   y += 72;
+  if (asked) {
+    write(asked, MARGIN, y + 34, { size: 32, color: palette.ink2 });
+    y += 48;
+  }
 
   const gutter = 32;
   const column = (INNER - gutter) / 2;

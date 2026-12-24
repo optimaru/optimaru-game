@@ -590,17 +590,22 @@ export function paintMap(
   const cell = (scene.grid ?? 0) * layout.scale;
   if (cell >= 6) {
     // From the field's corner outwards, over the whole box: a box of another shape than the field shows more
-    // of the same ground, not a bare margin.
+    // of the same ground, not a bare margin. A line right beside the box's own border would double it.
+    const lines = (offset: number, length: number): number[] => {
+      const list: number[] = [];
+      for (let at = offset - Math.floor(offset / cell) * cell; at < length; at += cell) {
+        if (at > 3 && at < length - 3) list.push(Math.round(at) + 0.5);
+      }
+      return list;
+    };
     ctx.beginPath();
-    for (let at = layout.offsetX - Math.floor(layout.offsetX / cell) * cell; at < layout.width; at += cell) {
-      if (at < 1) continue;
-      ctx.moveTo(Math.round(at) + 0.5, 0);
-      ctx.lineTo(Math.round(at) + 0.5, layout.height);
+    for (const x of lines(layout.offsetX, layout.width)) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, layout.height);
     }
-    for (let at = layout.offsetY - Math.floor(layout.offsetY / cell) * cell; at < layout.height; at += cell) {
-      if (at < 1) continue;
-      ctx.moveTo(0, Math.round(at) + 0.5);
-      ctx.lineTo(layout.width, Math.round(at) + 0.5);
+    for (const y of lines(layout.offsetY, layout.height)) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(layout.width, y);
     }
     ctx.lineWidth = 1;
     ctx.strokeStyle = palette.grid;

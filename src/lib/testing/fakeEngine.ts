@@ -59,14 +59,15 @@ export interface FakeEngine {
   engine: Engine;
   /** Every solve that was started, in order. */
   calls: FakeCall[];
-  /** Ends the solves that are held back (see `hold`). */
-  release(): void;
+  /** Ends the solves that are held back (see `hold`), or only the one that is `calls[index]`. */
+  release(index?: number): void;
 }
 
 export function createFakeEngine(options: FakeEngineOptions = {}): FakeEngine {
   const version = options.version ?? '0.0.0-fake';
   const calls: FakeCall[] = [];
-  const held: Array<() => void> = [];
+  /** The solves held back, by their place in `calls`. */
+  const held = new Map<number, () => void>();
 
   const engine: Engine = {
     preload: () =>
@@ -111,7 +112,7 @@ export function createFakeEngine(options: FakeEngineOptions = {}): FakeEngine {
         };
         if (options.hold) {
           finish = run;
-          held.push(() => finish?.());
+          held.set(calls.indexOf(call), () => finish?.());
         } else {
           // Like the real one, never synchronously: the caller gets its handle first.
           queueMicrotask(run);
@@ -143,14 +144,19 @@ export function createFakeEngine(options: FakeEngineOptions = {}): FakeEngine {
   return {
     engine,
     calls,
-    release() {
-      for (const finish of held.splice(0)) finish();
+    release(index) {
+      for (const [at, finish] of [...held]) {
+        if (index !== undefined && index !== at) continue;
+        held.delete(at);
+        finish();
+      }
     },
   };
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// A fake routing solver: one route, no capacity, no time windows (a plain loop through every customer).
+// A fake routing solver: one route, no capacity, no time windows (a plain loop through every customer), and the
+// beginning of it `fixed` where the problem says so.
 
 function routeLength(problem: RoutingProblem, route: readonly number[]): number {
   const n = problem.nodeCount;
@@ -161,6 +167,11 @@ function routeLength(problem: RoutingProblem, route: readonly number[]): number 
     from = node;
   }
   return route.length === 0 ? 0 : total + (problem.matrix[from * n] ?? 0);
+}
+
+/** The customers the first vehicle has been given already. */
+function fixedOf(problem: RoutingProblem): readonly number[] {
+  return Array.from(problem.fixed?.[0] ?? []);
 }
 
 /** Scores routes the way the real routing module does for a problem without capacity or time windows. */
@@ -177,6 +188,9 @@ export const fakeRoutingScore: FakeScorer<'routing'> = (problem, solution) => {
     }
     soft -= routeLength(problem, route);
   }
+  if (!fixedOf(problem).every((node, i) => solution.routes[0]?.[i] === node)) {
+    throw new EngineError('The routes do not begin with the customers of `fixed`.');
+  }
   return { hard: 0, medium: -(problem.nodeCount - 1 - seen.size), soft };
 };
 
@@ -190,14 +204,16 @@ export const fakeRouting: FakeSolver<'routing'> = (problem, options) => {
   const d = (a: number, b: number): number => problem.matrix[a * n + b] ?? 0;
   const stepLimit = options.stepLimit && options.stepLimit > 0 ? options.stepLimit : Infinity;
 
+  // Nothing before this leg may change.
+  const fixed = fixedOf(problem);
   let route: number[];
   if (options.start && options.start.routes[0] && options.start.routes[0].length === n - 1) {
     route = [...options.start.routes[0]];
   } else {
-    route = [];
+    route = [...fixed];
     const left = new Set<number>();
-    for (let node = 1; node < n; node++) left.add(node);
-    let at = 0;
+    for (let node = 1; node < n; node++) if (!route.includes(node)) left.add(node);
+    let at = route.at(-1) ?? 0;
     while (left.size > 0) {
       let next = -1;
       for (const node of left) if (next === -1 || d(at, node) < d(at, next)) next = node;
@@ -223,7 +239,7 @@ export const fakeRouting: FakeSolver<'routing'> = (problem, options) => {
   let improved = options.timeLimitMs > 0;
   while (improved && steps < stepLimit) {
     improved = false;
-    for (let a = 0; a < n - 1 && steps < stepLimit; a++) {
+    for (let a = fixed.length; a < n - 1 && steps < stepLimit; a++) {
       for (let b = a + 2; b < n && steps < stepLimit; b++) {
         if (a === 0 && b === n - 1) continue;
         steps += 1;
