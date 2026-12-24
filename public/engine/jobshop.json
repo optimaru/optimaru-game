@@ -9,7 +9,7 @@
     "version": "7.0.5",
     "revision": "8a4769663e53a3b44b1da03809cb079b45e032a4"
   },
-  "inputHash": "41b8c41d8b1a01638644731a0b1a53173999e1cd1564afd24d7e389282de859f",
+  "inputHash": "c8e97673acbcb8c08a98f1f6539e32aa2471267df3bc4222dd775b71d0941c70",
   "flags": {
     "compile": [
       "-std=c++17",
@@ -68,15 +68,15 @@
   "files": {
     "jobshop.mjs": {
       "bytes": 29286,
-      "gzip": 8685,
-      "brotli": 7913,
-      "sha256": "f2e7e41667d302ebbd718f476fdd8975b924b9984f8b18247cec8ac458fa0686"
+      "gzip": 8687,
+      "brotli": 7923,
+      "sha256": "4c0718c7a32e68ca0dc348c583d043d78d9c16014aa243aa8a8f55576994f5c6"
     },
     "jobshop.wasm": {
-      "bytes": 324988,
-      "gzip": 126954,
-      "brotli": 103101,
-      "sha256": "c59784ec3b03151a46cb0ebdc83290f361b57088b663045fc02b5ffea86da266"
+      "bytes": 337742,
+      "gzip": 131247,
+      "brotli": 106341,
+      "sha256": "904b968023a8d17af1592ff68f3b8c8b64af4f94f0fcea5a91bdc0effd56a1bf"
     }
   }
 }

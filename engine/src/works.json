@@ -1,0 +1,7 @@
+{
+  "description": "Whole Works, production and delivery planned in one piece, on the engine's generic solver (WorksProblem in src/lib/engine/types.ts).",
+  "wrapper": "works.cpp",
+  "includeRoot": "optimaru/knapsack/cpp",
+  "sources": ["optimaru/knapsack/cpp/ks/score/calculation/score_calculator.cpp"],
+  "extra": ["works.hpp"]
+}

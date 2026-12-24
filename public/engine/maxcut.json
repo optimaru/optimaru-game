@@ -9,7 +9,7 @@
     "version": "7.0.5",
     "revision": "8a4769663e53a3b44b1da03809cb079b45e032a4"
   },
-  "inputHash": "644d8266cac5d9322b3672cb152045affaa1892077f23e304f47338c4e6f7879",
+  "inputHash": "baa29ccbb239fb7a177acaefeeddd77ad27a3050bd8bb6b9617a2c3b59fba710",
   "flags": {
     "compile": [
       "-std=c++17",
@@ -68,15 +68,15 @@
   "files": {
     "maxcut.mjs": {
       "bytes": 29282,
-      "gzip": 8687,
-      "brotli": 7908,
-      "sha256": "d5c7fa7c5327effde2233e5f7c684d8de5334f6f2ee28cc8c35c8d6a3e1a8b37"
+      "gzip": 8682,
+      "brotli": 7924,
+      "sha256": "60222844e1e0ecf8fc1972dce1f440187f5083d08f457ca6876d6427017e608a"
     },
     "maxcut.wasm": {
-      "bytes": 276529,
-      "gzip": 110326,
-      "brotli": 90160,
-      "sha256": "bda67990345d95e50b506ef33655461195968ed7e326946904c62f8bd08b7671"
+      "bytes": 284066,
+      "gzip": 112685,
+      "brotli": 91945,
+      "sha256": "2ef8bddf519966c776e6703e0f3167282e57e60fd28d1b625c984b2df5bbd810"
     }
   }
 }

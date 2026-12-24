@@ -9,7 +9,7 @@
     "version": "7.0.5",
     "revision": "8a4769663e53a3b44b1da03809cb079b45e032a4"
   },
-  "inputHash": "1d980fb8900a5c500f9dd4d6442254503a7a2f7e73e3fdd4ce48f98877555957",
+  "inputHash": "32f71f824e955cf77cdd8bfdd19bf40bb812f2e5bb92355078343f02fcf3c8db",
   "flags": {
     "compile": [
       "-std=c++17",
@@ -69,15 +69,15 @@
   "files": {
     "knapsack.mjs": {
       "bytes": 29290,
-      "gzip": 8685,
-      "brotli": 7910,
-      "sha256": "4eccb28cf1d89da85b8ee93bc0a3fe1be3d26363ad36d8e2f7c4c6b030042566"
+      "gzip": 8687,
+      "brotli": 7919,
+      "sha256": "3658b8677763a626e99abf978dfe06d83b25bae35d621665d932156c8defe85d"
     },
     "knapsack.wasm": {
-      "bytes": 295081,
-      "gzip": 115922,
-      "brotli": 94359,
-      "sha256": "53c6c7433464e7a37054ef2281dc80100f45c56d9a6b4ee1c7b618c64fd82eae"
+      "bytes": 298789,
+      "gzip": 117075,
+      "brotli": 95373,
+      "sha256": "85af89b315a52e20b6e662f28db0ade83632ad34136a9df2b44344429ec42011"
     }
   }
 }

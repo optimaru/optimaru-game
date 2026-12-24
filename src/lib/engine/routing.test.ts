@@ -25,6 +25,8 @@ interface Shape {
   closes?: boolean;
   fixedCost?: number;
   latePenalty?: number;
+  lateUnitsPerLeftOut?: number;
+  search?: RoutingProblem['search'];
 }
 
 function problemOf(rng: Rng, shape: Shape): RoutingProblem {
@@ -59,6 +61,8 @@ function problemOf(rng: Rng, shape: Shape): RoutingProblem {
     capacity: Math.max(9, Math.ceil((load * 1.3) / shape.vehicles)),
     ...(shape.fixedCost === undefined ? {} : { vehicleFixedCost: shape.fixedCost }),
     ...(shape.latePenalty === undefined ? {} : { latePenaltyPerMinute: shape.latePenalty }),
+    ...(shape.lateUnitsPerLeftOut === undefined ? {} : { lateUnitsPerLeftOut: shape.lateUnitsPerLeftOut }),
+    ...(shape.search === undefined ? {} : { search: shape.search }),
   };
 }
 
@@ -80,13 +84,15 @@ interface Walk {
   overload: number;
   /** Started late minutes of the services. */
   lateMinutes: number;
+  /** The same in time units. */
+  lateUnits: number;
   /** Time units after the depot closed. */
   lateReturn: number;
 }
 
 function walk(problem: RoutingProblem, route: readonly number[]): Walk {
   const leg = (from: number, to: number): number => problem.matrix[from * problem.nodeCount + to]!;
-  const seen: Walk = { distance: 0, overload: 0, lateMinutes: 0, lateReturn: 0 };
+  const seen: Walk = { distance: 0, overload: 0, lateMinutes: 0, lateUnits: 0, lateReturn: 0 };
   if (route.length === 0) return seen;
   let time = problem.ready[0]!;
   let load = 0;
@@ -94,7 +100,9 @@ function walk(problem: RoutingProblem, route: readonly number[]): Walk {
   for (const customer of route) {
     const arrival = time + leg(from, customer);
     const start = Math.max(arrival, problem.ready[customer]!);
-    if (start > problem.due[customer]!) seen.lateMinutes += Math.ceil((start - problem.due[customer]!) / 60);
+    const late = Math.max(0, start - problem.due[customer]!);
+    seen.lateMinutes += Math.ceil(late / 60);
+    seen.lateUnits += late;
     time = start + problem.service[customer]!;
     load += problem.demand[customer]!;
     seen.distance += leg(from, customer);
@@ -110,48 +118,74 @@ function walk(problem: RoutingProblem, route: readonly number[]): Walk {
 /** The score as types.ts defines it. */
 function scoreByHand(problem: RoutingProblem, solution: RoutingSolution): EngineScore {
   const penalty = problem.latePenaltyPerMinute ?? 0;
+  const leftOut = problem.lateUnitsPerLeftOut ?? 0;
   let broken = 0;
+  let missed = solution.unassigned.length * (leftOut || 1);
   let cost = 0;
   for (const route of solution.routes) {
-    const { distance, overload, lateMinutes, lateReturn } = walk(problem, route);
+    const { distance, overload, lateMinutes, lateUnits, lateReturn } = walk(problem, route);
     broken += overload;
     cost += distance + (route.length > 0 ? (problem.vehicleFixedCost ?? 0) : 0);
     if (penalty > 0) cost += penalty * lateMinutes + (penalty / 60) * lateReturn;
+    else if (leftOut > 0) missed += lateUnits + lateReturn;
     else broken += lateMinutes + lateReturn;
   }
-  return { hard: 0 - broken, medium: 0 - solution.unassigned.length, soft: 0 - cost };
+  return { hard: 0 - broken, medium: 0 - missed, soft: 0 - cost };
 }
 
-/** The least cost of a plan that breaks nothing and leaves nobody out, by trying every order of every group. */
-function optimum(problem: RoutingProblem): number | null {
-  const customers = problem.nodeCount - 1;
-  const all = 1 << customers;
-  const alone = new Array<number>(all).fill(Infinity);
-  alone[0] = 0;
-  const route: number[] = [];
-  const extend = (group: number): void => {
-    for (let customer = 1; customer <= customers; customer++) {
-      const bit = 1 << (customer - 1);
-      if ((group & bit) !== 0) continue;
-      route.push(customer);
-      const { hard, soft } = scoreByHand(problem, { routes: [route], unassigned: [] });
-      if (hard === 0) alone[group | bit] = Math.min(alone[group | bit]!, -soft);
-      extend(group | bit);
-      route.pop();
-    }
-  };
-  extend(0);
-  let best = alone.map((cost, group) => (group === 0 ? 0 : cost));
-  for (let vehicle = 1; vehicle < problem.vehicles; vehicle++) {
-    const next = [...best];
-    for (let group = 1; group < all; group++) {
-      for (let part = group; part > 0; part = (part - 1) & group) {
-        next[group] = Math.min(next[group]!, alone[part]! + best[group ^ part]!);
-      }
-    }
-    best = next;
+/**
+ * The best plan that breaks nothing, by trying every order of every group of customers behind every fixed part: how many
+ * it leaves out, which is as few as can be, and the least cost of that.
+ */
+function bestPlan(problem: RoutingProblem): { leftOut: number; cost: number } {
+  const fixed = Array.from({ length: problem.vehicles }, (_, k) => Array.from(problem.fixed?.[k] ?? []));
+  const open = Array.from({ length: problem.nodeCount - 1 }, (_, i) => i + 1).filter((c) => !fixed.flat().includes(c));
+  const all = 1 << open.length;
+  let best = new Array<number>(all).fill(Infinity);
+  best[0] = 0;
+  for (const part of fixed) {
+    const alone = new Array<number>(all).fill(Infinity);
+    const route = [...part];
+    const extend = (group: number): void => {
+      const { hard, medium, soft } = scoreByHand(problem, { routes: [route], unassigned: [] });
+      if (hard === 0 && medium === 0) alone[group] = Math.min(alone[group]!, 0 - soft);
+      open.forEach((customer, i) => {
+        if ((group & (1 << i)) !== 0) return;
+        route.push(customer);
+        extend(group | (1 << i));
+        route.pop();
+      });
+    };
+    extend(0);
+    best = best.map((_, group) => {
+      let least = alone[0]! + best[group]!;
+      for (let own = group; own > 0; own = (own - 1) & group) least = Math.min(least, alone[own]! + best[group ^ own]!);
+      return least;
+    });
   }
-  return Number.isFinite(best[all - 1]) ? best[all - 1]! : null;
+  const served = (group: number): number => open.filter((_, i) => (group & (1 << i)) !== 0).length;
+  const most = Math.max(...best.map((cost, group) => (Number.isFinite(cost) ? served(group) : 0)));
+  return { leftOut: open.length - most, cost: Math.min(...best.filter((_, group) => served(group) === most)) };
+}
+
+/** The least cost of a plan that breaks nothing and leaves nobody out; null when there is none. */
+function optimum(problem: RoutingProblem): number | null {
+  const { leftOut, cost } = bestPlan(problem);
+  return leftOut === 0 ? cost : null;
+}
+
+/** An unfinished plan that breaks nothing: up to `count` customers, each behind whatever a random vehicle has already. */
+function unfinished(rng: Rng, problem: RoutingProblem, count: number): number[][] {
+  const fixed: number[][] = Array.from({ length: problem.vehicles }, () => []);
+  for (const customer of rng.shuffle(Array.from({ length: problem.nodeCount - 1 }, (_, i) => i + 1))) {
+    if (fixed.flat().length === count) break;
+    const fits = fixed.filter((route) => {
+      const { hard, medium } = scoreByHand(problem, { routes: [[...route, customer]], unassigned: [] });
+      return hard === 0 && medium === 0;
+    });
+    if (fits.length > 0) rng.pick(fits).push(customer);
+  }
+  return fixed;
 }
 
 const levels = (score: EngineScore): number[] => [score.hard, score.medium, score.soft];
@@ -169,6 +203,16 @@ const shapes: { name: string; shape: Omit<Shape, 'customers' | 'vehicles'> }[] =
   { name: 'a price for lateness', shape: { windows: 200, latePenalty: 7 } },
   { name: 'a price for lateness and a closing time', shape: { windows: 200, closes: true, latePenalty: 120 } },
   { name: 'everything at once', shape: { windows: 300, closes: true, oneWay: true, fixedCost: 900, latePenalty: 60 } },
+  { name: 'a search for distance', shape: { windows: 600, closes: true, oneWay: true, search: 'distance' } },
+];
+/** Lateness beside the customers left out: a solve then ends at a plan that keeps the rules, not at the shortest. */
+const counting: typeof shapes = [
+  { name: 'lateness that counts', shape: { windows: 200, lateUnitsPerLeftOut: 1 } },
+  { name: 'lateness that counts, and a closing time', shape: { windows: 300, closes: true, lateUnitsPerLeftOut: 600 } },
+  {
+    name: 'lateness that counts, and everything else',
+    shape: { windows: 300, closes: true, oneWay: true, fixedCost: 900, lateUnitsPerLeftOut: 600, search: 'distance' },
+  },
 ];
 
 describe('the routing module', () => {
@@ -198,7 +242,7 @@ describe('the routing module', () => {
     });
   });
 
-  it.each(shapes)('scores any routes as this file does: $name', async ({ name, shape }) => {
+  it.each([...shapes, ...counting])('scores any routes as this file does: $name', async ({ name, shape }) => {
     const rng = createRng(`routing/score/${name}`);
     const seen = { broken: 0, sound: 0 };
     for (let round = 0; round < 60; round++) {
@@ -214,7 +258,7 @@ describe('the routing module', () => {
     expect(seen.sound).toBeGreaterThan(10);
   });
 
-  it.each(shapes)('solves with bests that climb to the result: $name', async ({ name, shape }) => {
+  it.each([...shapes, ...counting])('solves with bests that climb to the result: $name', async ({ name, shape }) => {
     const rng = createRng(`routing/climb/${name}`);
     for (let round = 0; round < 4; round++) {
       const problem = problemOf(rng, { ...shape, customers: rng.int(8, 40), vehicles: rng.int(3, 9) });
@@ -250,6 +294,29 @@ describe('the routing module', () => {
       solved += 1;
       const result = await engine.solve('routing', problem, { timeLimitMs, stepLimit: 1500, seed: 1 }).result;
       expect(result.score).toEqual({ hard: 0, medium: 0, soft: 0 - least });
+    }
+    expect(solved).toBeGreaterThanOrEqual(4);
+  });
+
+  it.each(counting)('ends at its first plan with nobody late and nobody left out: $name', async ({ name, shape }) => {
+    const rng = createRng(`routing/first/${name}`);
+    let solved = 0;
+    for (let round = 0; round < 12; round++) {
+      const problem = problemOf(rng, { ...shape, customers: rng.int(4, 6), vehicles: rng.int(2, 3) });
+      const stepLimit = 1500;
+      const result = await engine.solve('routing', problem, { timeLimitMs, stepLimit, seed: 1 }).result;
+      const sound = result.bests.filter(({ score }) => score.hard === 0 && score.medium === 0);
+      if (optimum(problem) === null) {
+        // No plan serves everybody in time: the engine gives the one that misses least, and says so.
+        expect(sound).toHaveLength(0);
+        expect(result.steps).toBe(stepLimit);
+        continue;
+      }
+      solved += 1;
+      expect(sound).toEqual([result.bests.at(-1)]);
+      expect(result.steps).toBeLessThan(stepLimit);
+      expect(result.reproducible).toBe(true);
+      expect(scoreByHand(problem, result.solution)).toEqual(result.score);
     }
     expect(solved).toBeGreaterThanOrEqual(4);
   });
@@ -307,6 +374,112 @@ describe('the routing module', () => {
     });
   });
 
+  describe('with customers that are fixed', () => {
+    const keeps = (solution: RoutingSolution, fixed: readonly number[][]): void => {
+      expect(solution.routes.map((route, k) => route.slice(0, fixed[k]!.length))).toEqual(fixed);
+    };
+
+    it.each(shapes)('finds the best way to go on from an unfinished plan: $name', async ({ name, shape }) => {
+      const rng = createRng(`routing/fixed/${name}`);
+      for (let round = 0; round < 12; round++) {
+        const customers = rng.int(4, 6);
+        const board = problemOf(rng, { ...shape, customers, vehicles: rng.int(1, 3) });
+        // All of them, all but one, and any number.
+        const fixed = unfinished(rng, board, round < 4 ? customers - (round % 2) : rng.int(0, customers));
+        const problem = { ...board, fixed };
+        const result = await engine.solve('routing', problem, { timeLimitMs, stepLimit: 1000, seed: 1 }).result;
+        const { leftOut, cost } = bestPlan(problem);
+        expect(result.score).toEqual({ hard: 0, medium: 0 - leftOut, soft: 0 - cost });
+        for (const best of result.bests) {
+          keeps(best.solution, fixed);
+          expect(best.score).toEqual(scoreByHand(board, best.solution));
+        }
+        expect(await engine.score('routing', problem, result.solution)).toEqual(result.score);
+      }
+    });
+
+    it.each(counting)('ends at the first plan with nobody late and nobody left out: $name', async ({ name, shape }) => {
+      const rng = createRng(`routing/fixed/${name}`);
+      const seen = { sound: 0, deadEnds: 0 };
+      for (let round = 0; round < 12; round++) {
+        const board = problemOf(rng, { ...shape, customers: rng.int(4, 6), vehicles: rng.int(2, 3) });
+        const fixed = unfinished(rng, board, rng.int(1, 4));
+        const problem = { ...board, fixed };
+        const result = await engine.solve('routing', problem, { timeLimitMs, stepLimit: 1000, seed: 1 }).result;
+        const isSound = optimum(problem) !== null;
+        seen[isSound ? 'sound' : 'deadEnds'] += 1;
+        expect(result.score.hard === 0 && result.score.medium === 0).toBe(isSound);
+        for (const best of result.bests) {
+          keeps(best.solution, fixed);
+          expect(best.score).toEqual(scoreByHand(board, best.solution));
+        }
+      }
+      // Both kinds were drawn.
+      expect(seen.sound).toBeGreaterThan(0);
+      expect(seen.deadEnds).toBeGreaterThan(0);
+    });
+
+    // The depot at 0 of a road, customers at 300, 10 and 100.
+    const road = [0, 300, 10, 100];
+    const onTheRoad: RoutingProblem = {
+      nodeCount: 4,
+      matrix: road.flatMap((from) => road.map((to) => Math.abs(from - to))),
+      demand: [0, 1, 1, 1],
+      ready: [0, 0, 0, 0],
+      due: [0, 5000, 5000, 5000],
+      service: [0, 0, 0, 0],
+      vehicles: 2,
+      capacity: 3,
+    };
+
+    it('sends whoever comes past anyway, and counts the way home of a vehicle that gets nothing more', async () => {
+      const problem = { ...onTheRoad, fixed: [[1], [2]] };
+      const result = await engine.solve('routing', problem, { timeLimitMs, stepLimit: 200 }).result;
+      expect(result.solution).toEqual({ routes: [[1, 3], [2]], unassigned: [] });
+      expect(result.score).toEqual({ hard: 0, medium: 0, soft: -620 });
+    });
+
+    it('leaves out who can no longer be served in time, and says so', async () => {
+      // One vehicle is far out, the other waits at its customer until 200: nobody is at customer 3 by 100.
+      const problem = { ...onTheRoad, ready: [0, 0, 200, 0], due: [0, 5000, 5000, 100], fixed: [[1], [2]] };
+      const result = await engine.solve('routing', problem, { timeLimitMs, stepLimit: 200 }).result;
+      expect(result.solution).toEqual({ routes: [[1], [2]], unassigned: [3] });
+      expect(result.score).toEqual({ hard: 0, medium: -1, soft: -620 });
+    });
+
+    it('takes no step when everything is fixed, and the usual ones when nothing is', async () => {
+      const whole = { ...onTheRoad, fixed: [[3, 1], [2]] };
+      const settled = await engine.solve('routing', whole, { timeLimitMs, stepLimit: 200 }).result;
+      expect(settled.solution).toEqual({ routes: [[3, 1], [2]], unassigned: [] });
+      expect(settled.score).toEqual({ hard: 0, medium: 0, soft: -620 });
+      expect(settled).toMatchObject({ steps: 0, reproducible: true });
+      expect(settled.bests).toHaveLength(1);
+
+      const nothing = Array.from({ length: sample.problem.vehicles }, () => []);
+      const open = await engine.solve('routing', { ...sample.problem, fixed: nothing }, sample.options).result;
+      expect(fingerprint(open)).toBe('80787fd0');
+    });
+
+    it('takes a start and scores an answer only when they keep what is fixed', async () => {
+      const problem = { ...onTheRoad, fixed: [[1], []] };
+      const start: RoutingSolution = { routes: [[1, 2], [3]], unassigned: [] };
+      const result = await engine.solve('routing', problem, { timeLimitMs: 0, start }).result;
+      expect(result.solution).toEqual(start);
+      expect(result.score).toEqual(scoreByHand(problem, start));
+      expect(await engine.score('routing', problem, start)).toEqual(result.score);
+      for (const routes of [
+        [[2, 1], [3]],
+        [[], [1, 2, 3]],
+        [[3], [1, 2]],
+      ]) {
+        const other = { routes, unassigned: [] };
+        const refusal = /routes\[0\] does not begin with problem\.fixed\[0\]: its customer number 1 must be 1/;
+        await expect(engine.score('routing', problem, other)).rejects.toThrow(refusal);
+        await expect(engine.solve('routing', problem, { timeLimitMs, start: other }).result).rejects.toThrow(refusal);
+      }
+    });
+  });
+
   it("stops at the time limit, and says that the answer is this device's own", async () => {
     const problem = problemOf(createRng('routing/time'), { customers: 40, vehicles: 9 });
     for (const stepLimit of [0, 1_000_000_000]) {
@@ -360,6 +533,35 @@ describe('the routing module', () => {
       [{ ...good, vehicleFixedCost: 2_000_000_000 }, /vehicleFixedCost/],
       [{ ...good, due: [900, 500, 500, 500], latePenaltyPerMinute: 90 }, /multiple of 60/],
       [{ ...good, latePenaltyPerMin: 60 }, /has a field "latePenaltyPerMin" that the engine does not read/],
+      [{ ...good, lateUnitsPerLeftOut: 0.5 }, /problem\.lateUnitsPerLeftOut is 0\.5: it must be a whole number from 0/],
+      [{ ...good, lateUnitsPerLeftOut: 1_000_001 }, /problem\.lateUnitsPerLeftOut is 1000001: .* to 1000000/],
+      [{ ...good, lateUnitsPerLeftOut: 600, latePenaltyPerMinute: 60 }, /both lateUnitsPerLeftOut and latePenalty/],
+      [
+        { ...good, lateUnitsPerLeftOut: 600, matrix: Array.from(good.matrix, () => 4_000_000) },
+        /worst plan would cost about 1200000000 .* 60 times because of lateUnitsPerLeftOut/,
+      ],
+      [{ ...good, search: 'local' }, /problem\.search is the string "local": it must be "default" or "distance"/],
+      [{ ...good, search: 1 }, /problem\.search is 1: it must be "default" or "distance"/],
+      [{ ...good, fixed: 3 }, /problem\.fixed is 3: it must be an array of arrays/],
+      [{ ...good, fixed: [[1]] }, /problem\.fixed has 1 entries: it must have 2 \(one per vehicle\)/],
+      [{ ...good, fixed: [[1], [2], [3]] }, /problem\.fixed has 3 entries: it must have 2/],
+      [{ ...good, fixed: [[1], null] }, /problem\.fixed\[1\] is null: it must be an array/],
+      [{ ...good, fixed: [[0], []] }, /problem\.fixed\[0\]\[0\] is 0: it must be a whole number from 1 to 3/],
+      [{ ...good, fixed: [[], [4]] }, /problem\.fixed\[1\]\[0\] is 4: it must be a whole number from 1 to 3/],
+      [{ ...good, fixed: [[1, 2], [2]] }, /problem\.fixed\[1\] visits customer 2, which fixed\[0\] visits already/],
+      [{ ...good, fixed: [[], [3, 3]] }, /problem\.fixed\[1\] visits customer 3, which fixed\[1\] visits already/],
+      [
+        { ...good, capacity: 1, fixed: [[], [1, 2]] },
+        /problem\.fixed\[1\] loads 2 units, more than problem\.capacity \(1\)/,
+      ],
+      [
+        { ...good, due: [0, 500, 20, 500], fixed: [[1, 2], []] },
+        /problem\.fixed\[0\]\[1\] is customer 2, whom the vehicle reaches at 25, after problem\.due\[2\] \(20\)/,
+      ],
+      [
+        { ...good, due: [64, 500, 500, 500], fixed: [[3], []] },
+        /problem\.fixed\[0\] is back at the depot at 65 at the earliest, after problem\.due\[0\] \(64\)/,
+      ],
     ];
     const refusal = async (result: Promise<unknown>): Promise<EngineError> => {
       const problem = await result.then(
@@ -409,6 +611,12 @@ describe('the routing module', () => {
 
     const result = await engine.solve('routing', good, options).result;
     expect(result.score).toEqual({ hard: 0, medium: 0, soft: 0 - optimum(good)! });
+  });
+
+  it('takes the default ways of counting lateness and of searching by name too', async () => {
+    const named: RoutingProblem = { ...sample.problem, lateUnitsPerLeftOut: 0, search: 'default' };
+    const result = await engine.solve('routing', named, sample.options).result;
+    expect(fingerprint(result)).toBe('80787fd0');
   });
 
   it('reads typed arrays as it reads arrays', async () => {

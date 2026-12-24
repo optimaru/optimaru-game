@@ -1,0 +1,82 @@
+{
+  "module": "works",
+  "optimaru": {
+    "version": "0.20.0",
+    "tag": "v0.20.0",
+    "commit": "aeed3afbd716ea9a3bb699b170234efa5847e97e"
+  },
+  "emscripten": {
+    "version": "7.0.5",
+    "revision": "8a4769663e53a3b44b1da03809cb079b45e032a4"
+  },
+  "inputHash": "cfb7fc3d9964b178a9db88598f20976c0a84c3e90ced9d692719f485ae56e813",
+  "flags": {
+    "compile": [
+      "-std=c++17",
+      "-O2",
+      "-DNDEBUG",
+      "-fwasm-exceptions",
+      "-fno-strict-aliasing",
+      "-ffp-contract=off",
+      "-Wall",
+      "-Wextra"
+    ],
+    "link": [
+      "-O2",
+      "-fwasm-exceptions",
+      "-lembind",
+      "--no-entry",
+      "-sMODULARIZE=1",
+      "-sEXPORT_ES6=1",
+      "-sENVIRONMENT=web,worker,node",
+      "-sFILESYSTEM=0",
+      "-sALLOW_MEMORY_GROWTH=1",
+      "-sMAXIMUM_MEMORY=2147483648",
+      "-sSTACK_SIZE=1048576",
+      "-Wl,--stack-first",
+      "-sASSERTIONS=0",
+      "-sDYNAMIC_EXECUTION=0",
+      "-sSUPPORT_LONGJMP=0",
+      "-sINCOMING_MODULE_JS_API=instantiateWasm,locateFile,wasmBinary,print,printErr",
+      "-sEXPORTED_RUNTIME_METHODS=[]"
+    ]
+  },
+  "sources": {
+    "wrapper": [
+      "works.cpp",
+      "works.hpp"
+    ],
+    "shared": [
+      "common.hpp",
+      "ext/optimaru/ext/run.hpp"
+    ],
+    "engine": [
+      "optimaru/knapsack/cpp/ks/score/calculation/score_calculator.cpp"
+    ]
+  },
+  "runtimeLibraries": [
+    "libc",
+    "libc++-legacyexcept",
+    "libc++abi-legacyexcept",
+    "libclang_rt.builtins",
+    "libdlmalloc",
+    "libembind-rtti",
+    "libemcc",
+    "libnoexit",
+    "libunwind-legacyexcept"
+  ],
+  "files": {
+    "works.mjs": {
+      "bytes": 29318,
+      "gzip": 8692,
+      "brotli": 7913,
+      "sha256": "1198a7ae6fdeb0356b5557cdcb552eee21c7c015d32b4de8e78baa0f82748813"
+    },
+    "works.wasm": {
+      "bytes": 334404,
+      "gzip": 129053,
+      "brotli": 95596,
+      "sha256": "55342af1ba992969878fa8380bd5866b509b81aee73d26e7ff8e3bb87c0bf4ba"
+    }
+  }
+}

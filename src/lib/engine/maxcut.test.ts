@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Rng } from '../rng.ts';
 import { createRng } from '../rng.ts';
+import { fingerprint } from './check.ts';
 import { createNodeEngine } from './node.ts';
 import sample from './samples/maxcut.ts';
 import type { BestEvent, EngineScore, MaxCutProblem, MaxCutSolution, SolveResult } from './types.ts';
@@ -44,20 +45,24 @@ function scoreByHand({ edges }: MaxCutProblem, { side }: MaxCutSolution): Engine
   return { hard: 0, medium: 0, soft: cut };
 }
 
-/** The heaviest cut, by going through every split once (node 0 stays) and flipping one node at a time. */
-function optimum({ nodeCount: n, edges }: MaxCutProblem): number {
+/** The heaviest cut, by going through every split of the open nodes once, flipping one node at a time. */
+function optimum({ nodeCount: n, edges, fixed }: MaxCutProblem): number {
   const weight = new Float64Array(n * n);
   for (let e = 0; e < edges.length; e += 3) {
     const [a, b, w] = [edges[e]!, edges[e + 1]!, edges[e + 2]!];
     weight[a * n + b]! += w;
     weight[b * n + a]! += w;
   }
-  const side = new Int8Array(n);
-  let cut = 0;
-  let best = 0;
+  const side = Array.from({ length: n }, (_, v) => Math.max(0, fixed?.[v] ?? 0));
+  const isOpen = side.map((_, v) => (fixed?.[v] ?? -1) === -1);
+  // With nothing fixed, node 0 stays: the mirror images cut the same.
+  if (!isOpen.includes(false)) isOpen[0] = false;
+  const open = [...side.keys()].filter((v) => isOpen[v]);
+  let cut = scoreByHand({ nodeCount: n, edges }, { side }).soft;
+  let best = cut;
   // A Gray code: between split k - 1 and split k, exactly one node changes sides, the one below.
-  for (let k = 1; k < 2 ** (n - 1); k++) {
-    const node = 32 - Math.clz32(k & -k);
+  for (let k = 1; k < 2 ** open.length; k++) {
+    const node = open[31 - Math.clz32(k & -k)]!;
     for (let other = 0; other < n; other++) {
       const w = weight[node * n + other]!;
       cut += side[node] === side[other] ? w : -w;
@@ -79,7 +84,7 @@ function expectBestsToClimb(bests: readonly BestEvent<MaxCutSolution>[], problem
   expect(bests[0]?.step).toBe(0);
   for (const [k, best] of bests.entries()) {
     expect(best.score).toEqual(scoreByHand(problem, best.solution));
-    expect(best.solution.side[0]).toBe(0);
+    if (problem.fixed === undefined) expect(best.solution.side[0]).toBe(0);
     if (k === 0) continue;
     const before = bests[k - 1]!;
     expect(best.step).toBeGreaterThan(before.step);
@@ -196,6 +201,68 @@ describe('the maxcut module', () => {
     }
   });
 
+  describe('with nodes that are fixed', () => {
+    it('finds the best places for the others', async () => {
+      const rng = createRng('maxcut/fixed');
+      const ways: (() => number)[] = [() => rng.int(0, 1), () => 0, () => 1];
+      for (let round = 0; round < 60; round++) {
+        const nodes = rng.int(8, 14);
+        const board = graph(rng, nodes, rng.pick([0.25, 0.4, 0.6]));
+        // All of them, all but one, and any number; on both sides, or all on the same one.
+        const count = round < 12 ? nodes - (round % 2) : rng.int(1, nodes);
+        const fixed = new Array<number>(nodes).fill(-1);
+        for (const v of rng.shuffle([...fixed.keys()]).slice(0, count)) fixed[v] = ways[round % 3]!();
+        const problem = { ...board, fixed };
+        const result = await engine.solve('maxcut', problem, { timeLimitMs, stepLimit: 10_000 }).result;
+        expect(result.score).toEqual({ hard: 0, medium: 0, soft: optimum(problem) });
+        expectBestsToClimb(result.bests, problem);
+        for (const { solution } of result.bests) {
+          for (const [v, side] of fixed.entries()) if (side !== -1) expect(solution.side[v]).toBe(side);
+        }
+        expect(await engine.score('maxcut', problem, result.solution)).toEqual(result.score);
+      }
+    });
+
+    // Three in a row, 0 - 1 - 2, and node 3 with nobody.
+    const row: MaxCutProblem = { nodeCount: 4, edges: [0, 1, 5, 1, 2, 4] };
+
+    it('leaves everyone where they were put, also node 0 on side 1', async () => {
+      const options = { timeLimitMs, stepLimit: 200 };
+      const both = await engine.solve('maxcut', { ...row, fixed: [1, -1, 0, -1] }, options).result;
+      expect(both.solution.side.slice(0, 3)).toEqual([1, 0, 0]);
+      expect(both.score.soft).toBe(5);
+      const one = await engine.solve('maxcut', { ...row, fixed: [-1, -1, 1, -1] }, options).result;
+      expect(one.solution.side.slice(0, 3)).toEqual([1, 0, 1]);
+      expect(one.score.soft).toBe(9);
+    });
+
+    it('takes no step when everything is fixed, and the usual ones when nothing is', async () => {
+      const whole = { ...row, fixed: [1, 1, 0, 1] };
+      const settled = await engine.solve('maxcut', whole, { timeLimitMs, stepLimit: 200 }).result;
+      expect(settled).toMatchObject({ solution: { side: [1, 1, 0, 1] }, steps: 0, reproducible: true });
+      expect(settled.score).toEqual({ hard: 0, medium: 0, soft: 4 });
+      expect(settled.bests).toHaveLength(1);
+
+      const nothing = new Array<number>(sample.problem.nodeCount).fill(-1);
+      const open = await engine.solve('maxcut', { ...sample.problem, fixed: nothing }, sample.options).result;
+      const usual = await engine.solve('maxcut', sample.problem, sample.options).result;
+      expect(fingerprint(open)).toBe(fingerprint(usual));
+    });
+
+    it('takes a start and scores an answer only when they keep what is fixed', async () => {
+      const problem = { ...row, fixed: [1, -1, 0, -1] };
+      const start = { side: [1, 1, 0, 1] };
+      const result = await engine.solve('maxcut', problem, { timeLimitMs: 0, start }).result;
+      expect(result.solution).toEqual(start);
+      expect(result.score).toEqual({ hard: 0, medium: 0, soft: 4 });
+      // Not the mirror image either: it cuts the same, but nobody is where they were put.
+      const message = 'side[0] is 0: it must be 1, as problem.fixed[0] says';
+      await expect(engine.score('maxcut', problem, mirrored(start))).rejects.toThrow(message);
+      const solving = engine.solve('maxcut', problem, { timeLimitMs, start: mirrored(start) }).result;
+      await expect(solving).rejects.toThrow(message);
+    });
+  });
+
   it('begins with the sides alternating by node number', async () => {
     const problem = graph(createRng('maxcut/alternating'), 9, 0.5);
     const result = await engine.solve('maxcut', problem, { timeLimitMs: 0 }).result;
@@ -234,6 +301,10 @@ describe('the maxcut module', () => {
       [{ ...problem, edges: [0, 1, 5, 2, 2, 4] }, 'edge 1 must join two different nodes'],
       [{ ...problem, edges: [0, 1, Number.MAX_SAFE_INTEGER, 1, 2, 1] }, 'the weights add up to more than'],
       [{ ...problem, teams: 2 }, 'problem has a field "teams"'],
+      [{ ...problem, fixed: [0, 1] }, 'problem.fixed has 2 entries: it must have 3 (one per node)'],
+      [{ ...problem, fixed: [0, 1, 2] }, 'problem.fixed[2] is 2: it must be a whole number from -1 to 1'],
+      [{ ...problem, fixed: [0, undefined, 1] }, 'problem.fixed[1] is missing'],
+      [{ ...problem, fixed: 'none' }, 'problem.fixed is the string "none"'],
     ];
     for (const [bad, message] of badProblems) {
       const solving = engine.solve('maxcut', bad as MaxCutProblem, options).result;

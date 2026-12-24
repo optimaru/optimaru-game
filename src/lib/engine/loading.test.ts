@@ -489,6 +489,53 @@ describe('the loading module', () => {
     expect((await engine.solve('loading', pinwheel, options).result).score.soft).toBe(-6);
   });
 
+  describe('with items that are fixed', () => {
+    const at = (x: number, y: number, dx: number, dy: number): LoadingPlacement => ({ placed: true, x, y, dx, dy });
+    const problem: LoadingProblem = {
+      length: 4,
+      width: 3,
+      items: [
+        { length: 2, width: 1, value: 2, rotatable: false },
+        { length: 2, width: 3, value: 6, rotatable: true },
+        { length: 1, width: 3, value: 3, rotatable: true },
+      ],
+    };
+
+    it('loads around them and scores the floor plan', async () => {
+      // The first item in the middle of the closed end: only the last one still fits, twice as far out as it could be.
+      const board = { ...problem, fixed: [at(0, 1, 2, 1), null, null] };
+      const { solution, score } = await engine.solve('loading', board, { timeLimitMs, stepLimit: 500 }).result;
+      expect(solution.placements[0]).toEqual(at(0, 1, 2, 1));
+      expect(solution.placements[1]!.placed).toBe(true);
+      expect(score).toEqual({ hard: 0, medium: 0, soft: -3 });
+      expect(await engine.score('loading', board, solution)).toEqual(score);
+    });
+
+    it('is the usual solve when nothing is fixed', async () => {
+      const options = { timeLimitMs, stepLimit: 300, seed: 3 };
+      const open = { ...sample.problem, fixed: sample.problem.items.map(() => null) };
+      const [a, b] = [
+        await engine.solve('loading', sample.problem, options).result,
+        await engine.solve('loading', open, options).result,
+      ];
+      expect(b.solution).toEqual(a.solution);
+      expect(b.steps).toBe(a.steps);
+    });
+
+    it('refuses places that cannot be', async () => {
+      const refused: [(LoadingPlacement | null)[], string][] = [
+        [[null, null], 'fixed has 2 entries: it must have 3'],
+        [[at(0, 0, 1, 2), null, null], 'fixed[0] is 1 x 2: item 0 is 2 x 1 and may not be turned'],
+        [[at(3, 0, 2, 1), null, null], 'reaches x = 5'],
+        [[at(0, 0, 2, 1), at(1, 0, 2, 3), null], 'share a part of the floor'],
+      ];
+      for (const [fixed, message] of refused) {
+        const solving = engine.solve('loading', { ...problem, fixed }, { timeLimitMs, stepLimit: 10 }).result;
+        await expect(solving, message).rejects.toThrow(message);
+      }
+    });
+  });
+
   it('solves its sample', async () => {
     const result = await engine.solve('loading', sample.problem, sample.options).result;
     expect(result.reproducible).toBe(true);

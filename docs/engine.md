@@ -2,7 +2,7 @@
 
 The opponent in every game is the [optimaru](https://github.com/optimaru/optimaru) engine itself: C++, compiled to WebAssembly, running in a Web Worker on the visitor's device. This page is about that build: how to call it, why its answers are the same for everyone, how it is made, and how to add a module.
 
-A **module** is one optimaru use case behind a small C++ wrapper: `routing` is vehicle routing, `maxcut` is max-cut. It is three files in `public/engine/`, which are committed, so the site builds and its tests run without a C++ compiler:
+A **module** is one optimaru use case behind a small C++ wrapper: `routing` is vehicle routing, `maxcut` is max-cut. One is a model of this site's own on the engine's generic solver: `works`, the week of Whole Works. A module is three files in `public/engine/`, which are committed, so the site builds and its tests run without a C++ compiler:
 
 - `<module>.wasm`: the engine, the use case and the wrapper, compiled;
 - `<module>.mjs`: the loader script the compiler writes for it;
@@ -47,8 +47,23 @@ const { solution, score, reproducible } = await handle.result;
 
 - **A par needs a step limit**, with a time limit far above what the solve takes (the samples use 60 seconds). The answer is then the same for everyone. On a device so slow that the time limit ends the solve after all, `reproducible` is false and the answer is not the par.
 - **The construction comes first and reports nothing** until it is done: next to nothing for a puzzle, seconds for a thousand customers (see [Size and speed](#size-and-speed)). With a step limit it always runs to its end, whatever the time limit. Without one the time limit covers it too and may cut it short: a second may not be enough for a thousand customers, and routing then leaves out those it did not get to.
-- **A solve may end before its limits**, when nothing is left to search for: the loading module stops once every item is on the floor.
+- **A solve may end before its limits**, when nothing is left to search for: the loading module stops once every item is on the floor, and routing with `lateUnitsPerLeftOut` at its first plan that keeps every rule (how the Lab uses that, solve after solve, is in [lab-engine.md](lab-engine.md)).
 - **`cancel()`** ends the solve at once, wherever it is. The promise resolves with the best so far and `cancelled: true`, or rejects when there is none yet.
+
+### A part that is settled
+
+Every module can be told what is decided already, and then decides only the rest. That is what "Optimize from here" is made of. The answer is always a whole one, with the settled part in it.
+
+| Module | Field of the problem | What it settles |
+| --- | --- | --- |
+| `routing` | `fixed` | the customers each vehicle visits first, in their order |
+| `maxcut`, `knapsack` | `fixed` | per vertex or item one side or the other (1 or 0), -1 for an open one |
+| `loading` | `fixed` | per item where it lies, null for an open one |
+| `jobshop` | `fixed` | per operation when it starts, -1 for an open one |
+| `qap` | `fixed` | per facility its location, -1 for an open one |
+| `works` | `keptRuns`, `keptTrips` | the switches that stay on (1); every other one (0) is open |
+
+A problem without the field is solved exactly as before. With it, two modules search differently, because little is left to move: `routing` kicks harder (after the default ones a search with few open customers never got out of its first valley), and `loading` uses a model of its own on the generic solver, as the engine's use case has no items that stay put. The comments at the top of the wrappers have the reasons.
 
 ### Errors
 
@@ -87,7 +102,7 @@ The same module, problem, seed and step limit give the same answer, new best by 
 - **One thread.** A module runs one search and never starts a thread.
 - **No clock.** The engine steers a search by the share of its budget that is used up, by time or by steps, whichever is further. With a step limit a wrapper takes the time out of that: it tells the engine that its time starts far in the future, and looks at the time limit itself, between two steps, where all it can do is end the solve (`play::Solve` in `common.hpp`).
 
-Two tests stand behind it. Each module's own test solves again and again with one seed, on a used and on a new instance, and compares everything but the times. `tests/e2e/engine.spec.ts` solves every sample in the browser and compares a hash over every new best (step, score, solution) with the one Node computes. It runs in Chromium; when this page was written it was also run in Playwright's builds of Firefox 162 and WebKit 27.2, for all six modules, with the same answers.
+Two tests stand behind it. Each module's own test solves again and again with one seed, on a used and on a new instance, and compares everything but the times. `tests/e2e/engine.spec.ts` solves every sample in the browser and compares a hash over every new best (step, score, solution) with the one Node computes. It runs in Chromium; when this page was written it was also run in Playwright's builds of Firefox 162 and WebKit 27.2, for all seven modules, with the same answers.
 
 So a par changes only when the build does. A new optimaru release changes the answers; a new Emscripten release may, as it brings its own `exp`, `log` and `pow`. `routing.test.ts` pins the whole course of one solve and fails on either.
 
@@ -192,7 +207,7 @@ On the JavaScript side `module.ts` calls these functions, for the worker and for
 
 Apart from its types there is no list to add it to: the build, the tests and the check page find a module by its files.
 
-1. **The contract.** In `src/lib/engine/types.ts`, describe its problem and its solution and enter both in `EngineModules`, and the use case in `moduleUseCase`. Say what each score level counts.
+1. **The contract.** In `src/lib/engine/types.ts`, describe its problem and its solution and enter both in `EngineModules`, and the use case in `moduleUseCase` (null for a model of the site's own, such as `works`). Say what each score level counts.
 2. **The description**, `engine/src/<module>.json`. The sources are those of the use case's `CMakeLists.txt` in `.cache/optimaru/optimaru/<use case>/cpp/`, without its demo and its bindings; the linker names what is missing.
 
    ```json
@@ -226,7 +241,7 @@ Commit the sources and the three files in `public/engine/` together.
 
 ## Size and speed
 
-The six modules are 110 to 190 KB each after gzip, and 9 KB for the loader script. Routing is the largest: 491 KB, 188 KB after gzip, 151 KB after Brotli. Every build writes the sizes to `<module>.json`.
+The seven modules are 113 to 219 KB each after gzip, and 9 KB for the loader script. Loading is the largest: 588 KB, 219 KB after gzip, 163 KB after Brotli. Every build writes the sizes to `<module>.json`.
 
 From a local server a module is ready to solve in about 10 ms, and the first one in about 40 ms, as its worker has to start. The routing sample (24 customers, 3,000 steps) takes 110 ms, and 150 ms in a new worker, while the browser is still optimizing the module. Longer solves:
 

@@ -36,7 +36,7 @@ export interface SolveOptions<Solution> {
   stepLimit?: number;
   /** Seed of the engine's random stream (default 0). */
   seed?: number;
-  /** An answer to start the search from (the player's, usually). */
+  /** An answer to start the search from (the player's, usually). It holds what the problem has `fixed`, or it is refused. */
   start?: Solution;
 }
 
@@ -118,7 +118,8 @@ export class EngineError extends Error {
  *
  * The score: `hard` is minus the units loaded above the capacity, the late minutes of services that start after
  * `due` and the time units vehicles return after the depot closed; `medium` is minus the customers left out;
- * `soft` is minus the total distance, the fixed cost of the vehicles used and the price of lateness.
+ * `soft` is minus the total distance, the fixed cost of the vehicles used and the price of lateness. Two fields
+ * move the lateness to another level: `latePenaltyPerMinute` to soft, `lateUnitsPerLeftOut` to medium.
  */
 export interface RoutingProblem {
   /** n + 1. */
@@ -150,6 +151,32 @@ export interface RoutingProblem {
    * (due[0] > 0).
    */
   latePenaltyPerMinute?: number;
+  /**
+   * For finding a plan that keeps every rule with few vehicles: a search that may be late on its way gets there
+   * sooner. Absent or 0: a customer left out counts 1 on the medium level, and lateness is as above. Positive (at
+   * most 1,000,000): lateness is counted on the medium level too, 1 per time unit that a service starts after `due`
+   * or a vehicle returns after the depot closed, and a customer left out counts there as this many late time units.
+   * The solve ends at its first plan with nobody late and nobody left out, whatever its distance. An answer keeps
+   * every rule exactly when `hard` and `medium` are both 0; any other is work in progress and no answer to show.
+   * Not together with `latePenaltyPerMinute`.
+   */
+  lateUnitsPerLeftOut?: number;
+  /**
+   * How the engine spends its steps; what a plan scores is the same. 'default': the engine's own settings.
+   * 'distance': for shortening a plan whose number of vehicles is settled: three times the iterated local search,
+   * neighbours by travel time and window, and none of the moves that empty a route or break a rule to repair it.
+   */
+  search?: 'default' | 'distance';
+  /**
+   * What is decided already and stays: per vehicle (exactly `vehicles` entries) the customers it has been given, in visit
+   * order. Its route begins with exactly these, and the engine decides what comes after them, on this vehicle and on the
+   * others. Answers and scores are still those of the whole board: the legs, the load and the fixed cost of the fixed part
+   * count, and so does the way home of a vehicle that is given nothing more. A customer who can no longer be served in time
+   * is left out, as ever (`medium`). A fixed part has to keep the rules by itself, straight home from its last customer
+   * included; one that is overloaded or, unless `latePenaltyPerMinute` prices it, late is refused. Empty lists fix nothing:
+   * the solve is then the one without this field, step by step.
+   */
+  fixed?: readonly ArrayLike<number>[];
 }
 
 export interface RoutingSolution {
@@ -168,6 +195,12 @@ export interface KnapsackProblem {
   /** Non-negative integers. */
   value: ArrayLike<number>;
   capacity: number;
+  /**
+   * What is decided already and stays, per item: 1 = it is in the bag, 0 = it is left, -1 = open: the engine decides.
+   * Answers and scores are those of the whole board. Items that are in the bag and weigh more than `capacity` together
+   * are refused. -1 everywhere fixes nothing: the solve is then the one without this field, step by step.
+   */
+  fixed?: ArrayLike<number>;
 }
 
 export interface KnapsackSolution {
@@ -182,10 +215,19 @@ export interface MaxCutProblem {
   nodeCount: number;
   /** Flat triples (a, b, weight): undirected edges between nodes 0..nodeCount-1, weight a non-negative integer. */
   edges: ArrayLike<number>;
+  /**
+   * What is decided already and stays, per node: the side it is on, 0 or 1, or -1 = open: the engine decides. Answers and
+   * scores are those of the whole graph. Every node may be anywhere, so there is nothing to refuse but numbers that are
+   * none of the three. -1 everywhere fixes nothing: the solve is then the one without this field, step by step.
+   */
+  fixed?: ArrayLike<number>;
 }
 
 export interface MaxCutSolution {
-  /** Per node: 0 or 1. Node 0 is always on side 0 in an engine answer (the mirror image is the same cut). */
+  /**
+   * Per node: 0 or 1. The mirror image is the same cut. Of the two, an engine answer is the one with node 0 on side 0
+   * or, when nodes are `fixed`, the one with those where they are.
+   */
   side: number[];
 }
 
@@ -207,6 +249,13 @@ export interface LoadingProblem {
   length: number;
   width: number;
   items: LoadingItem[];
+  /**
+   * What is decided already and stays, per item: its placement, one that is not `placed` (all zeros) for an item that stays
+   * out for good, or null = open: the engine decides. The floor is then filled around them, by a model of the wrapper's own,
+   * and an answer is a floor plan: `score()` and `start` read the placements as well as the order. Fixed items that overlap,
+   * stick out or have another size are refused. All null is the same as no `fixed`.
+   */
+  fixed?: readonly (LoadingPlacement | null)[];
 }
 
 export interface LoadingPlacement {
@@ -239,6 +288,14 @@ export interface JobShopProblem {
   machines: number;
   /** Job by job, each job's operations in the order they must run. */
   operations: JobShopOperation[];
+  /**
+   * What is decided already and stays, per operation: its start, or -1 = open: the engine decides. The fixed operations of a
+   * job are its first ones. A machine does its fixed operations first: an open one begins after the last fixed one there has
+   * ended, also where it would fit into a gap before it. Answers and scores are those of the whole shop. A fixed part that
+   * no plan can hold is refused: an operation that begins before the previous one of its job has ended, or two at a time
+   * on one machine. -1 everywhere fixes nothing: the solve is then the one without this field, step by step.
+   */
+  fixed?: ArrayLike<number>;
 }
 
 export interface JobShopSolution {
@@ -256,11 +313,129 @@ export interface QapProblem {
   flow: ArrayLike<number>;
   /** Row-major size x size non-negative integers: distance[a * size + b] between locations a and b. */
   distance: ArrayLike<number>;
+  /**
+   * What is decided already and stays, per facility: its location, or -1 = open: the engine decides, among the locations
+   * that are left. Answers and scores are those of the whole board. Two facilities at one location are refused. -1
+   * everywhere fixes nothing: the solve is then the one without this field, step by step.
+   */
+  fixed?: ArrayLike<number>;
 }
 
 export interface QapSolution {
   /** Per facility: its location; a permutation of 0..size-1. */
   location: number[];
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Module: works (the engine's generic solver with the constraints and moves of engine/src/works.cpp)
+
+/** An order: so much of one colour for one region. */
+export interface WorksOrder {
+  /** 0..colours-1. */
+  colour: number;
+  /** 0..regions-1. */
+  region: number;
+  /**
+   * The order's own price list, row-major days x days: cost[make * days + ship] is what it costs when it is made on
+   * day `make` and driven out on day `ship`, an integer in 0..1,000,000, or -1 where that cannot be. Whoever states
+   * the problem works the list out: nights in store, days late, a customer who is closed on a day, a day that is
+   * settled already, a cost the plan is not to count are all numbers in it. At least one entry is not -1.
+   */
+  cost: ArrayLike<number>;
+  /**
+   * Kind 'orders' only. What it costs to leave the order out, an integer in 0..1,000,000. Absent: it has to be
+   * served, and leaving it out counts on the medium level.
+   */
+  leftOutCost?: number;
+  /** Kind 'orders' with `time` only, default 0: minutes on the line, and minutes at the customer's door. */
+  makeMinutes?: number;
+  dropMinutes?: number;
+}
+
+/** Working time. All minutes are integers in 0..100,000. */
+export interface WorksTime {
+  /** Per colour: what a run takes on top of its orders (the cleaning before it). */
+  runMinutes: ArrayLike<number>;
+  /** Per region: what a trip takes on top of its orders (the drive there and back). */
+  tripMinutes: ArrayLike<number>;
+  /** Per day: the line's regular minutes, for all its runs together. */
+  lineMinutes: ArrayLike<number>;
+  /** Per day: a truck's regular minutes, for each trip by itself. */
+  truckMinutes: ArrayLike<number>;
+  /** What a minute above the regular ones costs, 0..1,000,000. */
+  lineOvertimeCost: number;
+  truckOvertimeCost: number;
+  /** The longest overtime there may be, a day on the line and a trip: every minute beyond it breaks a rule. */
+  lineOvertimeMax: number;
+  truckOvertimeMax: number;
+}
+
+/**
+ * One week of a works that makes its goods on a line, a colour at a time, and drives them out by truck, a region at
+ * a time. A run is one colour on one day, a trip is one region on one day, and an order needs a run of its colour and
+ * a trip to its region.
+ *
+ * Kind 'calendars': the runs and the trips are what the engine decides, and each order takes the cheapest pair of a
+ * run and a trip that are switched on. A run or a trip that no order takes costs all the same.
+ *
+ * Kind 'orders': what the engine decides is the two days of each order, or that it is left out; there is a run or a
+ * trip wherever an order needs one. It knows working time (`time`), which makes orders compete for a day, so the
+ * cheapest pair is no longer every order's own affair.
+ *
+ * The score: `hard` is minus the runs and trips above `runsPerDay` and `tripsPerDay`, and minus the minutes beyond
+ * the longest overtime; `medium` is minus the orders without a way (calendars) or left out though they have no
+ * `leftOutCost` (orders); `soft` is minus the whole cost: runs, trips, the orders' own prices, the price of those
+ * left out and the overtime. Two plans with the same runs, trips and days have the same score.
+ */
+export interface WorksProblem {
+  kind: 'calendars' | 'orders';
+  /** 1..7. */
+  days: number;
+  /** 1..8 each. */
+  colours: number;
+  regions: number;
+  /** Per colour: what a run costs. Per region: what a trip costs. Integers in 0..1,000,000. */
+  runCost: ArrayLike<number>;
+  tripCost: ArrayLike<number>;
+  /** Per day: how many runs and how many trips there can be. 0 closes the day. */
+  runsPerDay: ArrayLike<number>;
+  tripsPerDay: ArrayLike<number>;
+  /** 1..200 orders. */
+  orders: readonly WorksOrder[];
+  /** Kind 'orders' only. Absent: nothing takes time. */
+  time?: WorksTime;
+  /**
+   * Kind 'calendars' only: a calendar that is settled as a whole, in the layout of WorksSolution. The engine then plans
+   * the other one around it. At most one of the two.
+   */
+  fixedRuns?: ArrayLike<number>;
+  fixedTrips?: ArrayLike<number>;
+  /**
+   * Kind 'calendars' only: decisions that stay, in the layout of WorksSolution. 1 means this switch is on and stays on, 0
+   * that the engine decides. A switch that is kept costs its price whether an order uses it or not. One of the two or
+   * both; not together with the fixed calendar of the same side. Nothing kept is the problem without the field, step by
+   * step of the search.
+   *
+   * Refused: a fixed or a kept calendar with more switches on a day than there is room for, and a `start` or an answer to
+   * score() that differs from the fixed calendar or lacks a switch that is kept. When the kept switches leave no week in
+   * which every order has a way, the answer says so: its `medium` is below 0.
+   */
+  keptRuns?: ArrayLike<number>;
+  keptTrips?: ArrayLike<number>;
+}
+
+export interface WorksSolution {
+  /** Row-major colours x days: 1 where the colour is made on that day, else 0. */
+  runs: number[];
+  /** Row-major regions x days: 1 where a truck goes to the region on that day, else 0. */
+  trips: number[];
+  /**
+   * Kind 'orders': per order the day it is made and the day it is driven out, -1 and -1 when it is left out. They
+   * alone are the decisions: `runs` and `trips` follow from them, and an answer that is given to the engine (a
+   * start, or one to score) need not have them right. Kind 'calendars': both lists are empty.
+   */
+  make: number[];
+  ship: number[];
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -272,20 +447,22 @@ export interface EngineModules {
   loading: { problem: LoadingProblem; solution: LoadingSolution };
   jobshop: { problem: JobShopProblem; solution: JobShopSolution };
   qap: { problem: QapProblem; solution: QapSolution };
+  works: { problem: WorksProblem; solution: WorksSolution };
 }
 
 export type EngineModuleId = keyof EngineModules;
 export type ProblemOf<M extends EngineModuleId> = EngineModules[M]['problem'];
 export type SolutionOf<M extends EngineModuleId> = EngineModules[M]['solution'];
 
-/** The optimaru use case behind each module, as its docs slug. */
-export const moduleUseCase: Record<EngineModuleId, string> = {
+/** The optimaru use case behind each module, as its docs slug; null for a model of this site's own on the generic solver. */
+export const moduleUseCase: Record<EngineModuleId, string | null> = {
   routing: 'vehicle-routing',
   knapsack: 'knapsack',
   maxcut: 'max-cut',
   loading: 'container-loading',
   jobshop: 'project-job-scheduling',
   qap: 'quadratic-assignment',
+  works: null,
 };
 
 /**
@@ -318,8 +495,9 @@ export interface Engine {
 
   /**
    * The engine's own score of a given answer, without a search. Rejects with an `EngineError` for an answer
-   * the engine cannot represent (a customer visited twice, a start before a predecessor ends, ...).
-   * The loading module scores a loading order, not free positions: it reads `solution.order` only.
+   * the engine cannot represent (a customer visited twice, a start before a predecessor ends, ...) and for one that does
+   * not hold what the problem has `fixed`.
+   * The loading module scores a loading order, not free positions: it reads `solution.order` only, unless items are `fixed`.
    */
   score<M extends EngineModuleId>(module: M, problem: ProblemOf<M>, solution: SolutionOf<M>): Promise<EngineScore>;
 }

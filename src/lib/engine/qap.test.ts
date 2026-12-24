@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Rng } from '../rng.ts';
 import { createRng } from '../rng.ts';
+import { fingerprint } from './check.ts';
 import { createNodeEngine } from './node.ts';
 import sample from './samples/qap.ts';
 import type { BestEvent, EngineScore, QapProblem, QapSolution, SolveResult } from './types.ts';
@@ -54,31 +55,42 @@ function scoreByHand(problem: QapProblem, solution: QapSolution): EngineScore {
   return { hard: 0, medium: 0, soft: 0 - costByHand(problem, solution) };
 }
 
-/** The cheapest layout, by going through every permutation, one team after the other. */
-function optimum({ size, flow, distance }: QapProblem): number {
-  const location = new Array<number>(size).fill(-1);
-  const taken = new Array<boolean>(size).fill(false);
+/** The cheapest layout, by going through every permutation of the open teams, one after the other. */
+function optimum({ size, flow, distance, fixed }: QapProblem): number {
+  const location = Array.from({ length: size }, (_, i) => fixed?.[i] ?? -1);
+  const taken = location.map((_, a) => location.includes(a));
+  const settled = identity(size).filter((i) => location[i] !== -1);
+  // The fixed teams come first, each at its place.
+  const order = [...settled, ...identity(size).filter((i) => location[i] === -1)];
   let best = Infinity;
-  const place = (i: number, cost: number): void => {
-    if (i === size) {
+  const place = (k: number, cost: number): void => {
+    if (k === size) {
       best = Math.min(best, cost);
       return;
     }
+    const i = order[k]!;
     for (let a = 0; a < size; a++) {
-      if (taken[a]) continue;
+      if (k < settled.length ? location[i] !== a : taken[a]) continue;
       let added = flow[i * size + i]! * distance[a * size + a]!;
-      for (let j = 0; j < i; j++) {
+      for (const j of order.slice(0, k)) {
         const b = location[j]!;
         added += flow[i * size + j]! * distance[a * size + b]! + flow[j * size + i]! * distance[b * size + a]!;
       }
       taken[a] = true;
       location[i] = a;
-      place(i + 1, cost + added);
-      taken[a] = false;
+      place(k + 1, cost + added);
+      if (k >= settled.length) taken[a] = false;
     }
   };
   place(0, 0);
   return best;
+}
+
+/** An unfinished layout: `count` teams, each in a room of its own. */
+function unfinished(rng: Rng, size: number, count: number): number[] {
+  const { location } = anyLayout(rng, size);
+  const placed = rng.shuffle(identity(size)).slice(0, count);
+  return location.map((room, i) => (placed.includes(i) ? room : -1));
 }
 
 /** What every single swap would add to the cost. */
@@ -266,6 +278,83 @@ describe('the qap module', () => {
     }
   });
 
+  describe('with facilities that are fixed', () => {
+    it('finds the cheapest places for the others', async () => {
+      const rng = createRng('qap/fixed');
+      for (let round = 0; round < 60; round++) {
+        const size = rng.int(4, 9);
+        const board = round % 2 === 0 ? anything(rng, size) : office(rng, 2, Math.ceil(size / 2));
+        // All of them, all but one, all but two, and any number that leaves at most seven.
+        const rooms = board.size;
+        const fixed = unfinished(rng, rooms, round < 15 ? rooms - (round % 3) : rng.int(Math.max(1, rooms - 7), rooms));
+        const problem = { ...board, fixed };
+        const result = await engine.solve('qap', problem, { timeLimitMs, stepLimit: 20_000 }).result;
+        expect(result.score).toEqual({ hard: 0, medium: 0, soft: 0 - optimum(problem) });
+        expectBestsToClimb(result.bests, board);
+        for (const { solution } of result.bests) {
+          for (const [i, room] of fixed.entries()) if (room !== -1) expect(solution.location[i]).toBe(room);
+        }
+        expect(await engine.score('qap', problem, result.solution)).toEqual(result.score);
+      }
+    });
+
+    // However the teams are numbered, the search has a way out (see 'stays where it begins' above): the module gives the
+    // open ones numbers of its own.
+    it('is not caught where the open facilities would begin in the order of their numbers', async () => {
+      const rng = createRng('qap/fixed/stuck');
+      for (let found = 0; found < 5;) {
+        const board = office(rng, 3, 3);
+        const fixed = unfinished(rng, 9, rng.int(3, 5));
+        const problem = { ...board, fixed };
+        const free = identity(9).filter((room) => !fixed.includes(room));
+        const inOrder = { location: fixed.map((room) => (room === -1 ? free.shift()! : room)) };
+        const open = identity(9).filter((i) => fixed[i] === -1);
+        const isStuck = open.every((i) =>
+          open.every((j) => {
+            const swapped = [...inOrder.location];
+            [swapped[i], swapped[j]] = [swapped[j]!, swapped[i]!];
+            return i === j || costByHand(board, { location: swapped }) > costByHand(board, inOrder);
+          })
+        );
+        if (!isStuck || costByHand(board, inOrder) === optimum(problem)) continue;
+        found += 1;
+        const result = await engine.solve('qap', problem, { timeLimitMs, stepLimit: 20_000 }).result;
+        expect(result.score.soft).toBe(0 - optimum(problem));
+      }
+    });
+
+    const row: QapProblem = { size: 3, flow: [0, 5, 1, 5, 0, 2, 1, 2, 0], distance: [0, 1, 2, 1, 0, 1, 2, 1, 0] };
+
+    it('takes no step when at most one is open, and the usual ones when nothing is fixed', async () => {
+      const options = { timeLimitMs, stepLimit: 200 };
+      for (const fixed of [
+        [2, 0, 1],
+        [2, -1, 1],
+      ]) {
+        const settled = await engine.solve('qap', { ...row, fixed }, options).result;
+        expect(settled).toMatchObject({ solution: { location: [2, 0, 1] }, steps: 0, reproducible: true });
+        expect(settled.score).toEqual(scoreByHand(row, { location: [2, 0, 1] }));
+        expect(settled.bests).toHaveLength(1);
+      }
+      const nothing = new Array<number>(sample.problem.size).fill(-1);
+      const open = await engine.solve('qap', { ...sample.problem, fixed: nothing }, sample.options).result;
+      const usual = await engine.solve('qap', sample.problem, sample.options).result;
+      expect(fingerprint(open)).toBe(fingerprint(usual));
+    });
+
+    it('takes a start and scores an answer only when they keep what is fixed', async () => {
+      const problem = { ...row, fixed: [2, -1, -1] };
+      const start = { location: [2, 1, 0] };
+      const result = await engine.solve('qap', problem, { timeLimitMs: 0, start }).result;
+      expect(result.solution).toEqual(start);
+      expect(result.score).toEqual(scoreByHand(row, start));
+      const other = { location: [1, 2, 0] };
+      const message = 'location[0] is 1: it must be 2, as problem.fixed[0] says';
+      await expect(engine.score('qap', problem, other)).rejects.toThrow(message);
+      await expect(engine.solve('qap', problem, { timeLimitMs, start: other }).result).rejects.toThrow(message);
+    });
+  });
+
   it('copes with the smallest and the oddest problems', async () => {
     const options = { timeLimitMs, stepLimit: 200 };
     const cost = async (problem: QapProblem) => -(await engine.solve('qap', problem, options).result).score.soft;
@@ -293,6 +382,11 @@ describe('the qap module', () => {
       [{ size: 3, flow: problem.flow }, 'problem.distance is missing'],
       [{ size: 2, flow: [0, big, 0, 0], distance: [0, big, 0, 0] }, 'a layout could cost more than'],
       [{ ...problem, walls: [] }, 'problem has a field "walls"'],
+      [{ ...problem, fixed: [0, 1] }, 'problem.fixed has 2 entries: it must have 3 (one per facility)'],
+      [{ ...problem, fixed: [0, 3, -1] }, 'problem.fixed[1] is 3: it must be a whole number from -1 to 2'],
+      [{ ...problem, fixed: [0, 1.5, -1] }, 'problem.fixed[1] is 1.5'],
+      [{ ...problem, fixed: [1, -1, 1] }, 'problem.fixed puts facilities 0 and 2 both at location 1'],
+      [{ ...problem, fixed: {} }, 'problem.fixed is an object'],
     ];
     for (const [bad, message] of badProblems) {
       const solving = engine.solve('qap', bad as QapProblem, options).result;

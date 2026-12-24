@@ -9,7 +9,7 @@
     "version": "7.0.5",
     "revision": "8a4769663e53a3b44b1da03809cb079b45e032a4"
   },
-  "inputHash": "e58e69d13b247fb99326beb0488c51b29d9dd72118526662cc66aa4a60bc2be9",
+  "inputHash": "c34f26bd1dddf0ce1a2011a935d996a4de69fab2246629c78d9fa24f0604c931",
   "flags": {
     "compile": [
       "-std=c++17",
@@ -70,15 +70,15 @@
   "files": {
     "routing.mjs": {
       "bytes": 29482,
-      "gzip": 8709,
-      "brotli": 7935,
-      "sha256": "bae7cf52675e4db5ca039bd889e23e5206bce796ab0fc42a73a2bba85f6a48d9"
+      "gzip": 8707,
+      "brotli": 7946,
+      "sha256": "226940ae2b5b3095d556bf3918de1853ec0a3e2d59707b73eb067d78651a4495"
     },
     "routing.wasm": {
-      "bytes": 491028,
-      "gzip": 187849,
-      "brotli": 151237,
-      "sha256": "5e31f3ed3ad416bccd5b8c31a2c0501a8f40fdd4ff521690e7d1ef055aa29c21"
+      "bytes": 502261,
+      "gzip": 191072,
+      "brotli": 153723,
+      "sha256": "d496b909cbe04d09211771adfb9bf4647e231a94fb9ca49f95751d8179367b8f"
     }
   }
 }

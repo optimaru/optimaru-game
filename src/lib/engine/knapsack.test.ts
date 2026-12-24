@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Rng } from '../rng.ts';
 import { createRng } from '../rng.ts';
+import { fingerprint } from './check.ts';
 import { createNodeEngine } from './node.ts';
 import sample from './samples/knapsack.ts';
 import type { BestEvent, EngineScore, KnapsackProblem, KnapsackSolution, SolveResult } from './types.ts';
@@ -46,16 +47,32 @@ function scoreByHand(problem: KnapsackProblem, { selected }: KnapsackSolution): 
   return { hard: Math.min(0, problem.capacity - weight), medium: 0, soft: value };
 }
 
-/** The most value that fits, by dynamic programming over the capacity. */
+/** The most value that fits, by dynamic programming over the capacity; what is fixed stays as it is. */
 function optimum(problem: KnapsackProblem): number {
-  const best = new Array<number>(problem.capacity + 1).fill(0);
+  const best = new Array<number | undefined>(problem.capacity + 1).fill(0);
   for (let i = 0; i < problem.weight.length; i++) {
     const weight = problem.weight[i]!;
-    for (let room = problem.capacity; room >= weight; room--) {
-      best[room] = Math.max(best[room]!, best[room - weight]! + problem.value[i]!);
+    const taken = problem.fixed?.[i] ?? -1;
+    if (taken === 0) continue;
+    for (let room = problem.capacity; room >= 0; room--) {
+      const without = best[room - weight];
+      const withIt = without === undefined ? undefined : without + problem.value[i]!;
+      const here = taken === 1 ? undefined : best[room];
+      best[room] = withIt === undefined || (here !== undefined && here >= withIt) ? here : withIt;
     }
   }
   return best[problem.capacity]!;
+}
+
+/** An unfinished packing within the limit: `count` items decided, about a third of them against taking them. */
+function unfinished(rng: Rng, problem: KnapsackProblem, count: number): number[] {
+  const fixed = Array.from({ length: problem.weight.length }, () => -1);
+  let room = problem.capacity;
+  for (const i of rng.shuffle([...fixed.keys()]).slice(0, count)) {
+    fixed[i] = problem.weight[i]! <= room && rng.chance(0.65) ? 1 : 0;
+    if (fixed[i] === 1) room -= problem.weight[i]!;
+  }
+  return fixed;
 }
 
 /** Items by value per weight, each taken while it fits; equal ones in item order. */
@@ -191,6 +208,58 @@ describe('the knapsack module', () => {
     }
   });
 
+  describe('with items that are fixed', () => {
+    it('finds the best way to go on from an unfinished packing', async () => {
+      const rng = createRng('knapsack/fixed');
+      for (let round = 0; round < 60; round++) {
+        const items = rng.int(8, 20);
+        const board = bag(rng, items, rng.pick(kinds));
+        // All of them, all but one, and any number.
+        const fixed = unfinished(rng, board, round < 12 ? items - (round % 2) : rng.int(0, items));
+        const problem = { ...board, fixed };
+        const result = await engine.solve('knapsack', problem, { timeLimitMs, stepLimit: 10_000 }).result;
+        expect(result.score).toEqual({ hard: 0, medium: 0, soft: optimum(problem) });
+        expectBestsToClimb(result.bests, board);
+        for (const { solution } of result.bests) {
+          for (const [i, taken] of fixed.entries()) if (taken !== -1) expect(solution.selected[i]).toBe(taken);
+        }
+        expect(await engine.score('knapsack', problem, result.solution)).toEqual(result.score);
+      }
+    });
+
+    const problem: KnapsackProblem = { weight: [6, 4, 5], value: [9, 7, 8], capacity: 10 };
+
+    it('takes no step when everything is fixed, and the usual ones when nothing is', async () => {
+      const settled = await engine.solve('knapsack', { ...problem, fixed: [0, 1, 0] }, { timeLimitMs, stepLimit: 200 })
+        .result;
+      expect(settled).toMatchObject({ solution: { selected: [0, 1, 0] }, steps: 0, reproducible: true });
+      expect(settled.score).toEqual({ hard: 0, medium: 0, soft: 7 });
+      expect(settled.bests).toHaveLength(1);
+
+      const nothing = Array.from(sample.problem.weight, () => -1);
+      const open = await engine.solve('knapsack', { ...sample.problem, fixed: nothing }, sample.options).result;
+      const usual = await engine.solve('knapsack', sample.problem, sample.options).result;
+      expect(fingerprint(open)).toBe(fingerprint(usual));
+    });
+
+    it('takes a start and scores an answer only when they keep what is fixed', async () => {
+      const board = { ...problem, fixed: [1, -1, 0] };
+      const start = { selected: [1, 1, 0] };
+      const result = await engine.solve('knapsack', board, { timeLimitMs: 0, start }).result;
+      expect(result.solution).toEqual(start);
+      expect(result.score).toEqual({ hard: 0, medium: 0, soft: 16 });
+      const others: [number[], string][] = [
+        [[0, 1, 0], 'selected[0] is 0: it must be 1, as problem.fixed[0] says'],
+        [[1, 0, 1], 'selected[2] is 1: it must be 0, as problem.fixed[2] says'],
+      ];
+      for (const [selected, message] of others) {
+        const other = { selected };
+        await expect(engine.score('knapsack', board, other)).rejects.toThrow(message);
+        await expect(engine.solve('knapsack', board, { timeLimitMs, start: other }).result).rejects.toThrow(message);
+      }
+    });
+  });
+
   it('copes with the smallest and the oddest bags', async () => {
     const options = { timeLimitMs, stepLimit: 200 };
     const taken = async (problem: KnapsackProblem) =>
@@ -226,6 +295,14 @@ describe('the knapsack module', () => {
       [{ ...problem, capacity: -1 }, 'problem.capacity is -1'],
       [{ weight: [1], value: [1] }, 'problem.capacity is missing'],
       [{ ...problem, volume: 3 }, 'problem has a field "volume"'],
+      [{ ...problem, fixed: [1, 0] }, 'problem.fixed has 2 entries: it must have 3 (one per item, as in weight)'],
+      [{ ...problem, fixed: [1, 0, 2] }, 'problem.fixed[2] is 2: it must be a whole number from -1 to 1'],
+      [{ ...problem, fixed: [1, null, 0] }, 'problem.fixed[1] is null'],
+      [{ ...problem, fixed: null }, 'problem.fixed is null'],
+      [
+        { ...problem, fixed: [1, -1, 1] },
+        'problem.fixed takes items that weigh 11 together, more than problem.capacity',
+      ],
       [{ weight: [max, 1], value: [1, 1], capacity: 1 }, 'problem.weight adds up to more than'],
       [{ weight: [1, 1], value: [max, 1], capacity: 1 }, 'problem.value adds up to more than'],
     ];
