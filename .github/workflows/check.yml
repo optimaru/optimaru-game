@@ -1,5 +1,4 @@
-# The checks AGENTS.md lists, in the same order, for pull requests and for main. Deploying is
-# a workflow of its own, started by hand (deploy.yml).
+# Run checks on pull requests and main.
 name: check
 
 on:

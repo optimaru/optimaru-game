@@ -96,11 +96,9 @@ More to read:
 - [docs/lab-code-runner.md](docs/lab-code-runner.md): how a visitor's code runs, and what keeps it contained
 - [docs/lab-page.md](docs/lab-page.md): the Lab's page
 
-## Deploying
+## Static hosting
 
-To publish `main` to [play.optimaru.com](https://play.optimaru.com), start the [deploy workflow](.github/workflows/deploy.yml) manually.
-
-For other static hosts, set these variables before running `npm run build`, then upload `dist/`.
+Set these variables as needed before running `npm run build`, then upload `dist/` to your static host.
 
 - `SITE_URL`: the address the site will have, for canonical links and the sitemap (default `https://play.optimaru.com`)
 - `SITE_BASE`: the sub-path, when the site does not sit at the root of its host (for example, `/optimaru-game/`)
