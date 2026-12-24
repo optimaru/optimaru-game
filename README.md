@@ -1,8 +1,6 @@
 # optimaru play
 
-Small optimization games, played against a real solver. You solve a puzzle by hand. The [optimaru](https://github.com/optimaru/optimaru) engine, compiled to WebAssembly, solves the same puzzle in your browser, and the page shows how far apart the two of you are. A page for people who write solvers, the Lab, runs the engine or your own code on public vehicle routing benchmarks.
-
-There is no server behind it. The build is a folder of static files; puzzles, solves, checks and results all happen on the visitor's device.
+Play nine optimization games against [optimaru](https://github.com/optimaru/optimaru) at [play.optimaru.com](https://play.optimaru.com). While you play, a WebAssembly build of the engine solves the same puzzle in your browser. The site runs from static files in `dist/`.
 
 ## The games
 
@@ -13,32 +11,28 @@ There is no server behind it. The build is a folder of static files; puzzles, so
 | Dispatch | Deliver a day of orders on time with a few couriers | Vehicle routing with time windows | `routing` |
 | Pick Sides | Split a group into two teams and keep the rivals apart | Maximum cut | `maxcut` |
 | Carry-On | Pack a bag for the most points within its weight limit | Knapsack problem | `knapsack` |
-| Load Up | Fill the floor of a truck with the most valuable load | Two-dimensional packing | `loading` |
+| Load Up | Cover the truck floor with boxes | Two-dimensional packing | `loading` |
 | Shop Floor | Order the jobs on every machine and finish early | Job shop scheduling | `jobshop` |
 | Seat Plan | Give every team a room so that people walk the least | Quadratic assignment problem | `qap` |
-| Whole Works | Plan a week of a small paint works, line and trucks together | Integrated production and distribution planning | `works` |
+| Whole Works | Schedule paint production and deliveries for a week | Integrated production and distribution planning | `works` |
 
-Every game works the same way:
+## How to play
 
-- **A puzzle is its seed.** The day's puzzle is the date, so everyone gets the same one; free play makes a new seed, and the link carries it.
-- **Par is optimaru's answer** to exactly that puzzle, computed on the visitor's device while they play. The solve has a fixed seed and a step limit, which makes the answer the same in every browser. It is the engine's answer and not a proven optimum, and the site says so.
-- **The first try is blind.** Par stays hidden until there is a complete answer. Then the gap shows, and there is time to close it before the engine's answer is revealed and replayed.
-- **Optimize from here.** At any moment the player can ask what comes out when everything they have decided stays and optimaru decides the rest. Once a board is finished, the same question asked of its first few decisions shows where the gap opened.
-- **Nothing leaves the browser.** Results and streaks are in local storage. There is no account and no tracking.
+Each game uses the date as the seed for its daily puzzle. Free play generates a new seed and includes it in the share link.
 
-## Real roads
+Finish your first attempt to see the difference between your score and the engine’s. You can keep improving your score before you reveal the engine’s solution. Choose **Optimize from here** to keep your choices and let optimaru finish the puzzle. After a game, you can also see which choice cost you the most.
 
-Gangnam Run is played on a map. How long a drive takes and which streets it follows comes from [OSRM](https://github.com/Project-OSRM/osrm-backend), an open-source route planner, compiled to WebAssembly like the engine and running in the page on the roads of [OpenStreetMap](https://www.openstreetmap.org/copyright). A car leaves and arrives on the side of the road the place is on, so there and back are different drives. Opening this game downloads about 4 MB. [docs/road-map.md](docs/road-map.md) says how the map is made.
+The engine uses a fixed seed and step limit for reproducible scores. Its score is a benchmark. Some games also check the optimum independently. Your results and streaks stay in local storage.
+
+## Gangnam Run
+
+Opening Gangnam Run downloads about 4 MB. [OSRM](https://github.com/Project-OSRM/osrm-backend) uses [OpenStreetMap](https://www.openstreetmap.org/copyright) data to estimate driving times in the browser. The car must stop on the correct side of the road, so reversing a route can change the time. Estimates exclude traffic. See [Map preparation](docs/road-map.md).
 
 ## The Lab
 
-The Lab (`/en/lab/`) takes the routing problem of Dispatch to the size researchers work at: vehicle routing with time windows (VRPTW), up to 1,000 customers. Open an instance of the Solomon, the Gehring & Homberger or the XTW benchmark set, then
+In the [Lab](https://play.optimaru.com/en/lab/), compare solvers on vehicle routing problems with time windows (VRPTW) for up to 1,000 customers. Run optimaru, write a JavaScript or Python solver in the browser sandbox, or load a solution file.
 
-- run the optimaru engine on it,
-- run a solver of your own, written in JavaScript or Python on the page, in a sandbox in your browser,
-- or check a solution file made anywhere else.
-
-Every answer goes through the same checker, in the exact integer arithmetic of the set's rules, and is compared with the best known value in a dated snapshot. The XTW table changes almost daily, so the page links to the live one and never speaks of a record. The site does not ship the XTW files, which come without a licence to pass them on: download the ones you want and drop them on the page.
+The checker applies the scoring rules for Solomon, Gehring & Homberger or XTW and compares each result with a dated snapshot of the best known values. Check the live table for updates. Download XTW files directly from CVRPLIB and drop them into the Lab. We lack permission to redistribute them.
 
 ## Run it
 
@@ -65,16 +59,16 @@ npm run dev                 # http://localhost:4321
 
 ## The engine
 
-`public/engine/` holds the engine as seven modules: six are use cases of optimaru, and `works` is a model of this site's own on the engine's generic solver. They are compiled from the release that `engine/engine.json` pins. The files are committed, so the site builds without a C++ compiler. `npm test` fails when they do not match their sources.
+The seven WebAssembly modules in `public/engine/` include six standard optimaru solvers and the custom `works` model. We commit the compiled files so contributors can build the site without a C++ compiler. `npm test` checks the files against the source and the release pinned in `engine/engine.json`.
 
-Changing a wrapper in `engine/src/` or the pinned release means building them again:
+Rebuild the modules after changing a wrapper in `engine/src/` or updating the pinned release.
 
 ```sh
 emsdk install <version> && emsdk activate <version>     # the version in engine/engine.json
 npm run engine:build                                    # or: npm run engine:build routing
 ```
 
-[docs/engine.md](docs/engine.md) says how to call a module, why its answers are the same everywhere, and how to add one.
+See the [engine guide](docs/engine.md) for the module API, reproducibility settings and instructions for adding a solver.
 
 ## Where things are
 
@@ -104,15 +98,15 @@ More to read:
 
 ## Deploying
 
-The site is at https://play.optimaru.com. The `deploy` workflow (`.github/workflows/deploy.yml`) puts `main` there, by hand: Actions > deploy > Run workflow.
+To publish `main` to [play.optimaru.com](https://play.optimaru.com), start the [deploy workflow](.github/workflows/deploy.yml) manually.
 
-Anywhere else, run `npm run build`, then put `dist/` on any static host. Two settings, both read by the build:
+For other static hosts, set these variables before running `npm run build`, then upload `dist/`.
 
 - `SITE_URL`: the address the site will have, for canonical links and the sitemap (default `https://play.optimaru.com`)
-- `SITE_BASE`: the sub-path, when the site does not sit at the root of its host (`/play/`)
+- `SITE_BASE`: the sub-path, when the site does not sit at the root of its host (for example, `/optimaru-game/`)
 
-The host has to send `.mjs` files with a JavaScript type. It needs no special headers: the engine runs in ordinary web workers, without threads.
+Serve `.mjs` files with a JavaScript MIME type. The engine uses standard web workers and requires no extra headers.
 
 ## Licence
 
-Apache License 2.0, see [LICENSE](LICENSE). The engine that the site runs is a modified derivative of Timefold Solver; The map of Gangnam Run is OpenStreetMap data under the Open Database License. [NOTICE](NOTICE) has the attributions and [THIRD-PARTY-LICENSES](THIRD-PARTY-LICENSES) the fonts and libraries. The site serves all three under `/licenses/`.
+See [LICENSE](LICENSE) for the Apache License 2.0. The engine is a modified derivative of Timefold Solver. Gangnam Run uses OpenStreetMap data under the Open Database License. See [NOTICE](NOTICE) for attribution and [THIRD-PARTY-LICENSES](THIRD-PARTY-LICENSES) for font and library licenses. The site serves all three files under `/licenses/`.

@@ -23,20 +23,20 @@ export const text: GameText = {
   measure: { en: 'Rivalries kept apart', ko: '갈라놓은 라이벌' },
   about: {
     en: [
-      'Some things should not share a group: wires that would cross on the same layer of a circuit board, transmitters that disturb each other on the same channel, machines that stand in for each other and must not be serviced on the same night. With two groups to choose from and a list of pairs, some of them more important than others, the task is to separate as much as possible. This is the maximum cut problem: draw one line through a network so that the connections it cuts weigh as much as possible.',
-      'Any split is allowed, and a decent one is easy to get. The best one is not. Twelve people can be split in 2,048 ways, and every further person doubles that: with 40 it is more than 500 billion. Moving one person at a time, always where it helps, soon ends at a split that no single switch improves and that is still not the best. The boards here are chosen so that this happens to whoever decides in order. The way out is a pair: two rivals on different teams hold each other in place, because either of them alone would land next to the other. Only when both change sides do they stay apart.',
-      'optimaru starts from an arbitrary split and makes thousands of small changes: it switches one person, or lets two people from different teams trade places. It also accepts a change that makes things a little worse for a while, which is how it gets out of the splits where a person is stuck, and it keeps the best one it has seen. The engine gives no proof that its answer is the best. On boards this small the page can go through the splits by itself, so once the answer is shown it also tells you when there is no better one.',
+      'Each rivalry earns points when the two players are on opposite teams. In graph theory, the split with the highest total is a maximum cut.',
+      'If every single move loses points, try swapping two rivals on opposite teams. They stay apart, and you may separate other pairs too.',
+      'optimaru tries both moves and sometimes accepts a temporary loss. It saves the best split it finds. The game checks all possible splits separately to see whether you reached the maximum.',
     ],
     ko: [
-      '같은 묶음에 두면 안 되는 것들이 있습니다. 회로 기판의 같은 층에서 엇갈리는 배선, 같은 채널에서 서로 방해하는 송신기, 서로 대신해야 해서 같은 날 밤에 정비하면 안 되는 기계가 그렇습니다. 묶음은 둘이고, 떼어 놓을 쌍의 목록이 있으며, 어떤 쌍은 다른 쌍보다 더 중요합니다. 이때 최대한 많이 떼어 놓는 것이 과제입니다. 이것이 최대 컷 문제입니다. 연결망에 선을 하나 그어, 잘리는 연결의 무게가 되도록 크게 만드는 문제입니다.',
-      '어떻게 나누어도 규칙에 어긋나지 않고, 괜찮은 답은 쉽게 나옵니다. 가장 좋은 답은 그렇지 않습니다. 12명을 둘로 나누는 방법은 2,048가지이고, 한 명이 늘 때마다 두 배가 됩니다. 40명이면 5천억 가지가 넘습니다. 나아지는 쪽으로 한 명씩 옮기다 보면 곧 누구를 옮겨도 나아지지 않는 답에 이르는데, 그 답이 가장 좋은 답은 아닙니다. 이 사이트의 문제는 차례대로 정하면 바로 그런 답에 이르도록 골랐습니다. 빠져나가는 길은 두 명을 함께 옮기는 것입니다. 서로 다른 팀에 있는 두 라이벌은 서로를 붙잡고 있습니다. 한 명만 옮기면 상대와 같은 팀이 되기 때문입니다. 둘이 함께 자리를 바꿔야 떨어진 채로 남습니다.',
-      'optimaru는 아무렇게나 나눈 상태에서 시작해 작은 변화를 수천 번 만듭니다. 한 명의 팀을 바꾸거나, 서로 다른 팀의 두 명을 맞바꿉니다. 잠시 조금 나빠지는 변화도 받아들이는데, 사람이 막히는 답에서 이렇게 빠져나옵니다. 그러면서 지금까지 본 가장 좋은 답을 기억합니다. 엔진은 그 답이 가장 좋은 답이라고 증명해 주지 않습니다. 이 정도로 작은 문제에서는 페이지가 모든 방법을 직접 따져 볼 수 있습니다. 그래서 답을 공개한 뒤 더 좋은 답이 없으면 그렇다고 알려 줍니다.',
+      '라이벌 두 명을 서로 다른 팀에 배정하면 점수를 얻습니다. 이렇게 팀을 나눠 총점을 최대화하는 문제를 그래프 이론에서는 최대 컷 문제라고 합니다.',
+      '누구를 옮겨도 점수가 떨어진다면 서로 다른 팀에 있는 라이벌 둘을 맞바꿔 보세요. 두 사람은 계속 다른 팀에 남고, 같은 팀에 있던 다른 라이벌까지 갈라놓을 수 있습니다.',
+      'optimaru도 한 명을 옮기거나 두 명을 맞바꿉니다. 가끔은 점수가 떨어져도 계속 진행하면서 최고점을 기록합니다. 게임이 끝나면 가능한 모든 조합을 따로 확인해 최고점에 도달했는지 알려 줍니다.',
     ],
   },
   next: {
     text: {
-      en: 'Next: nobody changes teams, but everyone needs a room, close to the people they work with.',
-      ko: '다음에는 팀을 바꾸는 대신, 함께 일하는 사람들이 가까이 앉도록 방을 정합니다.',
+      en: 'Assign rooms so teams that work together have less walking to do.',
+      ko: '함께 일하는 팀끼리 가까운 방에 배치해 보세요.',
     },
     label: { en: 'Play Seat Plan', ko: '자리 배치 플레이하기' },
     path: 'seat-plan/',

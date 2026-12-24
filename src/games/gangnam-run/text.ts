@@ -14,22 +14,22 @@ export const text: GameText = {
   measure: { en: 'Driving time', ko: '운전 시간' },
   about: {
     en: [
-      'Round Trip measures straight lines. A driver has streets: some run one way only, some turns are not allowed, a river has few bridges, and a wide road has two sides. On this board every leg is a real way through Gangnam in Seoul, and the time is what a car needs for it.',
-      'Going there and coming back are different drives here, often by minutes. The car leaves and arrives on the side of the road the place is on, as a delivery van has to when nobody can cross ten lanes with a parcel. A stop across the street can mean going around the block, so the loop that looks shortest on the map is usually not the fastest one, and the same loop driven the other way round has another time. Textbooks call this the asymmetric travelling salesman problem.',
-      'The times and the ways come from OSRM, an open-source route planner, which runs here in your browser on the roads of OpenStreetMap: no server is asked and nothing about your game leaves your device. OSRM works with the kind of road, its speed limit and its turns. It knows no traffic jams and waits at few traffic lights, so a real drive through Gangnam takes longer.',
-      "OSRM only says how long each drive between two stops takes. Which order is best is the engine's question. It is given that table of whole seconds, the same one your loop is measured with, and changes a first loop in small steps, as in Round Trip. Its answer is usually the fastest loop there is, but it gives no proof of that.",
+      'In Gangnam, the next stop might be just across the street. If you can only turn left at the next intersection, getting there could take several minutes.',
+      'The car must pull up on the correct side of the road. One-way streets and turn restrictions can make the return trip longer. Try reversing the loop. This is the asymmetric travelling salesman problem.',
+      'OSRM runs in your browser and estimates travel times from OpenStreetMap road data. It accounts for speed limits and turns but omits traffic and most waits at lights.',
+      'OSRM calculates the time between each pair of stops in seconds. optimaru uses those same times to try different visiting orders. A faster route may still exist.',
     ],
     ko: [
-      '한 바퀴에서는 거리를 직선으로 쟀습니다. 실제 운전자는 도로로 다닙니다. 한쪽으로만 갈 수 있는 길이 있고, 할 수 없는 회전이 있고, 강에는 다리가 몇 개뿐이고, 넓은 길에는 양쪽이 있습니다. 이 문제의 모든 구간은 서울 강남의 실제 도로를 따라가며, 시간은 차로 그 길을 가는 데 걸리는 시간입니다.',
-      '여기서는 가는 길과 오는 길이 다르고, 몇 분씩 차이 나는 일도 많습니다. 차는 그 장소가 있는 쪽 차선에서 출발하고 그쪽 차선에 도착합니다. 짐을 들고 왕복 10차로를 건널 수 없는 배송 차량과 같습니다. 바로 길 건너편이어도 한 블록을 돌아가야 할 수 있습니다. 그래서 지도에서 가장 짧아 보이는 경로가 가장 빠른 경로는 아닐 때가 많고, 같은 경로도 반대로 돌면 시간이 달라집니다. 교과서에서는 이를 비대칭 외판원 문제라고 부릅니다.',
-      '시간과 길은 오픈소스 경로 엔진인 OSRM이 계산합니다. OSRM은 OpenStreetMap의 도로 위에서 지금 이 브라우저 안에서 돌아갑니다. 서버에 묻지 않으며, 게임 내용은 기기 밖으로 나가지 않습니다. OSRM은 도로의 종류와 제한 속도, 회전을 따집니다. 교통 정체는 모르고 신호 대기도 조금만 반영하므로, 실제로 강남을 운전하면 더 오래 걸립니다.',
-      'OSRM은 두 지점 사이가 얼마나 걸리는지만 알려 줍니다. 어떤 순서가 좋은지 찾는 일은 optimaru 엔진이 합니다. 엔진은 초 단위 정수로 된 이 시간표를 받는데, 여러분의 경로를 잴 때 쓰는 표와 똑같습니다. 그리고 한 바퀴에서처럼 첫 경로를 조금씩 바꿔 갑니다. 엔진의 답은 대개 가장 빠른 경로이지만, 엔진이 그 사실을 증명해 주지는 않습니다.',
+      '길 건너편이 다음 목적지라도 다음 교차로까지 가야 좌회전할 수 있다면 몇 분이 더 걸릴 수 있습니다.',
+      '차는 목적지가 있는 쪽에 정차해야 합니다. 일방통행이나 회전 제한 때문에 갈 때와 올 때 걸리는 시간이 다릅니다. 같은 경로를 반대 방향으로도 돌아보세요. 이런 문제를 비대칭 외판원 문제라고 합니다.',
+      '브라우저에서 OSRM이 OpenStreetMap 도로 데이터를 바탕으로 예상 시간을 계산합니다. 제한 속도와 회전은 반영하지만 교통 체증과 대부분의 신호 대기 시간은 제외합니다.',
+      'OSRM이 지점 사이의 이동 시간을 초 단위로 계산하면 optimaru가 그 값을 바탕으로 방문 순서를 바꿔 봅니다. 엔진이 찾은 경로보다 더 빠른 길이 있을 수도 있습니다.',
     ],
   },
   next: {
     text: {
-      en: 'Next step up: several couriers, and every order has its time.',
-      ko: '다음 단계에서는 기사가 여러 명이고, 주문마다 정해진 시간이 있습니다.',
+      en: 'Assign deliveries to several couriers and meet each deadline.',
+      ko: '여러 기사에게 주문을 나눠 맡기고 배달 시간을 지켜 보세요.',
     },
     label: { en: 'Play Dispatch', ko: '배차 플레이하기' },
     path: 'dispatch/',

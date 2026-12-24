@@ -37,8 +37,8 @@ export const catalog: readonly CatalogEntry[] = [
     id: 'round-trip',
     title: { en: 'Round Trip', ko: '한 바퀴' },
     pitch: {
-      en: 'Visit every stop and come home. The shortest loop wins.',
-      ko: '모든 지점을 들르고 출발점으로 돌아옵니다. 가장 짧은 경로가 이깁니다.',
+      en: 'Find the shortest route that visits every stop and returns to the start.',
+      ko: '모든 지점을 한 번씩 들러 출발점으로 돌아오는 최단 경로를 찾아보세요.',
     },
     problem: { en: 'Travelling salesman problem', ko: '외판원 문제' },
     module: 'routing',
@@ -49,8 +49,8 @@ export const catalog: readonly CatalogEntry[] = [
     id: 'gangnam-run',
     title: { en: 'Gangnam Run', ko: '강남 한 바퀴' },
     pitch: {
-      en: 'The same loop on the real streets of Gangnam: one-way roads, turns and the right side of the road.',
-      ko: '이번에는 실제 강남 도로입니다. 일방통행과 회전, 도착하는 차선까지 따져 가장 빨리 돌아오세요.',
+      en: 'Find the fastest loop through Gangnam. Watch for one-way streets and restricted turns.',
+      ko: '강남의 일방통행과 회전 제한을 고려해 가장 빠른 경로를 찾아보세요.',
     },
     problem: { en: 'Asymmetric travelling salesman problem', ko: '비대칭 외판원 문제' },
     module: 'routing',
@@ -62,8 +62,8 @@ export const catalog: readonly CatalogEntry[] = [
     id: 'dispatch',
     title: { en: 'Dispatch', ko: '배차' },
     pitch: {
-      en: 'A few couriers, a day of orders, every one on time. Drive the least.',
-      ko: '기사 몇 명이 하루치 주문을 모두 제시간에 배달합니다. 운전 시간이 가장 짧은 계획이 이깁니다.',
+      en: 'Split the orders among couriers to cut driving time while keeping every delivery on time.',
+      ko: '배달 시간을 지키면서 총 운전 시간을 줄이도록 기사별로 주문을 나눠 보세요.',
     },
     problem: { en: 'Vehicle routing with time windows', ko: '시간 제약이 있는 차량 경로 문제' },
     module: 'routing',
@@ -86,8 +86,8 @@ export const catalog: readonly CatalogEntry[] = [
     id: 'carry-on',
     title: { en: 'Carry-On', ko: '배낭 싸기' },
     pitch: {
-      en: 'One bag, one weight limit. Take the most value.',
-      ko: '가방은 하나, 무게 제한도 하나. 가장 값진 짐을 챙기세요.',
+      en: 'Pack as many points as you can without exceeding the weight limit.',
+      ko: '무게 제한을 넘지 않도록 물건을 골라 최대한 높은 점수를 얻으세요.',
     },
     problem: { en: 'Knapsack problem', ko: '배낭 문제' },
     module: 'knapsack',
@@ -98,8 +98,8 @@ export const catalog: readonly CatalogEntry[] = [
     id: 'load-up',
     title: { en: 'Load Up', ko: '짐 싣기' },
     pitch: {
-      en: 'More boxes than floor. The fullest truck wins.',
-      ko: '바닥보다 상자가 더 많습니다. 가장 꽉 채운 트럭이 이깁니다.',
+      en: 'Fit the boxes together to cover the truck floor without gaps.',
+      ko: '상자를 돌리고 옮겨 트럭 바닥을 빈틈없이 채워 보세요.',
     },
     problem: { en: 'Container loading (two-dimensional packing)', ko: '컨테이너 적재(2차원 패킹)' },
     module: 'loading',
@@ -110,8 +110,8 @@ export const catalog: readonly CatalogEntry[] = [
     id: 'shop-floor',
     title: { en: 'Shop Floor', ko: '공장 일정' },
     pitch: {
-      en: 'Every job takes the machines in its own order. Finish the last one as early as you can.',
-      ko: '작업마다 기계를 거치는 순서가 다릅니다. 마지막 작업을 되도록 일찍 끝내세요.',
+      en: 'Schedule jobs on each machine so the last job finishes as early as possible.',
+      ko: '모든 작업을 최대한 빨리 마치도록 기계별로 작업 순서를 정하세요.',
     },
     problem: { en: 'Job shop scheduling', ko: '잡숍 스케줄링' },
     module: 'jobshop',
@@ -122,8 +122,8 @@ export const catalog: readonly CatalogEntry[] = [
     id: 'seat-plan',
     title: { en: 'Seat Plan', ko: '자리 배치' },
     pitch: {
-      en: 'Some teams walk to each other all day. Seat them close.',
-      ko: '하루 종일 서로 오가는 팀이 있습니다. 가까이 앉히세요.',
+      en: 'Give teams that meet often nearby rooms to cut down on walking.',
+      ko: '자주 만나는 팀끼리 가까운 방에 배치해 이동 거리를 줄이세요.',
     },
     problem: { en: 'Quadratic assignment problem', ko: '2차 할당 문제' },
     module: 'qap',
@@ -134,8 +134,8 @@ export const catalog: readonly CatalogEntry[] = [
     id: 'whole-works',
     title: { en: 'Whole Works', ko: '통째로' },
     pitch: {
-      en: 'One line, one store, a few trucks and a week of orders. The cheapest week wins.',
-      ko: '공장 하나의 생산과 배송을 일주일 치 함께 계획합니다. 비용이 가장 적은 쪽이 이깁니다.',
+      en: 'Plan a week of production and deliveries at the lowest total cost.',
+      ko: '일주일 동안 비용이 가장 적게 들도록 생산과 배송 일정을 짜 보세요.',
     },
     problem: { en: 'Integrated production and distribution planning', ko: '통합 생산·배송 계획' },
     module: 'works',
@@ -154,7 +154,7 @@ export function catalogEntry(id: GameId): CatalogEntry {
 export const lab = {
   title: { en: 'Lab', ko: '실험실' } satisfies Text,
   pitch: {
-    en: 'The same routing problem at full size: public VRPTW benchmarks, the engine, and your own solver code.',
-    ko: '같은 경로 문제를 실제 크기로. 공개 VRPTW 벤치마크에서 엔진과 직접 작성한 솔버 코드를 실행해 보세요.',
+    en: 'Compare your solver with optimaru on public VRPTW benchmarks.',
+    ko: '공개 차량 경로 문제(VRPTW)를 풀고 직접 만든 솔버와 optimaru의 성능을 비교해 보세요.',
   } satisfies Text,
 };

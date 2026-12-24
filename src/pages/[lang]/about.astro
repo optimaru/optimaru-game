@@ -23,34 +23,33 @@ const out = externalLinks(lang);
 const t = {
   en: {
     title: 'About',
-    description:
-      'How optimaru play works: the opponent is the optimaru engine compiled to WebAssembly, every visitor gets the same puzzle, and results stay in your browser.',
+    description: 'Learn how optimaru solves daily puzzles and where your results are stored.',
     headline: 'About optimaru play',
-    lede: 'Small optimization puzzles you solve by hand, and a real solver to compare your answer with.',
+    lede: 'How do you and optimaru score on the same puzzle?',
     what: {
-      title: 'What this is',
+      title: 'Scoring',
       text: [
-        'optimaru play is a set of small optimization games. Each game builds a puzzle from a seed. You solve it by hand, and the optimaru engine solves the same puzzle in your browser.',
-        'One rule scores both answers on the same integer data, so the comparison is exact.',
+        'Each game generates a puzzle from a seed. You and optimaru play on identical boards.',
+        'The game scores both answers with the same rules and integer inputs.',
       ],
-      lab: 'The Lab runs the engine, or a solver you write yourself in JavaScript or Python, on public benchmark instances of vehicle routing with time windows.',
+      lab: 'In the Lab, compare optimaru with your own JavaScript or Python solver on public vehicle routing problems with time windows.',
     },
     opponent: {
       title: 'The opponent',
       text: [
-        `The opponent is the optimaru engine, release ${release}: the C++ sources of that release, unmodified, compiled to WebAssembly for this site. It runs on your device, in a background thread of the browser. No server computes anything.`,
-        "A number shown as the engine's was computed on your device, for the exact puzzle on your screen. It is never a stored or an estimated number.",
-        "Running in a browser is this site's build of the engine. It is not something the engine's own releases offer.",
+        `For this site we compiled the unchanged C++ source of optimaru ${release} to WebAssembly.`,
+        'A background thread in your browser calculates the score for the puzzle on your screen as you play.',
+        'We build the browser version separately from the standard optimaru release.',
       ],
-      proofTitle: 'Its answer is not a proof',
+      proofTitle: 'Can you beat optimaru?',
       proof:
-        "optimaru is a metaheuristic: it searches for a good answer and cannot show that no better one exists. So the site calls its result optimaru's answer, never the optimum. Where a page does say an answer is optimal, that page has checked it by an exact method of its own, and names the method.",
-      sameTitle: 'The same answer for everyone',
-      same: 'A puzzle comes from its seed alone, and the daily puzzle takes its seed from the date. The engine solves it with a fixed seed and a limit on its search steps, which gives the same answer in every browser. That answer is the par everyone plays against. A run that is limited by time instead depends on the device, so it is shown with the time it had.',
+        'Yes. optimaru uses a metaheuristic search, so it can miss a better solution. When a game confirms an optimal score, it explains the separate exact method it used to check it.',
+      sameTitle: 'Daily puzzles',
+      same: 'The date sets the seed for each daily puzzle. With a fixed search seed and step count, optimaru gets the same score in every browser. Timed runs can vary by device, so we show the time limit.',
     },
     stored: {
       title: 'What is stored',
-      text: "There is no account and no tracking. Your results and the language you chose are kept in this browser's local storage, and they are not sent anywhere.",
+      text: 'This browser stores your results and language preference locally. We don’t track you or require an account.',
       lab: 'The Lab also keeps the code you write and the instance files you add in this browser. It downloads a benchmark file from a public mirror only when you ask for one.',
       clear: "Clearing this site's data in your browser removes everything it has stored.",
     },
@@ -70,34 +69,33 @@ const t = {
   },
   ko: {
     title: '소개',
-    description:
-      'optimaru play의 작동 방식입니다. 상대는 WebAssembly로 컴파일한 optimaru 엔진이고, 모든 방문자가 같은 퍼즐을 풀며, 결과는 브라우저에만 저장됩니다.',
+    description: 'optimaru가 오늘의 퍼즐을 푸는 방식과 게임 기록이 저장되는 곳을 안내합니다.',
     headline: 'optimaru play 소개',
-    lede: '손으로 푸는 작은 최적화 퍼즐과, 내 답을 견주어 볼 진짜 솔버가 있습니다.',
+    lede: '같은 퍼즐을 풀었을 때 나와 optimaru의 점수는 어떻게 정해질까요?',
     what: {
-      title: '어떤 사이트인가요',
+      title: '채점 방식',
       text: [
-        'optimaru play는 작은 최적화 게임 모음입니다. 게임은 시드 하나로 퍼즐을 만듭니다. 방문자가 손으로 풀고, optimaru 엔진이 같은 퍼즐을 브라우저에서 풉니다.',
-        '두 답은 같은 정수 데이터에 같은 규칙으로 채점하므로 비교에 오차가 없습니다.',
+        '각 게임은 시드 값으로 퍼즐을 만듭니다. 나와 optimaru는 같은 조건에서 같은 퍼즐을 풉니다.',
+        '두 답을 채점할 때는 같은 규칙과 정수 값을 사용합니다.',
       ],
-      lab: '실험실에서는 시간 제약이 있는 차량 경로 문제의 공개 벤치마크 인스턴스에서 엔진이나 JavaScript 또는 Python으로 직접 작성한 솔버를 실행할 수 있습니다.',
+      lab: '실험실에서는 방문 시간에 제한이 있는 공개 차량 경로 문제로 optimaru와 직접 작성한 JavaScript 또는 Python 솔버를 비교할 수 있습니다.',
     },
     opponent: {
       title: '상대',
       text: [
-        `상대는 optimaru 엔진 ${release} 릴리스입니다. 해당 릴리스의 C++ 소스를 수정 없이 이 사이트용 WebAssembly로 컴파일했습니다. 엔진은 방문자의 기기에서, 브라우저의 백그라운드 스레드로 실행됩니다. 서버에서 계산하는 것은 없습니다.`,
-        '엔진의 것으로 표시되는 숫자는 화면에 있는 바로 그 퍼즐을 방문자의 기기에서 계산한 값입니다. 저장해 둔 값이나 추정한 값은 표시하지 않습니다.',
-        '브라우저에서 실행되는 것은 이 사이트가 만든 엔진 빌드입니다. 엔진 릴리스가 제공하는 기능이 아닙니다.',
+        `이 사이트에서는 optimaru ${release}의 C++ 소스를 그대로 WebAssembly로 컴파일해 사용합니다.`,
+        '게임을 하는 동안 브라우저의 백그라운드 스레드에서 현재 퍼즐을 풀고 점수를 계산합니다.',
+        '브라우저용 엔진은 정식 배포판과 별도로 이 사이트에서 빌드합니다.',
       ],
-      proofTitle: '엔진의 답은 증명이 아닙니다',
+      proofTitle: 'optimaru보다 높은 점수를 받을 수 있나요?',
       proof:
-        'optimaru는 메타휴리스틱입니다. 좋은 답을 탐색하지만 더 좋은 답이 없다는 것을 보이지는 못합니다. 그래서 이 사이트는 엔진의 결과를 최적해라고 하지 않고 optimaru의 답이라고 부릅니다. 어떤 페이지가 답이 최적이라고 표시한다면, 그 페이지가 자체적인 엄밀한 방법으로 확인한 것이며 그 방법을 함께 밝힙니다.',
-      sameTitle: '모두에게 같은 답',
-      same: '퍼즐은 시드 하나로 정해지고, 오늘의 퍼즐은 날짜에서 시드를 얻습니다. 엔진은 고정된 시드와 탐색 스텝 제한으로 퍼즐을 풀기 때문에 어느 브라우저에서나 같은 답이 나옵니다. 이 답이 모두가 겨루는 기준 점수입니다. 스텝이 아니라 시간으로 제한한 실행은 기기에 따라 결과가 달라지므로, 주어진 시간을 함께 표시합니다.',
+        '네. optimaru가 사용하는 메타휴리스틱 탐색법으로는 더 좋은 답을 놓칠 수도 있습니다. 게임에서 최적해라고 표시할 때는 별도로 검증을 거쳐 그 방법도 함께 안내합니다.',
+      sameTitle: '오늘의 퍼즐',
+      same: '날짜로 시드를 정하기 때문에 누구나 같은 날에는 같은 퍼즐을 풉니다. 엔진의 탐색 시드와 단계 수를 고정하면 브라우저가 달라도 점수가 같습니다. 시간을 제한하면 기기마다 결과가 달라질 수 있어 제한 시간도 함께 표시합니다.',
     },
     stored: {
       title: '저장하는 정보',
-      text: '계정도 추적도 없습니다. 결과와 선택한 언어는 이 브라우저의 로컬 저장소에만 저장되며, 어디로도 전송되지 않습니다.',
+      text: '게임 기록과 언어 설정은 이 브라우저에만 저장합니다. 회원 가입이 필요 없으며 이용자를 추적하지 않습니다.',
       lab: '실험실에서 작성한 코드와 추가한 인스턴스 파일도 이 브라우저에 저장됩니다. 벤치마크 파일은 방문자가 요청할 때에만 공개 미러에서 내려받습니다.',
       clear: '브라우저에서 이 사이트의 데이터를 지우면 저장된 내용이 모두 지워집니다.',
     },

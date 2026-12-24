@@ -1,6 +1,6 @@
 # How the Lab runs the engine
 
-One solve of the engine is not the best use of a minute on every benchmark set. `src/lab/drive/` decides how the time is spent, and nothing else does: the page asks for an answer within a time and hears of every better one. This page is about how that is done, what was measured, and what may be said about it. The engine modules themselves are in [engine.md](engine.md), the instances, rules and checker in [lab-data.md](lab-data.md).
+The Lab passes a time limit to `src/lab/drive/` and receives updates whenever the solver improves its solution. The driver divides the available time among searches according to the benchmark set. See [engine modules](engine.md) for the solver interface and [benchmark data](lab-data.md) for scoring and validation.
 
 ```ts
 import { driveEngine } from '@/lab/drive';

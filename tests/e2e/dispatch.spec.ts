@@ -407,10 +407,9 @@ test.describe('with less motion', () => {
     await expect(shell.status).toContainText(`${instance.orders - left.length} of 12`);
     await expect(shell.hint).toContainText('nowhere in time');
     await shell.ask.click();
-    await expect(shell.fill.said).toHaveText(
-      'With these decisions kept, optimaru found no answer either that keeps every rule.',
-      { timeout: 30_000 }
-    );
+    await expect(shell.fill.said).toHaveText('optimaru couldn’t find a valid solution with your choices fixed.', {
+      timeout: 30_000,
+    });
     await expect(shell.fill.take).toBeDisabled();
     await expect(page.locator('.dsp-stop')).toHaveCount(instance.orders - left.length);
     await shell.fill.back.click();
@@ -424,7 +423,7 @@ test.describe('with less motion', () => {
     await deal(page, instance, plan);
     await expect(shell.gap).toBeVisible({ timeout: 30_000 });
     await shell.ask.click();
-    await expect(shell.fill.line).toHaveText(/^The gap opened most at decision \d+: \+.+\.$/, { timeout: 60_000 });
+    await expect(shell.fill.line).toHaveText(/^The largest gap came at decision \d+: \+.+\.$/, { timeout: 60_000 });
 
     // With nothing kept it is optimaru's own plan, and then one delivery after the other comes in as the day goes on.
     await expect(shell.fill.range).toBeFocused();

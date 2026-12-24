@@ -55,66 +55,64 @@ const benchmarks = {
 
 const t = {
   en: {
-    description:
-      'Small optimization puzzles you solve by hand, against the optimaru engine running in your browser. A new puzzle for every game each day.',
+    description: 'Play a new puzzle in each game every day and compare your score with optimaru in your browser.',
     headline: 'Can you beat the solver?',
-    lede: 'Solve a small optimization puzzle by hand, then see what the optimaru engine found on the same board.',
+    lede: 'Finish the puzzle to see how your score compares with optimaru’s.',
     boardLabel: "Today's puzzle",
     boardSoon: 'The first puzzles open soon',
     boardNoScript: 'The games need JavaScript to run.',
     games: 'Games',
-    gamesLede: 'Each game is a classic optimization problem at a size you can solve by hand.',
+    gamesLede: 'Plan a route, pack a bag or set a factory schedule.',
     soon: 'Soon',
     play: 'Play',
     openLab: 'Open the Lab',
-    labNews: `The best-known answers are still being improved: ${improved.times} times in ${improved.days} days on the ${improved.instances} XTW instances, as of ${improved.until}.`,
+    labNews: `In the ${improved.days} days through ${improved.until}, researchers improved the best known solutions ${improved.times} times across ${improved.instances} XTW instances.`,
     labSets: `${benchmarks.names}: ${benchmarks.instances} instances of ${benchmarks.smallest} to ${benchmarks.largest} customers`,
     factsTitle: 'How it works',
     facts: [
       {
-        title: 'A real opponent',
-        text: 'The other side is the optimaru engine itself, compiled to WebAssembly and running in your browser.',
+        title: 'How optimaru plays',
+        text: 'While you play, optimaru solves the same puzzle in your browser using WebAssembly.',
       },
       {
         title: 'The same puzzle for everyone',
         text: "Each game has one puzzle a day, and the engine's answer to it is the same in every browser.",
       },
       {
-        title: 'Nothing leaves your device',
-        text: 'No account and no tracking. Your results stay in this browser.',
+        title: 'Your results',
+        text: 'Your results stay in this browser. We don’t track you or require an account.',
       },
     ],
     more: 'More about the site',
   },
   ko: {
-    description:
-      '손으로 푸는 작은 최적화 퍼즐입니다. 브라우저에서 실행되는 optimaru 엔진과 겨루고, 게임마다 매일 새 퍼즐이 나옵니다.',
+    description: '게임마다 매일 새 퍼즐이 나옵니다. 브라우저에서 바로 풀고 optimaru와 점수를 비교해 보세요.',
     // The no-break space keeps "이길 수" on one line.
     headline: '솔버를 이길\u00a0수 있을까요?',
-    lede: '작은 최적화 퍼즐을 직접 풀고, 같은 문제에서 optimaru 엔진이 찾은 답과 비교해 보세요.',
+    lede: '퍼즐을 완성하면 내 점수와 optimaru의 점수를 비교할 수 있습니다.',
     boardLabel: '오늘의 퍼즐',
     boardSoon: '첫 퍼즐을 준비하고 있습니다',
     boardNoScript: '게임을 실행하려면 JavaScript가 필요합니다.',
     games: '게임',
-    gamesLede: '게임마다 손으로 풀 수 있는 크기의 고전 최적화 문제가 하나씩 들어 있습니다.',
+    gamesLede: '배달 경로를 짜거나 가방을 싸고, 공장 일정도 세워 보세요.',
     soon: '준비 중',
     play: '플레이',
     openLab: '실험실 열기',
-    labNews: `지금까지 알려진 가장 좋은 답이 계속 바뀌고 있습니다. ${improved.until} 기준으로 XTW 인스턴스 ${improved.instances}개에서 ${improved.days}일 동안 ${improved.times}번 개선되었습니다.`,
+    labNews: `${improved.until}까지 ${improved.days}일 동안 XTW 문제 ${improved.instances}개에서 기존 최선값이 총 ${improved.times}번 바뀌었습니다.`,
     labSets: `${benchmarks.names}: 고객 ${benchmarks.smallest}~${benchmarks.largest}명 규모의 인스턴스 ${benchmarks.instances}개`,
     factsTitle: '작동 방식',
     facts: [
       {
-        title: '진짜 엔진이 상대입니다',
-        text: '상대는 optimaru 엔진 그 자체입니다. WebAssembly로 컴파일되어 브라우저 안에서 실행됩니다.',
+        title: 'optimaru의 풀이 방식',
+        text: '게임을 하는 동안 브라우저에서 WebAssembly로 실행되는 optimaru가 같은 퍼즐을 풉니다.',
       },
       {
         title: '모두에게 같은 퍼즐',
         text: '게임마다 하루에 퍼즐이 하나씩 나오고, 엔진의 답은 어느 브라우저에서나 같습니다.',
       },
       {
-        title: '기기 밖으로 나가는 것은 없습니다',
-        text: '계정도 추적도 없습니다. 결과는 이 브라우저에만 저장됩니다.',
+        title: '기록 저장',
+        text: '게임 기록은 이 브라우저에만 저장합니다. 회원 가입이 필요 없으며 이용자를 추적하지 않습니다.',
       },
     ],
     more: '사이트 자세히 보기',

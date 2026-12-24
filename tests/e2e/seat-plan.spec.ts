@@ -323,7 +323,7 @@ test.describe('with less motion', () => {
     await expect(shell.gap).toBeVisible({ timeout: 30_000 });
     await shell.ask.click();
     await expect(shell.fill.line).toHaveText(
-      `The gap opened most at decision ${most + 1}: +${model.format(costs[most]!, 'en')}.`,
+      `The largest gap came at decision ${most + 1}: +${model.format(costs[most]!, 'en')}.`,
       { timeout: 30_000 }
     );
     // Step by step with the keyboard, from the whole plan on. The first k teams stay, and the last of them is marked.
