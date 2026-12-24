@@ -133,7 +133,7 @@ interface Card {
   news?: string;
   /** Small print: the textbook name of the game's problem, or the Lab's benchmark sets. */
   small: string;
-  /** The series colour, 1..8. The Lab has none and is drawn in ink. */
+  /** The series colour, 1..9. The Lab has none and is drawn in ink. */
   series?: number;
   href?: string;
   /** The words on the button of an open card. */
@@ -482,7 +482,7 @@ const route = [depot, ...visited].map(([x, y]) => `${x},${y}`).join(' ');
     }
   }
 
-  /* A card. On a phone the glyph stands beside the text, so eight cards stay a short list; from 640px it
+  /* A card. On a phone the glyph stands beside the text, so nine cards stay a short list; from 640px it
    * stands above. The status keeps its corner and its height, so a badge that arrives later moves nothing;
    * only where a phone is too narrow for the title and the badge does the badge take a line under the title. */
   .game {

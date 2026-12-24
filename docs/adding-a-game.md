@@ -51,28 +51,36 @@ export default game;
 
 ```ts src/games/round-trip/model.ts
 export const model: GameModel<RoundTripInstance, RoundTripAnswer, 'routing', RoundTripLevel> = {
+  ...loopModel,
   id: 'round-trip',
-  module: 'routing',
   levels,
   dailyLevel: '18',
   generate,
+  format,
+  text,
+};
+```
+
+The rest is the same for every game whose answer is a loop, so Round Trip shares it with Gangnam Run:
+
+```ts src/lib/loop.ts
+export const loopModel = {
+  module: 'routing',
   emptyAnswer: () => ({ order: [] }),
   readAnswer,
   evaluate,
   better: 'lower',
-  format,
   toProblem,
   toSolution: (_instance, answer): RoutingSolution => ({ routes: [[...answer.order]], unassigned: [] }),
-  fromSolution: (_instance, solution): RoundTripAnswer => ({ order: [...(solution.routes[0] ?? [])] }),
-  // The engine counts a distance as a cost: its soft score is minus the loop length.
-  valueOf: (score: EngineScore) => (score.hard === 0 && score.medium === 0 ? 0 - score.soft : null),
+  fromSolution: (_instance, solution): LoopAnswer => ({ order: [...(solution.routes[0] ?? [])] }),
+  // The engine counts a distance as a cost: its soft score is minus the length of the loop.
+  valueOf: (score) => (score.hard === 0 && score.medium === 0 ? 0 - score.soft : null),
   // Every stop is one decision, in the order of the loop.
   decisions: {
     count: (_instance, { order }) => order.length,
     first: (_instance, { order }, k) => ({ order: order.slice(0, k) }),
   },
-  text,
-};
+} satisfies Partial<GameModel<Loop, LoopAnswer, 'routing'>>;
 ```
 
 | Member | What it must guarantee |
@@ -123,6 +131,8 @@ function generate(seed: string, level: RoundTripLevel): RoundTripInstance {
 
 Decide what to measure by playing, then check it on a few hundred seeds of every size: how far behind the best answer the obvious way to play ends, how often it ties, how many moves lie between the two. The obvious way should end clearly behind par and within sight of it. Look for a second obvious way: with the rule about the nearest stop alone, the outline was the shortest loop on 25 of 104 daily boards, and a careful player was done at first sight. The number of tries is fixed, and something is returned whatever happens. All of this runs on the visitor's device before the board can be shown: Round Trip's boards take less than a millisecond as a rule and 30 at worst (CPU time under Node).
 
+**A puzzle that needs more than code.** `generate` is synchronous. A game whose boards are made of something that has to be downloaded gives `prepare()` in its `index.ts`; the page waits for it before the first board and says so when it fails. Gangnam Run loads its roads there ([road-map.md](road-map.md)). Such a game gets `download: true` in the catalog, which keeps it off the home page's board. Avoid it if you can: every other game shows its board at once.
+
 **Pin the boards.** Once a generator has shipped, a seed makes the same puzzle for good; otherwise old links open other boards. A test holds it to that, with the values written out, because a snapshot can be updated without a look:
 
 ```ts src/games/round-trip/model.test.ts
@@ -160,7 +170,7 @@ A model with `decisions` gets the button of that name: everything the player has
 - `fromSolution(instance, solution, keep)` is told what stayed. An answer may carry an order that the engine knows nothing of, such as the things in the order they were packed: put the kept ones first then, as they were.
 - `isOpen(instance, answer)`, optional, is for a game whose answers can count as complete with something left to decide, such as a truck that a box was taken off again. A complete answer that is open is filled up like an unfinished one. Without this function no complete answer is open.
 
-```ts src/games/round-trip/model.ts
+```ts src/lib/loop.ts
 // The loop begins with the stops that are decided already, in their order.
 ...(keep && keep.order.length > 0 && { fixed: [keep.order] }),
 ```
@@ -199,9 +209,9 @@ The component draws `answer` and turns taps, drags and keys into new answers.
 | `target` | the engine's number, from the moment the page shows it (after the first try), null before: for a board on which the number is a place, such as a finishing line in a chart |
 | `lang` | the language of the page |
 
-The only state a board has is what is in the player's hand, and that goes whenever the answer changes, because an undo may come at any moment:
+Round Trip's board is `src/ui/loopBoard.tsx`, which Gangnam Run uses too; each game's own `Board.tsx` gives it the words, the numbers and the ground. The only state a board has is what is in the player's hand, and that goes whenever the answer changes, because an undo may come at any moment:
 
-```tsx src/games/round-trip/Board.tsx
+```tsx src/ui/loopBoard.tsx
 // Whatever was picked up belongs to the answer it was picked up in.
 useEffect(() => {
   setLifted(null);
@@ -211,11 +221,11 @@ useEffect(() => {
 
 A move, from the tap to the sentence:
 
-```tsx src/games/round-trip/Board.tsx
+```tsx src/ui/loopBoard.tsx
 const next = moveNextTo(instance, order, lifted, target.node);
 setLifted(null);
 commit({ order: next });
-say(words.saidMove(changeText(lang, loopLength(instance, order), loopLength(instance, next))));
+say(words.saidMove(changeText(words, lang, loopLength(instance, order), loopLength(instance, next))));
 ```
 
 ### Its box
@@ -246,7 +256,7 @@ When `rival` arrives, the board has to show where the two answers differ. Round 
 | --- | --- |
 | fit the field into its box, in light and dark | pan or zoom |
 | draw marks with a number: open, late, left out, dimmed, picked up, with a short note beside them | keep notes from overlapping |
-| draw routes solid, ghosted or dashed, and move from one scene to the next by the routes' `id`, up to 300 nodes, as long as `nodes` is the same array | draw roads or map tiles |
+| draw routes solid, ghosted or dashed, and move from one scene to the next by the routes' `id`, up to 300 nodes, as long as `nodes` is the same array | load map tiles; a game can hand it a ground of water, green and roads, and the shape of each leg (`ground`, `leg`) |
 | find the nearest mark within 22 px, and the mark a drag is over | say which leg is under the pointer: `distanceToSegment2` in `src/lib/geometry.ts` helps with that |
 | give up to 64 tappable marks to the keyboard and to screen readers | do so for more than 64, where it is for the pointer only |
 

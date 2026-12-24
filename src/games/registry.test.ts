@@ -33,7 +33,7 @@ describe('the catalog', () => {
     expect(new Set(catalog.map((entry) => entry.series)).size).toBe(catalog.length);
     for (const entry of catalog) {
       expect(entry.series).toBeGreaterThanOrEqual(1);
-      expect(entry.series).toBeLessThanOrEqual(8);
+      expect(entry.series).toBeLessThanOrEqual(9);
       for (const lang of locales) {
         for (const words of [entry.title, entry.pitch, entry.problem]) expect(words[lang].trim()).not.toBe('');
       }

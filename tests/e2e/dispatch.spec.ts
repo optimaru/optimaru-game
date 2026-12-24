@@ -550,7 +550,7 @@ test.describe('with less motion', () => {
   });
 
   test('the board on the home page is the same board', async ({ page, context }) => {
-    const live = catalog.filter((game) => game.status === 'live').map((game) => game.id);
+    const live = catalog.filter((game) => game.status === 'live' && !game.download).map((game) => game.id);
     test.skip(!live.includes('dispatch'), 'The game is not live yet.');
     // The home page shows another game every weekday: a day of this one's.
     let day = TODAY;

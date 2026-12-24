@@ -1,0 +1,57 @@
+{
+  "osrm": {
+    "version": "26.10.0",
+    "url": "https://github.com/Project-OSRM/osrm-backend/archive/refs/tags/v26.10.0.tar.gz",
+    "sha256": "2cb6f8b382b0eec99ae4a3c221edbba56bad11faa8f50e41a4d7408570df166e"
+  },
+  "boost": {
+    "version": "1.83.0",
+    "url": "https://github.com/emscripten-ports/boost/releases/download/boost-1.83.0/boost-headers-1.83.0.zip",
+    "sha256": "66cc701002c558afb5baf7e1a163ca7f8c3d4c80e7ec4ffb7c66dfcb32ac9358"
+  },
+  "flatbuffers": {
+    "version": "25.9.23",
+    "url": "https://github.com/google/flatbuffers/archive/refs/tags/v25.9.23.tar.gz",
+    "sha256": "9102253214dea6ae10c2ac966ea1ed2155d22202390b532d1dea64935c518ada"
+  },
+  "emscripten": "7.0.5",
+  "sources": [
+    "src/engine/api/json_factory.cpp",
+    "src/engine/area_clearance.cpp",
+    "src/engine/area_geodesic.cpp",
+    "src/engine/area_route.cpp",
+    "src/engine/area_snapping.cpp",
+    "src/engine/area_visibility.cpp",
+    "src/engine/douglas_peucker.cpp",
+    "src/engine/guidance/assemble_overview.cpp",
+    "src/engine/guidance/assemble_route.cpp",
+    "src/engine/guidance/assemble_steps.cpp",
+    "src/engine/guidance/collapse_scenario_detection.cpp",
+    "src/engine/guidance/collapse_turns.cpp",
+    "src/engine/guidance/lane_processing.cpp",
+    "src/engine/guidance/post_processing.cpp",
+    "src/engine/guidance/verbosity_reduction.cpp",
+    "src/engine/hint.cpp",
+    "src/engine/plugins/table.cpp",
+    "src/engine/plugins/viaroute.cpp",
+    "src/engine/polyline_compressor.cpp",
+    "src/engine/routing_algorithms/alternative_path_ch.cpp",
+    "src/engine/routing_algorithms/direct_shortest_path.cpp",
+    "src/engine/routing_algorithms/many_to_many_ch.cpp",
+    "src/engine/routing_algorithms/map_matching.cpp",
+    "src/engine/routing_algorithms/routing_base.cpp",
+    "src/engine/routing_algorithms/routing_base_ch.cpp",
+    "src/engine/routing_algorithms/shortest_path.cpp",
+    "src/engine/routing_algorithms/tile_turns.cpp",
+    "src/engine/search_engine_data.cpp",
+    "src/util/assert.cpp",
+    "src/util/coordinate.cpp",
+    "src/util/coordinate_calculation.cpp",
+    "src/util/exception.cpp",
+    "src/util/fingerprint.cpp",
+    "src/util/guidance/bearing_class.cpp",
+    "src/util/guidance/entry_class.cpp",
+    "src/util/guidance/turn_lanes.cpp",
+    "src/util/log.cpp"
+  ]
+}

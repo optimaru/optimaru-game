@@ -1,25 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { dailyBoard } from '@/lib/board';
 import { levelOf } from '@/lib/game';
+import { leg, loopLength, moveIntoLeg, moveNextTo, nearestFirst, nodeAt } from '@/lib/loop';
 import { createRng, hash32 } from '@/lib/rng';
 import type { RoundTripInstance } from './model';
-import {
-  FIELD,
-  crossings,
-  leg,
-  loopLength,
-  model,
-  moveIntoLeg,
-  moveNextTo,
-  nearestFirst,
-  nearestLeg,
-  nodeAt,
-  outlineFirst,
-  sameLoop,
-  tidy,
-  uncross,
-  waste,
-} from './model';
+import { FIELD, crossings, model, nearestLeg, outlineFirst, sameLoop, tidy, uncross, waste } from './model';
 
 /** A board from points written by hand; the first is home. */
 function boardOf(points: Array<[number, number]>): RoundTripInstance {

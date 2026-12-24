@@ -124,7 +124,7 @@
   --tap: 44px;
 
   /* Series colours: routes, couriers, teams, jobs, machines. The first five are the ones optimaru.com draws
-   * routes with; three more keep the same weight. A series is never told apart by colour alone: every mark
+   * routes with; four more keep the same weight. A series is never told apart by colour alone: every mark
    * also carries a number, a letter or a shape. */
   --series-1: #2a6fb0;
   --series-2: #c2571a;
@@ -134,11 +134,18 @@
   --series-6: #8a6a12;
   --series-7: #1f7f8c;
   --series-8: #5d6470;
+  --series-9: #a8328f;
 
   /* Board surfaces: the field a puzzle is drawn on, its grid lines, and a mark nobody has claimed yet. */
   --board: var(--surface);
   --board-grid: var(--line);
   --idle: #9aa3ad;
+
+  /* The ground of a real map, quiet enough for a route to stand out on it. */
+  --map-water: #d3e4f1;
+  --map-green: #dcefe0;
+  --map-road: #e3e5e8;
+  --map-road-main: #cdd1d6;
 }
 
 @media (min-width: 1020px) and (pointer: fine) {
@@ -157,6 +164,11 @@
     --series-6: #d9b85a;
     --series-7: #6cc7d3;
     --series-8: #a9b1bc;
+    --series-9: #e98ad6;
     --idle: #6b747e;
+    --map-water: #1b3145;
+    --map-green: #1c3527;
+    --map-road: #2c333a;
+    --map-road-main: #424b54;
   }
 }

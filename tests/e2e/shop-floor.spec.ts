@@ -456,7 +456,7 @@ test.describe('with less motion', () => {
 
   test('the board on the home page is the same board', async ({ page, context }) => {
     // The home page shows another game every weekday: a day of Shop Floor's.
-    const live = catalog.filter((game) => game.status === 'live').map((game) => game.id);
+    const live = catalog.filter((game) => game.status === 'live' && !game.download).map((game) => game.id);
     expect(live).toContain('shop-floor');
     let day = TODAY;
     while (featuredGame(day, live) !== 'shop-floor') day = addDays(day, 1);

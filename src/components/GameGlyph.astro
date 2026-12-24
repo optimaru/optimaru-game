@@ -14,6 +14,7 @@ type Drawing =
   | 'shop-floor'
   | 'seat-plan'
   | 'whole-works'
+  | 'gangnam-run'
   | 'lab';
 
 interface Props {
@@ -48,6 +49,17 @@ const { id, size = 40 } = Astro.props;
       <circle class="node" cx="28" cy="56" r="4.5" />
       <circle class="halo" cx="12" cy="42" r="9.5" />
       <circle class="node" cx="12" cy="42" r="6" />
+    </>
+  )}
+  {id === 'gangnam-run' && (
+    /* A loop along the blocks of a street grid, round corners and all, from the lit node and back to it. */
+    <>
+      <path d="M12 50V22H30V10H54V34H38V50Z" />
+      <circle class="node" cx="12" cy="22" r="4.5" />
+      <circle class="node" cx="54" cy="10" r="4.5" />
+      <circle class="node" cx="38" cy="34" r="4.5" />
+      <circle class="halo" cx="12" cy="50" r="9.5" />
+      <circle class="node" cx="12" cy="50" r="6" />
     </>
   )}
   {id === 'dispatch' && (

@@ -72,6 +72,11 @@ export interface BoardPicture<Instance, Answer> {
 export interface Game<Instance, Answer, M extends EngineModuleId = EngineModuleId, L extends Level = Level> {
   model: GameModel<Instance, Answer, M, L>;
   Board: ComponentType<BoardProps<Instance, Answer>>;
+  /**
+   * For a game whose puzzles need more than its code (a road network): loads it, and `model.generate` may be called once
+   * it is there. A page calls it through `openGame`; the static pages are built without it.
+   */
+  prepare?(): Promise<void>;
   /** Width / height of the box the board is given. Default 1: a square. */
   aspect?: number;
   /**

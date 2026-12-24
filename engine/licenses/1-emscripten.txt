@@ -7,7 +7,7 @@ Emscripten
              (engine/<module>.mjs), and in every engine/<module>.wasm
              the embind library and the support code that the C library
              and the allocator need in WebAssembly
-  Archives:  libembind-rtti, libemcc, libnoexit
+  Archives:  libembind-rtti, libemcc, libnoexit, libstubs
 ------------------------------------------------------------------------------
 
 Emscripten is available under 2 licenses, the MIT license and the

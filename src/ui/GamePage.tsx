@@ -4,7 +4,7 @@
 // Mounted by src/pages/[lang]/[game].astro.
 import { useEffect, useState } from 'react';
 import type { GameId } from '@/games/catalog';
-import { loadGame } from '@/games/registry';
+import { openGame } from '@/games/registry';
 import type { Lang } from '@/i18n';
 import type { BoardLink, BoardRef } from '@/lib/board';
 import { boardQuery, dailyBoard, freeBoard, randomSeed, readBoard } from '@/lib/board';
@@ -57,7 +57,7 @@ export default function GamePage({ lang, id, aspect, wideAspect, nextIsOpen = fa
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let gone = false;
-    loadGame(id).then(
+    openGame(id).then(
       (loaded) => {
         if (!gone) setGame(loaded);
       },

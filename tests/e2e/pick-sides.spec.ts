@@ -397,7 +397,7 @@ test.describe('with less motion', () => {
 
   test('the board on the home page is the same board', async ({ page, context }) => {
     // The home page shows another game every weekday: a day of this one's.
-    const live = catalog.filter((game) => game.status === 'live').map((game) => game.id);
+    const live = catalog.filter((game) => game.status === 'live' && !game.download).map((game) => game.id);
     test.skip(!live.includes('pick-sides'), 'The game is not live yet.');
     let day = TODAY;
     while (featuredGame(day, live) !== 'pick-sides') day = addDays(day, 1);

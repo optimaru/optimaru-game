@@ -6,10 +6,10 @@
 // (readPalette reads them off an element, so the map follows the theme).
 
 /**
- * A colour by its token: a series number (1..8, --series-N) or a named role. 'go' is the green of a line;
+ * A colour by its token: a series number (1..9, --series-N) or a named role. 'go' is the green of a line;
  * 'goInk' is the green that carries a label (a mark filled with 'go' is too light to read a number on).
  */
-export type MapColor = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 'ink' | 'go' | 'goInk' | 'idle' | 'wait' | 'danger';
+export type MapColor = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 'ink' | 'go' | 'goInk' | 'idle' | 'wait' | 'danger';
 
 export interface MapNode {
   x: number;
@@ -74,6 +74,10 @@ export interface RouteMapScene {
   spots?: readonly MapSpot[];
   /** Field units between grid lines; no grid when absent. */
   grid?: number;
+  /** A map under everything else. */
+  ground?: MapGround;
+  /** The way from one node to another, in field units, both ends included. Straight when absent. */
+  leg?(from: number, to: number): readonly MapNode[];
   /**
    * 'none' when the nodes already keep clear of the field's edge (a generator's margin); the default
    * leaves room for a mark around the outermost node.
@@ -86,8 +90,24 @@ export interface RouteMapScene {
   tether?: { node: number; x: number; y: number; label?: string; good?: boolean } | null;
 }
 
+/**
+ * What a map shows under the routes. A line or shape is a list of whole tenths of a field unit: x and y of its first
+ * point, then the step from each point to the next.
+ */
+export interface MapGround {
+  water: readonly (readonly number[])[];
+  green: readonly (readonly number[])[];
+  /** From the widest roads to the narrowest. */
+  roads: readonly (readonly (readonly number[])[])[];
+}
+
 export interface MapPalette {
   board: string;
+  /** The ground of a map: water, parks, small roads and big ones. */
+  water: string;
+  green: string;
+  road: string;
+  roadMain: string;
   grid: string;
   surface: string;
   ink: string;
@@ -100,7 +120,7 @@ export interface MapPalette {
   danger: string;
   /** Dark in both themes: what is written on amber. */
   chrome: string;
-  /** series[1..8]; series[0] is unused. */
+  /** series[1..9]; series[0] is unused. */
   series: readonly string[];
   font: string;
 }
@@ -108,6 +128,10 @@ export interface MapPalette {
 /** The light theme's values, for a canvas that has no element to read them from. */
 export const lightPalette: MapPalette = {
   board: '#ffffff',
+  water: '#d3e4f1',
+  green: '#dcefe0',
+  road: '#e3e5e8',
+  roadMain: '#cdd1d6',
   grid: '#dfe1e4',
   surface: '#ffffff',
   ink: '#161a1e',
@@ -119,7 +143,7 @@ export const lightPalette: MapPalette = {
   wait: '#f2b400',
   danger: '#c4352b',
   chrome: '#1d2228',
-  series: ['', '#2a6fb0', '#c2571a', '#2e8b57', '#7a52b3', '#b0375a', '#8a6a12', '#1f7f8c', '#5d6470'],
+  series: ['', '#2a6fb0', '#c2571a', '#2e8b57', '#7a52b3', '#b0375a', '#8a6a12', '#1f7f8c', '#5d6470', '#a8328f'],
   font: 'sans-serif',
 };
 
@@ -128,9 +152,13 @@ export function readPalette(element: Element): MapPalette {
   const style = getComputedStyle(element);
   const token = (name: string, fallback: string): string => style.getPropertyValue(name).trim() || fallback;
   const series = [''];
-  for (let i = 1; i <= 8; i++) series.push(token(`--series-${i}`, lightPalette.series[i] as string));
+  for (let i = 1; i <= 9; i++) series.push(token(`--series-${i}`, lightPalette.series[i] as string));
   return {
     board: token('--board', lightPalette.board),
+    water: token('--map-water', lightPalette.water),
+    green: token('--map-green', lightPalette.green),
+    road: token('--map-road', lightPalette.road),
+    roadMain: token('--map-road-main', lightPalette.roadMain),
     grid: token('--board-grid', lightPalette.grid),
     surface: token('--surface', lightPalette.surface),
     ink: token('--ink', lightPalette.ink),
@@ -248,6 +276,92 @@ function overshoot(t: number): number {
   return 1 + u * u * ((s + 1) * u + s);
 }
 
+/** Continues the path along a line of field points, up to a share of its length. */
+function lineAlong(ctx: CanvasRenderingContext2D, layout: MapLayout, line: readonly MapNode[], share: number): void {
+  const at = (p: MapNode): [number, number] => [
+    layout.offsetX + p.x * layout.scale,
+    layout.offsetY + p.y * layout.scale,
+  ];
+  if (share >= 1) {
+    for (const p of line) ctx.lineTo(...at(p));
+    return;
+  }
+  const lengths = line.slice(1).map((p, i) => Math.hypot(p.x - line[i]!.x, p.y - line[i]!.y));
+  let left = share * lengths.reduce((sum, length) => sum + length, 0);
+  if (line[0]) ctx.lineTo(...at(line[0]));
+  for (const [i, length] of lengths.entries()) {
+    const [a, b] = [line[i]!, line[i + 1]!];
+    const t = length > left ? left / length : 1;
+    ctx.lineTo(...at({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }));
+    left -= length;
+    if (left <= 0) return;
+  }
+}
+
+/** The ground as paths in tenths of a field unit, made once. */
+interface GroundPaths {
+  water: Path2D;
+  green: Path2D;
+  roads: Path2D[];
+}
+const groundPaths = new WeakMap<MapGround, GroundPaths>();
+
+function pathsOf(ground: MapGround): GroundPaths {
+  const known = groundPaths.get(ground);
+  if (known) return known;
+  const trace = (lines: readonly (readonly number[])[], closed: boolean): Path2D => {
+    const path = new Path2D();
+    for (const line of lines) {
+      let x = 0;
+      let y = 0;
+      for (let i = 0; i < line.length; i += 2) {
+        x += line[i]!;
+        y += line[i + 1]!;
+        if (i === 0) path.moveTo(x, y);
+        else path.lineTo(x, y);
+      }
+      if (closed) path.closePath();
+    }
+    return path;
+  };
+  const made = {
+    water: trace(ground.water, true),
+    green: trace(ground.green, true),
+    roads: ground.roads.map((lines) => trace(lines, false)),
+  };
+  groundPaths.set(ground, made);
+  return made;
+}
+
+/** The width of a road by its class, in field units, and the least it is drawn with, in pixels. */
+const ROAD_WIDTHS: readonly (readonly [number, number])[] = [
+  [12, 3],
+  [8, 2],
+  [6, 1.5],
+  [3, 0.75],
+];
+
+function paintGround(ctx: CanvasRenderingContext2D, ground: MapGround, layout: MapLayout, palette: MapPalette): void {
+  const paths = pathsOf(ground);
+  const scale = layout.scale / 10;
+  ctx.save();
+  ctx.translate(layout.offsetX, layout.offsetY);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = palette.green;
+  ctx.fill(paths.green);
+  ctx.fillStyle = palette.water;
+  ctx.fill(paths.water);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (let i = paths.roads.length - 1; i >= 0; i--) {
+    const [width, least] = ROAD_WIDTHS[i] ?? [3, 0.75];
+    ctx.lineWidth = Math.max(width * layout.scale, least) / scale;
+    ctx.strokeStyle = i < 2 ? palette.roadMain : palette.road;
+    ctx.stroke(paths.roads[i]!);
+  }
+  ctx.restore();
+}
+
 function strokeRoute(
   ctx: CanvasRenderingContext2D,
   scene: RouteMapScene,
@@ -263,12 +377,16 @@ function strokeRoute(
   ctx.beginPath();
   ctx.moveTo(px(path[0] as number), py(path[0] as number));
   const whole = Math.min(path.length - 1, Math.floor(legs));
-  for (let i = 1; i <= whole; i++) ctx.lineTo(px(path[i] as number), py(path[i] as number));
   const part = legs - whole;
+  for (let i = 1; i <= whole; i++) {
+    if (scene.leg) lineAlong(ctx, layout, scene.leg(path[i - 1] as number, path[i] as number), 1);
+    else ctx.lineTo(px(path[i] as number), py(path[i] as number));
+  }
   if (part > 0 && whole < path.length - 1) {
     const from = path[whole] as number;
     const to = path[whole + 1] as number;
-    ctx.lineTo(px(from) + (px(to) - px(from)) * part, py(from) + (py(to) - py(from)) * part);
+    if (scene.leg) lineAlong(ctx, layout, scene.leg(from, to), part);
+    else ctx.lineTo(px(from) + (px(to) - px(from)) * part, py(from) + (py(to) - py(from)) * part);
   }
   ctx.stroke();
 }
@@ -586,6 +704,8 @@ export function paintMap(
   ctx.setLineDash([]);
   ctx.fillStyle = palette.board;
   ctx.fillRect(0, 0, layout.width, layout.height);
+
+  if (scene.ground) paintGround(ctx, scene.ground, layout, palette);
 
   const cell = (scene.grid ?? 0) * layout.scale;
   if (cell >= 6) {

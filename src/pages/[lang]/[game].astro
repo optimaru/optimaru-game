@@ -83,11 +83,11 @@ const docs = useCase
 <script>
   // The game's code is asked for at once, beside the page's own scripts and not after them.
   import type { GameId } from '@/games/catalog';
-  import { loadGame } from '@/games/registry';
+  import { openGame } from '@/games/registry';
 
   const id = document.querySelector<HTMLElement>('[data-game-page]')?.dataset.gamePage;
   // A failure shows up where the page asks for the game (src/ui/GamePage.tsx).
-  if (id) loadGame(id as GameId).catch(() => {});
+  if (id) openGame(id as GameId).catch(() => {});
 </script>
 
 <style>

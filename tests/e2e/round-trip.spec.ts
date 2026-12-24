@@ -2,17 +2,8 @@
 // finger on the phone project. The boards and the numbers they must show come from the game's own model, and
 // optimaru's answer from the engine under Node, which must be the one the page computes.
 import { catalog } from '../../src/games/catalog';
-import {
-  model,
-  crossings,
-  loopLength,
-  moveIntoLeg,
-  nearestFirst,
-  nearestLeg,
-  nodeAt,
-  uncross,
-  FIELD,
-} from '../../src/games/round-trip/model';
+import { model, crossings, nearestLeg, uncross, FIELD } from '../../src/games/round-trip/model';
+import { loopLength, moveIntoLeg, nearestFirst, nodeAt } from '../../src/lib/loop';
 import type { RoundTripInstance } from '../../src/games/round-trip/model';
 import { locales } from '../../src/i18n';
 import type { BoardRef } from '../../src/lib/board';
@@ -434,7 +425,7 @@ test.describe('with less motion', () => {
 
   test('the board on the home page is the same board', async ({ page, context }) => {
     // The home page shows another game every weekday once there are more: a day of Round Trip's.
-    const live = catalog.filter((game) => game.status === 'live').map((game) => game.id);
+    const live = catalog.filter((game) => game.status === 'live' && !game.download).map((game) => game.id);
     let day = TODAY;
     while (featuredGame(day, live) !== 'round-trip') day = addDays(day, 1);
     await context.clock.setSystemTime(new Date(`${day}T10:00:00`));

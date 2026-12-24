@@ -504,7 +504,7 @@ test.describe('with less motion', () => {
 
   test('the board on the home page is the same board', async ({ page, context }) => {
     // The home page shows another game every day: a day of Seat Plan's, if it is open.
-    const live = catalog.filter((game) => game.status === 'live').map((game) => game.id);
+    const live = catalog.filter((game) => game.status === 'live' && !game.download).map((game) => game.id);
     test.skip(!live.includes('seat-plan'), 'Seat Plan is not open yet.');
     let day = TODAY;
     while (featuredGame(day, live) !== 'seat-plan') day = addDays(day, 1);

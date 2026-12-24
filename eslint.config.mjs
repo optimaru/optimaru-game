@@ -18,7 +18,7 @@ export default defineConfig(
   astro.configs.recommended,
   {
     // Scripts, configs, the engine build and the tests run on Node.
-    files: ['*.mjs', '*.ts', 'scripts/**', 'engine/**', 'tests/**'],
+    files: ['*.mjs', '*.ts', 'scripts/**', 'engine/**', 'osrm/**', 'tests/**'],
     languageOptions: { globals: globals.node },
   },
   {

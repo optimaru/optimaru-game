@@ -6,10 +6,11 @@
 // one stop elsewhere in the order (relocate).
 import type { Lang } from '@/i18n';
 import { formatNumber } from '@/i18n';
-import type { EngineScore, RoutingProblem, RoutingSolution } from '@/lib/engine/types';
-import type { Evaluation, GameModel, Level } from '@/lib/game';
+import type { GameModel, Level } from '@/lib/game';
 import type { Point } from '@/lib/geometry';
 import { crossingPoint, distanceToSegment2, isqrt, segmentsCross } from '@/lib/geometry';
+import type { Loop, LoopAnswer } from '@/lib/loop';
+import { leg, loopLength, loopModel, moveIntoLeg, nearestFirst, nodeAt } from '@/lib/loop';
 import { createRng } from '@/lib/rng';
 import type { Rng } from '@/lib/rng';
 import { text } from './text';
@@ -25,22 +26,12 @@ export interface RoundTripLevel extends Level {
   spacing: number;
 }
 
-export interface RoundTripInstance {
-  /** How many stops there are; points has one more entry. */
-  stops: number;
-  /** points[0] is home, points[1..stops] are the stops. Integer coordinates in 0..FIELD, y down. */
-  points: readonly Point[];
-  /**
-   * Row-major (stops + 1) x (stops + 1) distances in tenths of a kilometre: the straight line, rounded
-   * down. These integers are what `evaluate` adds up and what the engine is given as its matrix.
-   */
-  matrix: readonly number[];
-}
-
-/** The stops in the order they are visited, from home. Each stop (1..stops) at most once. */
-export interface RoundTripAnswer {
-  order: readonly number[];
-}
+/**
+ * points has integer coordinates in 0..FIELD. The matrix is in tenths of a kilometre: the straight line, rounded down.
+ * These integers are what `evaluate` adds up and what the engine is given.
+ */
+export type RoundTripInstance = Loop;
+export type RoundTripAnswer = LoopAnswer;
 
 // Par is the best of eight short solves: a solve that is stuck stays stuck, and another seed is the better use of the
 // same steps. How the numbers were found: docs/adding-a-game.md, "Choosing the par step limit".
@@ -80,30 +71,6 @@ function matrixOf(points: readonly Point[]): number[] {
     }
   }
   return matrix;
-}
-
-/** The leg between two points of an instance (0 is home). */
-export function leg(instance: RoundTripInstance, a: number, b: number): number {
-  return instance.matrix[a * (instance.stops + 1) + b] as number;
-}
-
-/** The length of home -> order... -> home. An empty order is 0. */
-export function loopLength(instance: RoundTripInstance, order: readonly number[]): number {
-  let total = 0;
-  let at = 0;
-  for (const stop of order) {
-    total += leg(instance, at, stop);
-    at = stop;
-  }
-  return total + leg(instance, at, 0);
-}
-
-/**
- * The point at a position of the loop: position 0 and position order.length + 1 are home, position k is
- * the k-th stop visited. Leg e of a loop joins positions e and e + 1, so a loop has order.length + 1 legs.
- */
-export function nodeAt(order: readonly number[], position: number): number {
-  return position === 0 || position === order.length + 1 ? 0 : (order[position - 1] as number);
 }
 
 /** True when two complete loops are the same way round or its reverse: the same legs, the same length. */
@@ -156,33 +123,6 @@ export function uncross(order: readonly number[], a: number, b: number): number[
   return next;
 }
 
-/**
- * Takes the stop out of the loop and puts it into a leg of what remains: leg e of the loop without the
- * stop (0..order.length - 1). The engine calls this move relocate.
- */
-export function moveIntoLeg(order: readonly number[], stop: number, legIndex: number): number[] {
-  const rest = order.filter((other) => other !== stop);
-  const at = Math.max(0, Math.min(rest.length, legIndex));
-  return [...rest.slice(0, at), stop, ...rest.slice(at)];
-}
-
-/** Moves the stop next to another one, before or after it, whichever makes the shorter loop. */
-export function moveNextTo(
-  instance: RoundTripInstance,
-  order: readonly number[],
-  stop: number,
-  target: number
-): number[] {
-  const rest = order.filter((other) => other !== stop);
-  // target === 0 is home: just after leaving, or just before coming back.
-  const index = target === 0 ? -1 : rest.indexOf(target);
-  const before = target === 0 ? rest.length : index;
-  const after = target === 0 ? 0 : index + 1;
-  const first = moveIntoLeg(order, stop, before);
-  const second = moveIntoLeg(order, stop, after);
-  return loopLength(instance, second) < loopLength(instance, first) ? second : first;
-}
-
 /** The leg of the loop nearest to a point of the field: where a stop dragged to that point would go. */
 export function nearestLeg(instance: RoundTripInstance, order: readonly number[], point: Point): number {
   let best = 0;
@@ -203,24 +143,6 @@ export function nearestLeg(instance: RoundTripInstance, order: readonly number[]
 
 // ---------------------------------------------------------------------------------------------------------
 // The generator
-
-/** The path a player draws by always going to the nearest stop not yet visited. */
-export function nearestFirst(instance: RoundTripInstance): number[] {
-  const left: number[] = [];
-  for (let stop = 1; stop <= instance.stops; stop++) left.push(stop);
-  const order: number[] = [];
-  let at = 0;
-  while (left.length > 0) {
-    let pick = 0;
-    for (let i = 1; i < left.length; i++) {
-      if (leg(instance, at, left[i] as number) < leg(instance, at, left[pick] as number)) pick = i;
-    }
-    at = left[pick] as number;
-    order.push(at);
-    left.splice(pick, 1);
-  }
-  return order;
-}
 
 /** Home and the stops on the outline of the board (their convex hull), the way round one walks it. */
 function outlineOf(points: readonly Point[]): number[] {
@@ -423,95 +345,18 @@ function generate(seed: string, level: RoundTripLevel): RoundTripInstance {
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// Scoring and the engine
-
-function evaluate(instance: RoundTripInstance, answer: RoundTripAnswer): Evaluation {
-  const { order } = answer;
-  const seen = new Set<number>();
-  let valid = true;
-  for (const stop of order) {
-    if (!Number.isInteger(stop) || stop < 1 || stop > instance.stops || seen.has(stop)) valid = false;
-    seen.add(stop);
-  }
-  if (!valid) {
-    return {
-      complete: false,
-      valid: false,
-      value: null,
-      broken: [{ rule: 'once', text: { en: 'A stop is visited twice.', ko: '같은 지점을 두 번 지납니다.' } }],
-    };
-  }
-  return {
-    complete: order.length === instance.stops,
-    valid: true,
-    // While the loop is being drawn, the number is the way so far plus the way home from where it stands.
-    value: loopLength(instance, order),
-    broken: [],
-    progress: { done: order.length, total: instance.stops },
-  };
-}
-
-function readAnswer(instance: RoundTripInstance, raw: unknown): RoundTripAnswer | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const order = (raw as { order?: unknown }).order;
-  if (!Array.isArray(order) || order.length > instance.stops) return null;
-  const seen = new Set<number>();
-  for (const stop of order) {
-    if (typeof stop !== 'number' || !Number.isInteger(stop) || stop < 1 || stop > instance.stops || seen.has(stop)) {
-      return null;
-    }
-    seen.add(stop);
-  }
-  return { order: order as number[] };
-}
-
-function toProblem(instance: RoundTripInstance, keep?: RoundTripAnswer): RoutingProblem {
-  const nodeCount = instance.stops + 1;
-  let longest = 0;
-  for (const d of instance.matrix) longest = Math.max(longest, d);
-  // No stop has a deadline: every one is "due" after the longest loop there could be.
-  const never = longest * (nodeCount + 1) + 1;
-  const zeros = new Array<number>(nodeCount).fill(0);
-  const due = new Array<number>(nodeCount).fill(never);
-  due[0] = 0;
-  return {
-    nodeCount,
-    matrix: instance.matrix,
-    demand: zeros,
-    ready: zeros,
-    due,
-    service: zeros,
-    vehicles: 1,
-    capacity: 1,
-    // The loop begins with the stops that are decided already, in their order.
-    ...(keep && keep.order.length > 0 && { fixed: [keep.order] }),
-  };
-}
+// The model
 
 function format(value: number, lang: Lang): string {
   return `${formatNumber(lang, value / 10, 1)} km`;
 }
 
 export const model: GameModel<RoundTripInstance, RoundTripAnswer, 'routing', RoundTripLevel> = {
+  ...loopModel,
   id: 'round-trip',
-  module: 'routing',
   levels,
   dailyLevel: '18',
   generate,
-  emptyAnswer: () => ({ order: [] }),
-  readAnswer,
-  evaluate,
-  better: 'lower',
   format,
-  toProblem,
-  toSolution: (_instance, answer): RoutingSolution => ({ routes: [[...answer.order]], unassigned: [] }),
-  fromSolution: (_instance, solution): RoundTripAnswer => ({ order: [...(solution.routes[0] ?? [])] }),
-  // The engine counts a distance as a cost: its soft score is minus the loop length.
-  valueOf: (score: EngineScore) => (score.hard === 0 && score.medium === 0 ? 0 - score.soft : null),
-  // Every stop is one decision, in the order of the loop.
-  decisions: {
-    count: (_instance, { order }) => order.length,
-    first: (_instance, { order }, k) => ({ order: order.slice(0, k) }),
-  },
   text,
 };

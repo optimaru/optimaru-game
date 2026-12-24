@@ -18,7 +18,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "engine:build": "node engine/build.mjs"
+    "engine:build": "node engine/build.mjs",
+    "osrm:build": "node osrm/build.mjs"
   },
   "dependencies": {
     "@astrojs/react": "7.1.11",

@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import type { GameId } from '@/games/catalog';
 import { catalog } from '@/games/catalog';
-import { games, loadGame } from '@/games/registry';
+import { games, openGame } from '@/games/registry';
 import type { Lang } from '@/i18n';
 import { dailyBoard } from '@/lib/board';
 import { featuredGame } from '@/lib/daily';
@@ -19,7 +19,10 @@ export interface HomeBoardProps {
   lang: Lang;
 }
 
-const live: GameId[] = catalog.filter((game) => game.status === 'live' && games[game.id]).map((game) => game.id);
+/** The games that take turns here: the live ones, without those that have to download more than their code. */
+const live: GameId[] = catalog
+  .filter((game) => game.status === 'live' && games[game.id] && !game.download)
+  .map((game) => game.id);
 
 export default function HomeBoard({ lang }: HomeBoardProps) {
   // The day the page was opened: a board does not change under the visitor's hands at midnight.
@@ -30,7 +33,7 @@ export default function HomeBoard({ lang }: HomeBoardProps) {
   useEffect(() => {
     if (id === null) return;
     let gone = false;
-    loadGame(id).then(
+    openGame(id).then(
       (loaded) => {
         if (!gone) setGame(loaded);
       },

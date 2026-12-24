@@ -11,9 +11,27 @@ Its NOTICE file is reproduced in full below; the parts about the Python
 extensions and wheels describe the Python distribution and do not apply to the
 WebAssembly build, which contains no Python bindings.
 
+public/osrm/osrm.mjs and osrm.wasm are a WebAssembly build of the query side of
+OSRM 26.10.0 (https://github.com/Project-OSRM/osrm-backend), Copyright (c) 2017,
+Project OSRM contributors, licensed under the BSD 2-Clause License. It is
+compiled with the wrapper in osrm/src/. One header is edited during the build (it
+no longer looks for a file on a disk; osrm/build.mjs has the edit), and the
+stand-ins in osrm/shim/ take the place of headers for threads, memory-mapped
+files and archives. The headers in osrm/shim/engine/api/flatbuffers/ are
+generated from OSRM's own schemas and are under its license. optimaru play is
+not affiliated with or endorsed by the OSRM project.
+
+public/osrm/gangnam.roads, src/games/gangnam-run/map.json and
+src/lib/roads/native.json are made from OpenStreetMap data of 2026-12-23,
+(c) OpenStreetMap contributors (https://www.openstreetmap.org/copyright), with
+osrm/map.py and OSRM's own preprocessing and car profile. They are databases
+derived from OpenStreetMap and are available under the Open Database License
+(ODbL) 1.0 (https://opendatacommons.org/licenses/odbl/1-0/), not under the Apache
+License: anyone may take these files and use them under those terms.
+
 Third-party software bundled with the site (fonts, the JavaScript runtime
-libraries, and the C and C++ runtime libraries that the WebAssembly modules
-link) is listed with its licenses in THIRD-PARTY-LICENSES.
+libraries, OSRM, and the C and C++ runtime libraries that the WebAssembly
+modules link) is listed with its licenses in THIRD-PARTY-LICENSES.
 
 ============================================================================
 NOTICE of optimaru 0.20.0 (https://github.com/optimaru/optimaru/blob/v0.20.0/NOTICE)

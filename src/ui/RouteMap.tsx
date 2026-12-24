@@ -9,7 +9,7 @@
 //
 // What it does: fits the scene into its box, light and dark, pops marks and draws legs as they appear, picks
 // the nearest mark within a finger's reach, reports taps and drags in field units.
-// What it does not: pan or zoom, draw map tiles or road shapes, hit-test routes (a game finds the nearest
+// What it does not: pan or zoom, fetch map tiles (a scene brings its own ground), hit-test routes (a game finds the nearest
 // leg itself, see src/lib/geometry.ts), lay out labels so they never overlap.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RoundTripAnswer, RoundTripInstance } from '@/games/round-trip/model';
-import { loopLength, model as roundTrip, nearestFirst, tidy } from '@/games/round-trip/model';
+import { model as roundTrip, tidy } from '@/games/round-trip/model';
+import { loopLength, nearestFirst } from '@/lib/loop';
 import type { BoardRef } from './board';
 import { boardKey, dailyBoard, freeBoard } from './board';
 import { bestKeeping, costs, nextQuestion } from './fill';

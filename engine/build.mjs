@@ -72,13 +72,13 @@ const LINK_FLAGS = [
 // ---------------------------------------------------------------------------------------------------------
 // Small helpers
 
-class BuildError extends Error {}
+export class BuildError extends Error {}
 
 function fail(message) {
   throw new BuildError(message);
 }
 
-function sha256(data) {
+export function sha256(data) {
   return createHash('sha256').update(data).digest('hex');
 }
 
@@ -314,7 +314,7 @@ function emscriptenEnvironment(compiler) {
  * em++ of the pinned version: the first of $EMSDK, PATH and ~/.cache/emsdk that has it. A build of the same
  * number that is not the release (a distribution's "-git" build, with its own LLVM) is not accepted either.
  */
-function findEmscripten(pins) {
+export function findEmscripten(pins) {
   const candidates = [];
   const add = (from, file) => {
     if (fs.existsSync(file) && !candidates.some((candidate) => candidate.file === file))
@@ -353,7 +353,7 @@ function findEmscripten(pins) {
 }
 
 /** Runs a command, collecting its output; resolves with what it printed, rejects with a BuildError. */
-function execute(command, args, env, verbose, label) {
+export function execute(command, args, env, verbose, label) {
   if (verbose) console.log(`+ ${[command, ...args].join(' ')}`);
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -369,7 +369,7 @@ function execute(command, args, env, verbose, label) {
 }
 
 /** Runs the tasks, at most `limit` at once; stops starting new ones after the first failure. */
-async function pool(tasks, limit) {
+export async function pool(tasks, limit) {
   let next = 0;
   let failure = null;
   const worker = async () => {
@@ -386,7 +386,7 @@ async function pool(tasks, limit) {
   if (failure) throw failure;
 }
 
-function sizes(file) {
+export function sizes(file) {
   const data = fs.readFileSync(file);
   return {
     bytes: data.length,
@@ -397,7 +397,7 @@ function sizes(file) {
 }
 
 /** The runtime libraries the linker took code from, read off its map: libc, libc++, ... */
-function linkedLibraries(mapFile) {
+export function linkedLibraries(mapFile) {
   const libraries = new Set();
   for (const match of fs.readFileSync(mapFile, 'utf8').matchAll(/([\w+.-]+)\.a\(/g)) libraries.add(match[1]);
   return [...libraries].sort();

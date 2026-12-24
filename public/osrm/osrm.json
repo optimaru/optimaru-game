@@ -1,0 +1,74 @@
+{
+  "osrm": {
+    "version": "26.10.0",
+    "url": "https://github.com/Project-OSRM/osrm-backend/archive/refs/tags/v26.10.0.tar.gz"
+  },
+  "boost": {
+    "version": "1.83.0",
+    "url": "https://github.com/emscripten-ports/boost/releases/download/boost-1.83.0/boost-headers-1.83.0.zip"
+  },
+  "flatbuffers": {
+    "version": "25.9.23",
+    "url": "https://github.com/google/flatbuffers/archive/refs/tags/v25.9.23.tar.gz"
+  },
+  "emscripten": "7.0.5",
+  "inputHash": "bcd561a987043aa1cbcdbecf108d5143186d8571388091ac61611e64bac249e3",
+  "flags": {
+    "compile": [
+      "-std=c++20",
+      "-O2",
+      "-DNDEBUG",
+      "-DBOOST_ASSERT_IS_VOID",
+      "-DOSRM_PROJECT_DIR=\"\"",
+      "-fwasm-exceptions",
+      "-ffp-contract=off",
+      "-ftemplate-depth=1024",
+      "-Wno-everything"
+    ],
+    "link": [
+      "-O2",
+      "-fwasm-exceptions",
+      "-lembind",
+      "--no-entry",
+      "-sMODULARIZE=1",
+      "-sEXPORT_ES6=1",
+      "-sENVIRONMENT=web,worker,node",
+      "-sFILESYSTEM=0",
+      "-sALLOW_MEMORY_GROWTH=1",
+      "-sMAXIMUM_MEMORY=2147483648",
+      "-sSTACK_SIZE=1048576",
+      "-Wl,--stack-first",
+      "-sASSERTIONS=0",
+      "-sDYNAMIC_EXECUTION=0",
+      "-sSUPPORT_LONGJMP=0",
+      "-sINCOMING_MODULE_JS_API=wasmBinary,print,printErr",
+      "-sEXPORTED_RUNTIME_METHODS=[]"
+    ]
+  },
+  "runtimeLibraries": [
+    "libc",
+    "libc++-legacyexcept",
+    "libc++abi-legacyexcept",
+    "libclang_rt.builtins",
+    "libdlmalloc",
+    "libembind-rtti",
+    "libemcc",
+    "libnoexit",
+    "libstubs",
+    "libunwind-legacyexcept"
+  ],
+  "files": {
+    "osrm.mjs": {
+      "bytes": 45494,
+      "gzip": 12675,
+      "brotli": 11540,
+      "sha256": "7ff2b6c11cbbec941f97626aae0002ee492e25a020842aaa43f2056ed499b3b1"
+    },
+    "osrm.wasm": {
+      "bytes": 870284,
+      "gzip": 333578,
+      "brotli": 268057,
+      "sha256": "f429766ed3bcce325b6658277c5cb8894b77427eb4d1828a7a6ff2188513efee"
+    }
+  }
+}

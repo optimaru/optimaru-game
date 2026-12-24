@@ -541,7 +541,7 @@ test.describe('with less motion', () => {
 
   test('the board on the home page is the same board', async ({ page, context }) => {
     // The home page shows another game every day: a day of Load Up's.
-    const live = catalog.filter((game) => game.status === 'live').map((game) => game.id);
+    const live = catalog.filter((game) => game.status === 'live' && !game.download).map((game) => game.id);
     let day = TODAY;
     while (featuredGame(day, live) !== 'load-up') day = addDays(day, 1);
     await context.clock.setSystemTime(new Date(`${day}T10:00:00`));

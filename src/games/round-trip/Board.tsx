@@ -1,23 +1,12 @@
-// Round Trip's board: the route map, and the taps and drags that make a loop.
-//
-// While the loop is open, a tap on a stop takes it next (a tap on the last stop taken steps back), and a
-// finger that slides away from the end of the path takes every stop it touches. Once the loop is closed, the
-// polishing moves are the engine's own: a tap on a marked crossing uncrosses it, and a stop is moved by
-// dragging it onto another leg, or by tapping it and then the stop it should go next to (the same move for a
-// keyboard and for a finger that would rather not drag).
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Lang } from '@/i18n';
-import type { BoardPicture, BoardProps } from '@/ui/game';
-import RouteMap from '@/ui/RouteMap';
-import type { MapDragEvent, MapTarget } from '@/ui/RouteMap';
-import type { MapMarker, MapRoute, MapSpot, RouteMapScene } from '@/ui/routeMapPaint';
-import { layoutMap, paintMap } from '@/ui/routeMapPaint';
-import type { RoundTripAnswer, RoundTripInstance } from './model';
-import { FIELD, crossings, loopLength, model, moveIntoLeg, moveNextTo, nearestLeg, sameLoop, uncross } from './model';
+// Round Trip's board: a loop of straight legs (src/ui/loopBoard.tsx), with its words. A crossing is undone with a tap.
+import type { LoopView } from '@/ui/loopBoard';
+import { loopBoard } from '@/ui/loopBoard';
+import type { RoundTripInstance } from './model';
+import { FIELD, crossings, model, nearestLeg, sameLoop, uncross } from './model';
 
 const t = {
   en: {
-    map: (stops: number) => `Map with home and ${stops} stops`,
+    map: (stops: number): string => `Map with home and ${stops} stops`,
     home: 'Home',
     homeTarget: 'Home: move the picked-up stop next to it',
     open: (stop: number) => `Stop ${stop}, not visited yet: visit it next`,
@@ -26,7 +15,7 @@ const t = {
     lifted: (stop: number) => `Stop ${stop}, picked up: put it back`,
     target: (stop: number, place: number) => `Stop ${stop}, visit ${place}: move the picked-up stop next to it`,
     crossing: (a: number, b: number) => `Crossing of legs ${a} and ${b}: uncross`,
-    saidLift: 'Picked up. Tap the stop it should go next to, or tap it again to put it back.',
+    saidLift: (): string => 'Picked up. Tap the stop it should go next to, or tap it again to put it back.',
     saidDrag: (length: string, change: string) => `Drop here: ${length} (${change})`,
     saidSame: 'Drop here: no change',
     saidUncross: (change: string) => `Uncrossed: ${change}`,
@@ -36,7 +25,7 @@ const t = {
     same: 'same length',
   },
   ko: {
-    map: (stops: number) => `출발점과 지점 ${stops}개가 있는 지도`,
+    map: (stops: number): string => `출발점과 지점 ${stops}개가 있는 지도`,
     home: '출발점',
     homeTarget: '출발점: 집어 든 지점을 이 옆으로 옮기기',
     open: (stop: number) => `지점 ${stop}, 아직 들르지 않음: 다음에 들르기`,
@@ -45,7 +34,7 @@ const t = {
     lifted: (stop: number) => `지점 ${stop}, 집어 든 상태: 제자리에 놓기`,
     target: (stop: number, place: number) => `지점 ${stop}, ${place}번째 방문: 집어 든 지점을 이 옆으로 옮기기`,
     crossing: (a: number, b: number) => `${a}번째 구간과 ${b}번째 구간의 교차점: 풀기`,
-    saidLift: '집어 들었습니다. 옆에 놓을 지점을 누르거나, 다시 눌러 제자리에 놓으세요.',
+    saidLift: (): string => '집어 들었습니다. 옆에 놓을 지점을 누르거나, 다시 눌러 제자리에 놓으세요.',
     saidDrag: (length: string, change: string) => `여기에 놓으면 ${length} (${change})`,
     saidSame: '여기에 놓으면 그대로입니다',
     saidUncross: (change: string) => `교차를 풀었습니다: ${change}`,
@@ -56,337 +45,23 @@ const t = {
   },
 };
 
-function changeText(lang: Lang, before: number, after: number): string {
-  if (after === before) return t[lang].same;
-  const amount = model.format(Math.abs(after - before), lang);
-  return after < before ? t[lang].shorter(amount) : t[lang].longer(amount);
-}
+const view: LoopView<RoundTripInstance> = {
+  field: FIELD,
+  color: 1,
+  words: (lang, instance) => ({ ...t[lang], map: t[lang].map(instance.stops) }),
+  format: model.format,
+  sameLoop,
+  nearestLeg,
+  crossings: {
+    find: crossings,
+    uncross,
+    name: (lang, a, b) => t[lang].crossing(a, b),
+    said: (lang, change) => t[lang].saidUncross(change),
+  },
+  scene: () => ({ grid: FIELD / 10 }),
+};
 
-/** What a drag under way is doing, and where the pointer is (field units). */
-type Drag = { kind: 'draw'; x: number; y: number } | { kind: 'move'; stop: number; x: number; y: number };
+const { Board, paintBoard } = loopBoard(view);
 
-/**
- * The scene of a finished answer or two, with no interaction: the reveal, the replay, the picture. The one in
- * front has the numbers and the full colour. That is optimaru's, or the player's when it `won`.
- */
-function comparisonScene(
-  instance: RoundTripInstance,
-  mine: readonly number[],
-  rival: readonly number[] | null,
-  show: 'both' | 'mine' | 'rival',
-  won: boolean
-): RouteMapScene {
-  // Both sides found the same loop: draw it once, numbered the way the player went round.
-  const theirs = rival !== null && sameLoop(mine, rival) ? mine : rival;
-  const mineClosed = mine.length === instance.stops;
-  const minePath = mine.length === 0 ? [] : mineClosed ? [0, ...mine, 0] : [0, ...mine];
-  const mineRoute: MapRoute = { id: 'mine', path: minePath, color: 1 };
-  const theirRoute: MapRoute | null = theirs && { id: 'rival', path: [0, ...theirs, 0], color: 'go' };
-  const mineInFront = theirs === null || show === 'mine' || (show === 'both' && won);
-
-  const routes: MapRoute[] = [];
-  if (theirRoute && show === 'both') routes.push({ ...(mineInFront ? theirRoute : mineRoute), style: 'ghost' });
-  routes.push(theirRoute && !mineInFront ? theirRoute : mineRoute);
-  const place = new Map<number, number>();
-  (mineInFront ? mine : theirs).forEach((stop, index) => place.set(stop, index + 1));
-  const markers: MapMarker[] = [{ node: 0, shape: 'home', color: 'ink' }];
-  for (let stop = 1; stop <= instance.stops; stop++) {
-    const at = place.get(stop);
-    markers.push(
-      at === undefined
-        ? { node: stop, color: 'idle', state: 'open' }
-        : { node: stop, color: mineInFront ? 1 : 'goInk', label: String(at) }
-    );
-  }
-  return { width: FIELD, height: FIELD, grid: FIELD / 10, padding: 'none', nodes: instance.points, routes, markers };
-}
-
-/**
- * "Optimize from here": the stops that stay are the player's way so far, and optimaru goes on from there. The loop the
- * player has closed lies thin and faint under it, where there is one. While the engine works, `answer` is no more than
- * what stays, and the board waits as it would for the next stop.
- */
-function filledScene(
-  instance: RoundTripInstance,
-  mine: readonly number[],
-  keep: readonly number[],
-  answer: readonly number[]
-): RouteMapScene {
-  const last = keep.at(-1) ?? 0;
-  const whole = answer.length === instance.stops;
-  const routes: MapRoute[] = [];
-  if (mine.length === instance.stops && !sameLoop(mine, answer)) {
-    routes.push({ id: 'before', path: [0, ...mine, 0], color: 1, style: 'ghost' });
-  }
-  if (!whole) routes.push({ id: 'home-leg', path: [last, 0], color: 'idle', style: 'dashed' });
-  else if (keep.length < instance.stops) {
-    routes.push({ id: 'rival', path: [last, ...answer.slice(keep.length), 0], color: 'go' });
-  }
-  routes.push({ id: 'mine', path: keep.length === instance.stops ? [0, ...keep, 0] : [0, ...keep], color: 1 });
-
-  const place = new Map(answer.map((stop, index) => [stop, index + 1]));
-  const markers: MapMarker[] = [{ node: 0, shape: 'home', color: 'ink', ring: keep.length === 0 ? 'head' : undefined }];
-  for (let stop = 1; stop <= instance.stops; stop++) {
-    const at = place.get(stop);
-    markers.push(
-      at === undefined
-        ? { node: stop, color: 'idle', state: 'open' }
-        : {
-            node: stop,
-            color: at <= keep.length ? 1 : 'goInk',
-            label: String(at),
-            ring: stop === last && keep.length < instance.stops ? 'head' : undefined,
-          }
-    );
-  }
-  return { width: FIELD, height: FIELD, grid: FIELD / 10, padding: 'none', nodes: instance.points, routes, markers };
-}
-
-/** Whether the player's loop is complete and shorter than optimaru's. */
-function beats(instance: RoundTripInstance, mine: readonly number[], rival: readonly number[]): boolean {
-  return mine.length === instance.stops && loopLength(instance, mine) < loopLength(instance, rival);
-}
-
-export default function Board({
-  lang,
-  instance,
-  answer,
-  evaluation,
-  commit,
-  locked,
-  fill,
-  rival,
-  show,
-  target,
-  say,
-}: BoardProps<RoundTripInstance, RoundTripAnswer>) {
-  const words = t[lang];
-  const { order } = answer;
-  const closed = evaluation.complete;
-  const [lifted, setLifted] = useState<number | null>(null);
-  const [drag, setDrag] = useState<Drag | null>(null);
-  // What the drag under way began as: the slide that takes the last stop must not go on to move stops.
-  const gesture = useRef<Drag['kind'] | null>(null);
-
-  // Whatever was picked up belongs to the answer it was picked up in.
-  useEffect(() => {
-    setLifted(null);
-    setDrag(null);
-  }, [answer, locked]);
-
-  /** The loop as it would be if the dragged stop were dropped where the pointer is. */
-  const preview = useMemo(() => {
-    if (drag?.kind !== 'move' || !closed) return null;
-    const rest = order.filter((stop) => stop !== drag.stop);
-    return moveIntoLeg(order, drag.stop, nearestLeg(instance, rest, drag));
-  }, [drag, closed, order, instance]);
-
-  const scene = useMemo<RouteMapScene>(() => {
-    if (fill) return filledScene(instance, order, fill.keep.order, fill.answer.order);
-    if (locked) {
-      // During the replay optimaru is still on its way: who has won shows when it has arrived.
-      const arrived = rival !== null && loopLength(instance, rival.order) === target;
-      const won = arrived && beats(instance, order, rival.order);
-      return comparisonScene(instance, order, rival ? rival.order : null, show, won);
-    }
-
-    const shown = preview ?? order;
-    const place = new Map<number, number>();
-    shown.forEach((stop, index) => place.set(stop, index + 1));
-    const last = shown[shown.length - 1];
-
-    const routes: MapRoute[] = [];
-    if (shown.length > 0) {
-      if (closed) {
-        routes.push({ id: 'mine', path: [0, ...shown, 0], color: 1 });
-      } else {
-        // The way home from where the path stands: not travelled yet, but already counted.
-        routes.push({ id: 'home-leg', path: [last as number, 0], color: 'idle', style: 'dashed' });
-        routes.push({ id: 'mine', path: [0, ...shown], color: 1 });
-      }
-    }
-
-    const markers: MapMarker[] = [
-      {
-        node: 0,
-        shape: 'home',
-        color: 'ink',
-        ring: shown.length === 0 ? 'head' : undefined,
-        tappable: closed && lifted !== null,
-        draggable: shown.length === 0,
-        name: closed && lifted !== null ? words.homeTarget : words.home,
-      },
-    ];
-    for (let stop = 1; stop <= instance.stops; stop++) {
-      const at = place.get(stop);
-      if (at === undefined) {
-        markers.push({ node: stop, color: 'idle', state: 'open', tappable: true, name: words.open(stop) });
-      } else if (!closed) {
-        const isLast = stop === last;
-        markers.push({
-          node: stop,
-          color: 1,
-          label: String(at),
-          ring: isLast ? 'head' : undefined,
-          tappable: isLast,
-          draggable: isLast,
-          name: isLast ? words.last(stop, at) : undefined,
-        });
-      } else {
-        const isLifted = stop === lifted || (drag?.kind === 'move' && stop === drag.stop);
-        markers.push({
-          node: stop,
-          color: 1,
-          label: String(at),
-          ring: isLifted ? 'lifted' : undefined,
-          tappable: true,
-          draggable: true,
-          name: isLifted
-            ? words.lifted(stop)
-            : lifted !== null
-              ? words.target(stop, at)
-              : words.placed(stop, at, instance.stops),
-        });
-      }
-    }
-
-    const spots: MapSpot[] = [];
-    if (closed && !drag) {
-      for (const crossing of crossings(instance, order)) {
-        spots.push({
-          id: `${crossing.a}-${crossing.b}`,
-          kind: 'cross',
-          x: crossing.x,
-          y: crossing.y,
-          name: words.crossing(crossing.a + 1, crossing.b + 1),
-        });
-      }
-    }
-
-    let tether: RouteMapScene['tether'] = null;
-    if (drag?.kind === 'draw' && !closed) {
-      tether = { node: last ?? 0, x: drag.x, y: drag.y };
-    } else if (drag?.kind === 'move' && preview) {
-      const change = loopLength(instance, preview) - loopLength(instance, order);
-      const label = change === 0 ? undefined : `${change < 0 ? '\u2212' : '+'}${model.format(Math.abs(change), lang)}`;
-      tether = { node: drag.stop, x: drag.x, y: drag.y, label, good: change < 0 };
-    }
-
-    return {
-      width: FIELD,
-      height: FIELD,
-      grid: FIELD / 10,
-      padding: 'none',
-      nodes: instance.points,
-      routes,
-      markers,
-      spots,
-      tether,
-    };
-  }, [instance, order, closed, locked, fill, rival, show, target, lifted, drag, preview, words, lang]);
-
-  const onTap = (target: MapTarget): void => {
-    if (locked) return;
-    if (!closed) {
-      if (target.kind !== 'node' || target.node === 0) return;
-      if (!order.includes(target.node)) commit({ order: [...order, target.node] });
-      else if (target.node === order[order.length - 1]) commit({ order: order.slice(0, -1) });
-      return;
-    }
-    if (target.kind === 'spot') {
-      const [a, b] = target.id.split('-').map(Number) as [number, number];
-      const next = uncross(order, a, b);
-      commit({ order: next });
-      say(words.saidUncross(changeText(lang, loopLength(instance, order), loopLength(instance, next))));
-      return;
-    }
-    if (target.kind === 'empty') {
-      if (lifted !== null) {
-        setLifted(null);
-        say(null);
-      }
-      return;
-    }
-    if (lifted === null) {
-      if (target.node === 0) return;
-      setLifted(target.node);
-      say(words.saidLift);
-      return;
-    }
-    if (target.node === lifted) {
-      setLifted(null);
-      say(null);
-      return;
-    }
-    const next = moveNextTo(instance, order, lifted, target.node);
-    setLifted(null);
-    commit({ order: next });
-    say(words.saidMove(changeText(lang, loopLength(instance, order), loopLength(instance, next))));
-  };
-
-  /** Sliding from the end of the path: every stop the pointer reaches is taken next. */
-  const onDraw = (event: MapDragEvent): void => {
-    const over = event.over;
-    if (!closed && event.phase !== 'cancel' && over !== null && over !== 0 && !order.includes(over)) {
-      commit({ order: [...order, over] });
-    } else if (closed || event.phase === 'end' || event.phase === 'cancel') {
-      setDrag(null);
-    } else {
-      setDrag({ kind: 'draw', x: event.x, y: event.y });
-    }
-  };
-
-  /** Dragging a stop of the closed loop: it goes into the leg nearest to the pointer. */
-  const onMove = (event: MapDragEvent): void => {
-    if (event.phase === 'cancel' || !closed) {
-      setDrag(null);
-      say(null);
-      return;
-    }
-    const rest = order.filter((stop) => stop !== event.node);
-    const next = moveIntoLeg(order, event.node, nearestLeg(instance, rest, event));
-    const before = loopLength(instance, order);
-    const after = loopLength(instance, next);
-    const unchanged = next.every((stop, index) => stop === order[index]);
-    if (event.phase === 'end') {
-      setDrag(null);
-      if (unchanged) {
-        say(null);
-      } else {
-        commit({ order: next });
-        say(words.saidMove(changeText(lang, before, after)));
-      }
-      return;
-    }
-    setLifted(null);
-    setDrag({ kind: 'move', stop: event.node, x: event.x, y: event.y });
-    say(unchanged ? words.saidSame : words.saidDrag(model.format(after, lang), changeText(lang, before, after)));
-  };
-
-  const onDrag = (event: MapDragEvent): void => {
-    if (event.phase === 'start') gesture.current = locked ? null : closed ? 'move' : 'draw';
-    if (locked || gesture.current === null) return;
-    if (gesture.current === 'draw') onDraw(event);
-    else onMove(event);
-    if (event.phase === 'end' || event.phase === 'cancel') gesture.current = null;
-  };
-
-  return <RouteMap scene={scene} label={words.map(instance.stops)} onTap={onTap} onDrag={onDrag} />;
-}
-
-/** The board as a picture: both loops, the better one in front. */
-export function paintBoard(
-  context: CanvasRenderingContext2D,
-  box: { x: number; y: number; width: number; height: number },
-  { instance, answer, rival, palette }: BoardPicture<RoundTripInstance, RoundTripAnswer>
-): void {
-  const won = rival !== null && beats(instance, answer.order, rival.order);
-  const scene = comparisonScene(instance, answer.order, rival ? rival.order : null, 'both', won);
-  context.save();
-  context.translate(box.x, box.y);
-  context.beginPath();
-  context.rect(0, 0, box.width, box.height);
-  context.clip();
-  paintMap(context, scene, layoutMap(scene, box.width, box.height), palette);
-  context.restore();
-}
+export default Board;
+export { paintBoard };

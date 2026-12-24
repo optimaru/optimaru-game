@@ -4,7 +4,15 @@ import type { Text } from '@/i18n';
 import type { EngineModuleId } from '@/lib/engine/types';
 
 export type GameId =
-  'round-trip' | 'dispatch' | 'pick-sides' | 'carry-on' | 'load-up' | 'shop-floor' | 'seat-plan' | 'whole-works';
+  | 'round-trip'
+  | 'dispatch'
+  | 'pick-sides'
+  | 'carry-on'
+  | 'load-up'
+  | 'shop-floor'
+  | 'seat-plan'
+  | 'whole-works'
+  | 'gangnam-run';
 
 export interface CatalogEntry {
   /** Also the URL segment: /<lang>/<id>/. */
@@ -16,10 +24,12 @@ export interface CatalogEntry {
   problem: Text;
   /** The engine module that plays the same board. */
   module: EngineModuleId;
-  /** 1..8: the series colour (--series-N) that marks this game on the home page and in share cards. */
+  /** 1..9: the series colour (--series-N) that marks this game on the home page and in share cards. */
   series: number;
   /** A game is listed once it is finished: 'soon' keeps its card visible but closed. */
   status: 'live' | 'soon';
+  /** The game downloads megabytes before its first board. The home page, which opens a board unasked, leaves it out. */
+  download?: true;
 }
 
 export const catalog: readonly CatalogEntry[] = [
@@ -34,6 +44,19 @@ export const catalog: readonly CatalogEntry[] = [
     module: 'routing',
     series: 1,
     status: 'live',
+  },
+  {
+    id: 'gangnam-run',
+    title: { en: 'Gangnam Run', ko: '강남 한 바퀴' },
+    pitch: {
+      en: 'The same loop on the real streets of Gangnam: one-way roads, turns and the right side of the road.',
+      ko: '이번에는 실제 강남 도로입니다. 일방통행과 회전, 도착하는 차선까지 따져 가장 빨리 돌아오세요.',
+    },
+    problem: { en: 'Asymmetric travelling salesman problem', ko: '비대칭 외판원 문제' },
+    module: 'routing',
+    series: 9,
+    status: 'live',
+    download: true,
   },
   {
     id: 'dispatch',
