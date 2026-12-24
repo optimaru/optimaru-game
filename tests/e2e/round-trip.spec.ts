@@ -55,8 +55,16 @@ const line = async (shell: ShellParts, start: string): Promise<string | undefine
 const daily = boardOf(dailyBoard(model, TODAY));
 
 for (const lang of locales) {
-  test(`the daily board, from the first tap to the shared text (${lang})`, async ({ page, context, baseURL }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  test(`the daily board, from the first tap to the shared text (${lang})`, async ({
+    page,
+    context,
+    baseURL,
+    browserName,
+  }) => {
+    // Only Chromium asks before a page may write to the clipboard.
+    const permissions = ['clipboard-read', ...(browserName === 'chromium' ? ['clipboard-write'] : [])];
+    // Playwright cannot let a page of Firefox read the clipboard.
+    if (browserName !== 'firefox') await context.grantPermissions(permissions);
     const { instance, level, order } = daily;
     const par = await parUnderNode(model, instance, level);
     const gap = gapTo(loopLength(instance, order), par.value, model.better);
@@ -101,7 +109,9 @@ for (const lang of locales) {
     expect(text.at(-1)).toBe(new URL(`${lang}/round-trip/?d=${TODAY}&vs=${loopLength(instance, order)}`, baseURL).href);
     await shell.copy.click();
     await expect(shell.result).toContainText(lang === 'en' ? 'Copied.' : '복사했습니다.');
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(text.join('\n'));
+    if (browserName !== 'firefox') {
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(text.join('\n'));
+    }
 
     // The home page remembers.
     await page.goto(`${lang}/`);
@@ -182,12 +192,132 @@ test.describe('with less motion', () => {
     await expect(shell.reveal).toHaveCount(0);
     expect(await line(shell, 'first try')).toMatch(/0\.0%\s+\u25a0{5}\s+tied optimaru$/);
 
+    // The way on to Dispatch is there as soon as the site has that page, and not before.
+    const open = catalog.some((game) => game.id === 'dispatch' && game.status === 'live');
+    await expect(shell.next).toHaveCount(open ? 1 : 0);
+    if (open) await expect(shell.next.getByRole('link')).toHaveAttribute('href', /\/en\/dispatch\/$/);
+
     // Another go is practice, and says so where it is shared.
     await shell.again.click();
     await expect(shell.sealed).toBeVisible();
     await visit(page, instance, par.answer.order);
     await expect(shell.result).toContainText('not recorded');
     expect(await line(shell, 'optimaru play')).toBe('optimaru play \u00b7 Round Trip #3 \u00b7 practice');
+  });
+
+  test('optimaru goes on from the stops taken so far, and the board comes back', async ({ page, baseURL }) => {
+    const { instance, level, order } = daily;
+    const begun = order.slice(0, 7);
+    const [par, rest] = [
+      await parUnderNode(model, instance, level),
+      await parUnderNode(model, instance, level, undefined, { order: begun }),
+    ];
+    expect(rest.answer.order.slice(0, 7)).toEqual(begun);
+    const filled = model.format(rest.value, 'en');
+
+    let shell = await openGame(page, 'en/round-trip/');
+    await expect(shell.ask).toHaveCount(0);
+    await visit(page, instance, begun);
+    await shell.ask.click();
+    await expect(shell.fill.value).toHaveText(filled, { timeout: 30_000 });
+    await expect(shell.fill.said).toHaveText(`With your 7 decisions kept, the best optimaru found is ${filled}.`);
+    // The player's number is still their own, the board takes no stop, and par is as sealed as it was.
+    await visit(page, instance, order.slice(7, 8));
+    await expect(shell.mine).toHaveText(daily.length(begun));
+    await expect(shell.par).toHaveCount(0);
+    await shell.fill.back.click();
+    await expect(shell.sealed).toBeVisible();
+    await expect(shell.status).toContainText('7 of 18');
+
+    // A reload forgets neither the board nor that somebody asked. The same question is not counted twice.
+    await page.reload();
+    shell = await openGame(page, 'en/round-trip/');
+    await shell.ask.click();
+    await expect(shell.fill.value).toHaveText(filled, { timeout: 30_000 });
+    await shell.fill.take.click();
+    await expect(shell.mine).toHaveText(filled);
+    await expect(shell.gap).toContainText('Together');
+    await expect(shell.hint).toContainText('Filled in.');
+    // One step back is the player's own board.
+    await shell.undo.click();
+    await expect(shell.mine).toHaveText(daily.length(begun));
+    await shell.redo.click();
+    await expect(shell.mine).toHaveText(filled);
+
+    // The result is nobody's alone: no rank, no streak, and no number for a friend to beat.
+    await shell.reveal.click();
+    await expect(shell.result).toBeVisible();
+    await expect(shell.result).toHaveAttribute('data-outcome', 'joint');
+    await expect(shell.result).toContainText('You asked optimaru once on the way.');
+    await expect(shell.result).not.toContainText('streak');
+    const gap = formatGap(gapTo(rest.value, par.value, 'lower').ratio, 'en');
+    expect(await line(shell, 'finished together')).toBe(`finished together with optimaru  ${gap}`);
+    expect(await line(shell, 'asked')).toBe('asked optimaru once');
+    expect(await line(shell, 'http')).toBe(new URL(`en/round-trip/?d=${TODAY}`, baseURL).href);
+    await page.goto('en/');
+    await expect(page.locator('#games .card').first().locator('.today-badge')).toHaveText('Done with optimaru');
+  });
+
+  test('who only asked has finished alone, and it is told', async ({ page }) => {
+    const { instance, order } = daily;
+    const shell = await openGame(page, 'en/round-trip/');
+    for (const [from, to] of [
+      [0, 5],
+      [5, 9],
+    ] as const) {
+      await visit(page, instance, order.slice(from, to));
+      await shell.ask.click();
+      await expect(shell.fill.said).toContainText(`With your ${to} decisions kept`, { timeout: 30_000 });
+      await page.keyboard.press('Escape');
+      await expect(shell.fill.back).toHaveCount(0);
+    }
+    await visit(page, instance, order.slice(9));
+    await expect(shell.gap).toBeVisible({ timeout: 30_000 });
+    await shell.reveal.click();
+    await expect(shell.result).toHaveAttribute('data-outcome', 'behind');
+    await expect(shell.result).toContainText('1-day streak');
+    expect(await line(shell, 'asked')).toBe('asked optimaru twice');
+  });
+
+  test('after the end the slider says where the gap opened', async ({ page }) => {
+    const { instance, level, order } = daily;
+    const shell = await openGame(page, 'en/round-trip/');
+    await visit(page, instance, order);
+    await expect(shell.gap).toBeVisible({ timeout: 30_000 });
+    await shell.reveal.click();
+    await shell.where.click();
+    await expect(shell.fill.range).toBeFocused();
+    await expect(shell.fill.range).toHaveValue('9');
+    await expect(shell.fill.line).toHaveText(/^The gap opened most at decision \d+: \+[\d.]+ km\.$/, {
+      timeout: 60_000,
+    });
+
+    // Each place of the slider is what the engine makes of that many stops: with the arrow keys, and with a tap.
+    const length = async (): Promise<number> => Math.round(10 * Number.parseFloat(await shell.fill.value.innerText()));
+    const seven = await parUnderNode(model, instance, level, undefined, { order: order.slice(0, 7) });
+    const strip = await restingBox(page, page.locator('.fill-bars'));
+    await press(page, { x: strip.x + (strip.width * 7) / 18, y: strip.y + strip.height / 2 });
+    await expect(shell.fill.range).toHaveValue('7');
+    await expect(shell.fill.value).toHaveText(model.format(seven.value, 'en'));
+    await expect(shell.fill.range).toHaveAttribute('aria-valuetext', /^First 7 of my 18 decisions kept: /);
+    await page.keyboard.press('Home');
+    await expect(shell.fill.value).toHaveText(model.format((await parUnderNode(model, instance, level)).value, 'en'));
+
+    // The costliest decision cost what the line says: the difference between two places next to each other.
+    const [, worst, cost] = /decision (\d+): \+([\d.]+) km/.exec(await shell.fill.line.innerText()) ?? [];
+    for (let k = 1; k < Number(worst); k++) await page.keyboard.press('ArrowRight');
+    await expect(shell.fill.range).toHaveValue(String(Number(worst) - 1));
+    const before = await length();
+    await page.keyboard.press('ArrowRight');
+    await expect(shell.fill.range).toHaveValue(String(worst));
+    expect((await length()) - before).toBe(Math.round(10 * Number(cost)));
+
+    // A look back changes nothing about the result, and nobody is counted as having asked.
+    await expect(shell.fill.take).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(shell.fill.range).toHaveCount(0);
+    await expect(shell.where).toBeFocused();
+    expect(await line(shell, 'asked')).toBeUndefined();
   });
 
   test('a refresh in the middle restores the board and its undo steps', async ({ page }) => {
@@ -210,6 +340,19 @@ test.describe('with less motion', () => {
     await page.reload();
     await expect(shell.result).toBeVisible();
     await expect(page.getByTestId('result-mine')).toHaveText(daily.length(order));
+  });
+
+  test('a finger whose end nobody tells of does not block the board', async ({ page }) => {
+    const { instance, order } = daily;
+    const shell = await openGame(page, 'en/round-trip/');
+    const at = (await mapOf(page, instance))(instance.points[order[1]!]!);
+    // What a system gesture can leave behind: a pointer that went down, and neither came up nor was taken away.
+    await page.evaluate(({ x, y }) => {
+      const lost = { bubbles: true, isPrimary: true, pointerId: 77, pointerType: 'touch', clientX: x, clientY: y };
+      document.elementFromPoint(x, y)?.dispatchEvent(new PointerEvent('pointerdown', lost));
+    }, at);
+    await visit(page, instance, order.slice(0, 2));
+    await expect(shell.mine).toHaveText(daily.length(order.slice(0, 2)));
   });
 
   test('free play: the address is the board', async ({ page }) => {
@@ -265,9 +408,16 @@ test.describe('with less motion', () => {
     const after = await page.evaluate(() => document.activeElement?.getAttribute('data-node'));
     expect([before, after].every((node) => Number(node) > 0)).toBe(true);
 
-    for (const stop of order) {
+    for (const [i, stop] of order.entries()) {
       await target(stop).focus();
       await page.keyboard.press('Enter');
+      if (i !== 3) continue;
+      // The question takes the focus along, to the way back, and gives it back.
+      await shell.ask.focus();
+      await page.keyboard.press('Enter');
+      await expect(shell.fill.back).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(shell.ask).toBeFocused();
     }
     await expect(shell.mine).toHaveText(length(order));
     // Pick a stop up and put it down beside another one: the same move as a drag.
@@ -293,6 +443,8 @@ test.describe('with less motion', () => {
     const home = await openGame(page, 'en/');
     await visit(page, instance, order.slice(0, 5));
     await expect(home.mine).toHaveText(length(order.slice(0, 5)));
+    // There is no room for the strip on the home page: optimaru is asked on the game's own.
+    await expect(home.ask).toHaveCount(0);
     // What is begun here goes on there, and the other way round.
     await page.getByRole('link', { name: 'Open the game' }).click();
     const shell = await openGame(page, 'en/round-trip/');
@@ -321,6 +473,7 @@ test.describe('when the engine cannot start', () => {
       timeout: 30_000,
     });
     await expect(shell.gap).toHaveCount(0);
+    await expect(shell.ask).toHaveCount(0);
     await expect(shell.reveal).toHaveText('Finish');
     await shell.reveal.click();
     await expect(shell.result).toHaveAttribute('data-outcome', 'solo');
