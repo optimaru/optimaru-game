@@ -13,8 +13,6 @@ type Said = [string, ...unknown[]];
 
 const said: Said[] = [];
 const MINUTES = 60_000;
-/** How often the interpreter has looked whether it was interrupted. */
-let looked = 0;
 let python: Awaited<ReturnType<typeof startPython>>;
 
 beforeAll(async () => {
@@ -31,11 +29,6 @@ beforeAll(async () => {
     }
   );
   vi.stubGlobal('process', Object.assign(Object.create(process) as object, { browser: true }));
-  const { get } = Reflect;
-  Reflect.get = ((...values: Parameters<typeof get>): unknown => {
-    if (values[1] === 'signal') looked += 1;
-    return get(...values);
-  }) as typeof get;
   const { info } = JSON.parse(await readFile(at('pyodide-lock.json'), 'utf8')) as { info: unknown };
   const files = {
     module: await WebAssembly.compile(await readFile(at('pyodide.asm.wasm'))),
@@ -45,31 +38,26 @@ beforeAll(async () => {
     lock: { info, packages: {} },
     bridge,
   };
-  try {
-    python = await startPython(files, {
-      log: (level: string, text: string) => said.push([level, text]) < 1000,
-      sendReport: (cells: Iterable<number>) => said.push(['report', ...cells]),
-      begin: () => {},
-      startClock: () => {},
-      end: ({ type, data }: { type: string; data: Iterable<number> }) => said.push([type, ...data]),
-      fail: (_: unknown, { message, line, hint }: Record<string, unknown>) =>
-        said.push(['failed', message, line, hint]),
-      hush: () => {},
-      limits: () => LIMITS,
-    });
-  } finally {
-    Reflect.get = get;
-  }
+  python = await startPython(files, {
+    log: (level: string, text: string) => said.push([level, text]) < 1000,
+    sendReport: (cells: Iterable<number>) => said.push(['report', ...cells]),
+    begin: () => {},
+    startClock: () => {},
+    end: ({ type, data }: { type: string; data: Iterable<number> }) => said.push([type, ...data]),
+    fail: (error: unknown, given: Record<string, unknown> = { message: String(error) }) =>
+      said.push(['failed', given.message, given.line, given.hint]),
+    hush: () => {},
+    limits: () => LIMITS,
+  });
 }, 10 * MINUTES);
 
 afterAll(() => void vi.unstubAllGlobals());
 
 beforeEach(() => {
   said.length = 0;
-  looked = 0;
 });
 
-async function run(source: string): Promise<Said[]> {
+async function run(source: string, timeLimitMs = MINUTES): Promise<Said[]> {
   const problem = { name: 'T', rules: 'xtw', unit: 1, objective: 'distance', n: 2, capacity: 9, vehicles: null };
   const matrix = Int32Array.of(0, 1, 2, 1, 0, 3, 2, 3, 0);
   await python.run({
@@ -77,7 +65,7 @@ async function run(source: string): Promise<Said[]> {
     problem: { ...problem, demand: [0, 1, 2], matrix },
     start: Int32Array.of(1, 2, 1, 1),
     seed: 7,
-    timeLimitMs: MINUTES,
+    timeLimitMs,
     maxCells: 20,
   });
   return said;
@@ -106,14 +94,20 @@ describe('the Python that the site serves', () => {
     ]);
   });
 
-  // A browser may end a killed worker only when its code calls JavaScript: see `lookedAt` in python.js.
-  it.each([
-    ['in a loop', ['for i in range(100_000):', '    pass']],
-    ['in a loop that catches everything', ['for i in range(10_000):', '    try: 1 / 0', '    except: pass']],
-    ['in a regular expression', ['import re', 're.match("(a+)+$", "a" * 18 + "b")']],
-  ])('calls JavaScript again and again %s', async (_, lines) => {
-    await run(['def solve(problem, lab):', ...lines, 'return []'].join('\n    '));
-    expect(said).toEqual([['done']]);
-    expect(looked).toBeGreaterThan(20);
-  });
+  // WebKit leaves a killed worker its WebAssembly: see `endsItself` in python.js. The interpreter is of no use
+  // afterwards, so this is the last test, and one program stands for all.
+  it('ends itself when its time is over, whatever the program catches, and leaves it to the page to say so', async () => {
+    const source = [
+      'def solve(problem, lab):',
+      '    while True:',
+      '        try:',
+      '            while True: pass',
+      '        except BaseException: pass',
+    ];
+    const began = performance.now();
+    await run(source.join('\n'), 100);
+    // The interpreter prints where it was. In the browser `hush` keeps that away from the page.
+    expect(said.filter(([what]) => what !== 'log')).toEqual([]);
+    expect(performance.now() - began).toBeGreaterThan(400);
+  }, 60_000);
 });

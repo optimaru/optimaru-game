@@ -7,25 +7,41 @@
 /** A name that resolves nowhere. Only the stand-in for fetch ever sees it. */
 const HOME = 'https://python.invalid/';
 
+/** How long before the supervisor would end the worker a program ends itself. */
+const AHEAD_MS = 100;
+
 /**
- * What the interpreter reads every few dozen steps, and while it matches a regular expression, to see whether it was
- * interrupted. It never was: the reading is what counts. WebKit does not end WebAssembly when it kills a worker, so
- * without it an endless loop in Python would keep a processor core busy for as long as the tab is open. It ends a
- * worker where the browser itself calls into a script, and Reflect.get makes it do that; its optimised code alone
- * notices only by chance.
+ * Lets the interpreter end by itself just before the supervisor ends its worker. In most browsers that would not be
+ * needed. WebKit, however, does not stop WebAssembly when it ends a worker, and an endless loop in Python would keep a
+ * processor core busy for as long as the tab is open. One whose worker was ended before its time, by hand, still ends
+ * itself when the time comes.
+ *
+ * The interpreter looks every few dozen steps, and while it matches a regular expression, whether it was interrupted.
+ * It never is, as a program can catch that. But an error thrown by the look itself goes through all of the interpreter,
+ * and no program can catch it.
  */
-function lookedAt() {
-  const { get } = Reflect;
-  const nothing = {
-    get signal() {
-      return 0;
+function endsItself(python) {
+  const { now } = performance;
+  const clock = now.bind(performance);
+  let last = Infinity;
+  let over = false;
+  const never = [0];
+  python.setInterruptBuffer(never);
+  Object.defineProperty(python._module, 'Py_EmscriptenSignalBuffer', {
+    get() {
+      if (clock() > last) {
+        // Not only once: Pyodide reads this several times for one look, and catches what the later ones throw.
+        over = true;
+        throw new Error('The time is up.');
+      }
+      return never;
     },
-  };
+  });
   return {
-    get 0() {
-      return get(nothing, 'signal');
-    },
-    set 0(_read) {},
+    endIn: (ms) => (last = clock() + ms),
+    /** It has ended, and Pyodide's way of dealing with that looks again. */
+    ended: () => (last = Infinity),
+    isOver: () => over,
   };
 }
 
@@ -72,7 +88,7 @@ export async function startPython(files, tools) {
     self.fetch = fetch;
     self.importScripts = importScripts;
   }
-  python.setInterruptBuffer(lookedAt());
+  const { endIn, ended, isOver } = endsItself(python);
   // Without a package index every missing module is just that: missing.
   python.runPython(files.bridge, { filename: 'bridge.py' });
   const Run = python.globals.get('Run');
@@ -81,8 +97,10 @@ export async function startPython(files, tools) {
   // What Pyodide prints about its own end is for the people who make it. The page gets a message and a hint.
   const { error: print } = self.console;
   self.console.error = (...values) => {
-    if (String(values[0]).startsWith('Pyodide has suffered a fatal error')) tools.hush();
-    else print(...values);
+    if (String(values[0]).startsWith('Pyodide has suffered a fatal error')) {
+      ended();
+      tools.hush();
+    } else print(...values);
   };
 
   const explain = (error) => {
@@ -104,9 +122,12 @@ export async function startPython(files, tools) {
       });
       begin(source, timeLimitMs);
       startClock();
+      endIn(timeLimitMs + limits().graceMs - AHEAD_MS);
       const pending = program.start(seed, timeLimitMs, start ?? undefined);
       if (pending !== undefined) await program.finish(pending);
     } catch (error) {
+      // The supervisor is about to say so.
+      if (isOver()) return;
       // The interpreter itself gave up (its memory, its stack): Python could not turn this into an exception.
       fail(error);
     }

@@ -397,7 +397,7 @@ test.describe('with less motion', () => {
   test('optimize from here: the boxes on the truck stay, and optimaru loads the rest', async ({ page }) => {
     const { truck, level, obvious, cells } = daily;
     const kept = obvious.slice(0, 2);
-    const par = await parUnderNode(model, truck, level, undefined, { loaded: kept });
+    const par = await parUnderNode(model, truck, level, undefined, { loaded: kept, closed: false });
     const shell = await openGame(page, 'en/load-up/');
     await (await handOn(page, truck)).load(kept);
     await page.getByTestId('ask').click();

@@ -256,7 +256,7 @@ test.describe('with less motion', () => {
   test('optimize from here: what is in the bag stays, and optimaru packs the rest', async ({ page }) => {
     const { instance, level, bag, points } = daily;
     const kept = bag.slice(0, 2);
-    const par = await parUnderNode(model, instance, level, undefined, { taken: kept });
+    const par = await parUnderNode(model, instance, level, undefined, { taken: kept, closed: false });
     const shell = await openGame(page, 'en/carry-on/');
     await tap(page, kept);
     await page.getByTestId('ask').click();
