@@ -10,14 +10,14 @@ export const LANG_STORAGE_KEY = 'optimaru-play:lang';
 
 /** The line after the name in the home page's title and on the share images. */
 export const tagline: Text = {
-  en: 'optimization puzzles against a real solver',
-  ko: '실제 솔버와 겨루는 최적화 퍼즐',
+  en: 'optimization puzzles against AI',
+  ko: 'AI와 겨루는 최적화 퍼즐',
 };
 
 /** One sentence about the site, for the footer and for search results. */
 export const siteLine: Text = {
-  en: 'Small optimization puzzles. Solve one by hand, then see what the optimaru engine found on the same board.',
-  ko: '작은 최적화 퍼즐을 직접 풀고, 같은 문제에서 optimaru 엔진이 찾은 답과 비교해 보세요.',
+  en: 'Solve a puzzle and compare your score with the optimaru AI.',
+  ko: '퍼즐을 풀고 optimaru AI와 점수를 비교해 보세요.',
 };
 
 /** Said after a link that opens in a new tab, for screen readers (the words optimaru.com uses). */

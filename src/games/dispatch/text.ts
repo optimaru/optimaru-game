@@ -28,8 +28,8 @@ export const text: GameText = {
   },
   next: {
     text: {
-      en: 'Test optimaru or your own solver on larger public routing problems in the Lab.',
-      ko: '실험실에서 더 큰 규모의 공개 배차 문제를 optimaru나 직접 만든 솔버로 풀어 보세요.',
+      en: 'Test the optimaru AI or your own code on larger public routing problems in the Lab.',
+      ko: '실험실에서 더 큰 규모의 공개 배차 문제를 optimaru AI나 직접 작성한 코드로 풀어 보세요.',
     },
     label: { en: 'Open the Lab', ko: '실험실 열기' },
     path: 'lab/',

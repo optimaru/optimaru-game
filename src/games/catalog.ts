@@ -154,7 +154,7 @@ export function catalogEntry(id: GameId): CatalogEntry {
 export const lab = {
   title: { en: 'Lab', ko: '실험실' } satisfies Text,
   pitch: {
-    en: 'Compare your solver with optimaru on public VRPTW benchmarks.',
-    ko: '공개 차량 경로 문제(VRPTW)를 풀고 직접 만든 솔버와 optimaru의 성능을 비교해 보세요.',
+    en: 'Test your code against the optimaru AI on public VRPTW benchmarks.',
+    ko: '공개 차량 경로 문제(VRPTW)로 내 코드와 optimaru AI의 성능을 비교해 보세요.',
   } satisfies Text,
 };
