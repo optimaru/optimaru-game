@@ -28,13 +28,14 @@
   const { slice, indexOf, split } = String.prototype;
   const { exec } = RegExp.prototype;
   const { stringify } = JSON;
+  const { min } = Math;
 
   /** The global function that the program's first line calls. It is gone once it was called. */
   const START = '__startTheClock';
 
   let limits = null;
-  /** Runs a program in Python: python.js, once it has started. */
-  let runPython = null;
+  /** Python, once it has started: { run, explain } of python.js. */
+  let python = null;
   /** The program's own URL: what a stack frame of the program names. */
   let programUrl = '';
   /** What stands in front of the program's first line (`prefixed` below). It must not move the columns there. */
@@ -165,14 +166,21 @@
     }
   }
 
-  /** The code of a hint for the mistakes that are easy to recognize (../hints.ts), or undefined. */
-  function hintFor(error) {
+  /** What else is known of an error: the code of a hint for the mistakes that are easy to recognize (../hints.ts). */
+  function explain(error) {
     try {
-      const missing = /\b(?:require|module|exports|process|window|document|alert|fetch|XMLHttpRequest|localStorage)\b/;
-      return error.name === 'ReferenceError' && missing.test(error.message) ? 'alone' : undefined;
+      const told = python === null ? undefined : python.explain(error);
+      if (told !== undefined) return told;
+      const { name, message } = error;
+      const absent = /\b(?:require|module|exports|process|window|document|alert|fetch|XMLHttpRequest|localStorage)\b/;
+      if (name === 'ReferenceError' && apply(exec, absent, [message])) return { hint: 'alone' };
+      if (apply(exec, /^lab\.report got /, [message])) return { hint: 'bad-report' };
+      if (apply(exec, /call stack|too much recursion/, [message])) return { hint: 'too-deep' };
+      if (apply(exec, /out of memory|allocation failed/i, [message])) return { hint: 'crashed' };
     } catch {
-      return undefined;
+      // Then the message has to do.
     }
+    return {};
   }
 
   function fail(error, more) {
@@ -181,8 +189,7 @@
     const { message, line, column, hint } = {
       message: messageOf(error),
       ...placeOf(error),
-      hint: hintFor(error),
-      ...more,
+      ...(more ?? explain(error)),
     };
     if (more === undefined) logCalls(error);
     end({ type: 'failed', error: { message, line, column, hint } });
@@ -211,15 +218,18 @@
 
   let lines = 0;
   let chars = 0;
+  let full = false;
 
   /** Posts a line of output. Returns false once the log is full, so that a flood can stop early. */
   function log(level, text) {
-    // One line more than the limit: that is how the supervisor learns that there was more.
-    if (over || lines > limits.logLines || chars > limits.logChars) return false;
-    lines += 1;
-    chars += text.length;
+    if (over || full) return false;
+    // The first line beyond the limit is still posted: that is how the supervisor learns that there was more.
+    full = lines >= limits.logLines || chars >= limits.logChars;
     const max = limits.logLineChars + 1;
-    post({ type: 'log', level, text: text.length > max ? apply(slice, text, [0, max]) : text });
+    const line = text.length > max ? apply(slice, text, [0, max]) : text;
+    lines += 1;
+    chars += line.length;
+    post({ type: 'log', level, text: line });
     return true;
   }
 
@@ -243,7 +253,7 @@
       for (const item of items) {
         if (count < max) shown.push(write(item));
         count += 1;
-        if (count > max && items.length === undefined && items.size === undefined) break;
+        if (count > max) break;
       }
       const total = items.length ?? items.size ?? count;
       if (total > max) shown.push(`... ${total - max} more`);
@@ -272,7 +282,7 @@
     const timers = new Map();
     let indent = '';
     const write = (level, values) => {
-      if (over || lines > limits.logLines) return;
+      if (over || full) return;
       let text;
       try {
         text = values.map((value) => show(value)).join(' ');
@@ -406,7 +416,7 @@
   /** Posts an answer. Beyond a burst, a program that reports without end waits here: about one report a millisecond. */
   function sendReport(packed) {
     let at = now();
-    credit = Math.min(limits.reportBurst, credit + ((at - creditAt) * limits.reportsPerSecond) / 1000);
+    credit = min(limits.reportBurst, credit + ((at - creditAt) * limits.reportsPerSecond) / 1000);
     creditAt = at;
     if (credit < 1) {
       const until = at + ((1 - credit) * 1000) / limits.reportsPerSecond;
@@ -456,11 +466,17 @@
   // -------------------------------------------------------------------------------------------------------
   // JavaScript
 
-  /** The problem with `d`, the rows of its matrix as plain arrays: problem.d[i][j]. */
+  /** The nodes up to which the rows are plain arrays. Beyond, those would take more memory than the matrix itself. */
+  const LARGE = 2001;
+
+  /** The problem with `d`, the rows of its matrix: problem.d[i][j]. */
   function withRows(problem) {
     const nodes = problem.n + 1;
     const d = new Array(nodes);
-    for (let i = 0; i < nodes; i++) d[i] = Array.from(problem.matrix.subarray(i * nodes, (i + 1) * nodes));
+    for (let i = 0; i < nodes; i++) {
+      const row = problem.matrix.subarray(i * nodes, (i + 1) * nodes);
+      d[i] = nodes <= LARGE ? Array.from(row) : row;
+    }
     return { ...problem, d };
   }
 
@@ -544,11 +560,12 @@
   // -------------------------------------------------------------------------------------------------------
   // From the supervisor: first `boot`, then one `run`.
 
-  async function boot({ language, python }) {
+  async function boot({ language, python: files }) {
     if (language === 'python') {
-      const url = createUrl(new Blob([python.script], { type: 'text/javascript' }));
+      const url = createUrl(new Blob([files.script], { type: 'text/javascript' }));
       const { startPython } = await import(url);
-      runPython = await startPython(python, { log, sendReport, begin, startClock, end, fail, limits: () => limits });
+      const hush = () => (full = true);
+      python = await startPython(files, { log, hush, sendReport, begin, startClock, end, fail, limits: () => limits });
     }
     post({ type: 'ready' });
   }
@@ -563,8 +580,8 @@
       self.onmessage = null;
       cells = new Ints(message.maxCells);
       limits = { ...limits, maxCells: message.maxCells };
-      if (runPython === null) runJavaScript(message);
-      else runPython(message);
+      if (python === null) runJavaScript(message);
+      else python.run(message);
     }
   };
 })();

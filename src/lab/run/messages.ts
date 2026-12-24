@@ -125,8 +125,11 @@ export function packRoutes(routes: unknown, max: number): PackedRoutes | null {
   const cells: number[] = [];
   for (const route of routes as unknown[]) {
     if (!Array.isArray(route) || cells.length + 1 + route.length > max) return null;
-    if (!route.every((customer) => Number.isInteger(customer) && customer === (customer | 0))) return null;
-    cells.push(route.length, ...(route as number[]));
+    cells.push(route.length);
+    for (const customer of route as unknown[]) {
+      if (typeof customer !== 'number' || customer !== (customer | 0)) return null;
+      cells.push(customer);
+    }
   }
   return Int32Array.from(cells);
 }

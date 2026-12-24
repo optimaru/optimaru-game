@@ -4,6 +4,7 @@ It is what a visitor's program meets as `problem` and `lab`, and it brings the p
 errors back to JavaScript. The names mirror the JavaScript interface: see docs/lab-code-runner.md.
 """
 
+import asyncio
 import io
 import json
 import linecache
@@ -33,6 +34,10 @@ class Problem:
         # A copy of the flat, row-major matrix, and its rows: d[i][j] is the distance and the travel time from i to j.
         self.matrix = matrix.tolist() if nodes <= LARGE else array("i", matrix.tobytes())
         self.d = [self.matrix[i * nodes : (i + 1) * nodes] for i in range(nodes)]
+
+    def __getitem__(self, name):
+        """problem["n"] is problem.n."""
+        return self.__dict__[name]
 
     def __repr__(self):
         fleet = "" if self.vehicles is None else f", at most {self.vehicles} routes"
@@ -171,6 +176,26 @@ def describe(error):
     return message, line, column, "".join(report.format()).rstrip()
 
 
+def hint_for(error, message, line):
+    """The code of what to do about it (../hints.ts), for the mistakes that are easy to recognize."""
+    if message.startswith(("TypeError: lab.report got ", "ValueError: lab.report got ")):
+        return "bad-report"
+    # Called from here, with the problem and the lab: solve takes something else.
+    if line is None and message.startswith("TypeError: solve() "):
+        return "no-solve"
+    codes = {ModuleNotFoundError: "no-package", RecursionError: "too-deep", MemoryError: "crashed"}
+    return next((code for kind, code in codes.items() if isinstance(error, kind)), None)
+
+
+def last_error():
+    """The exception that left Python by way of JavaScript (a callback, a promise nobody waits for), as JSON."""
+    error = getattr(sys, "last_exc", None)
+    if error is None:
+        return "{}"
+    message, line, column, _ = describe(error)
+    return json.dumps({"message": message, "line": line, "column": column, "hint": hint_for(error, message, line)})
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # A run
 
@@ -186,6 +211,7 @@ class Run:
         self.tools = tools
         self.out = sys.stdout = Output(tools.log, "log", tools.lineChars)
         self.err = sys.stderr = Output(tools.log, "warn", tools.lineChars)
+        asyncio.get_event_loop().set_exception_handler(self.lost)
 
     def start(self, seed, milliseconds, start):
         """Runs the program. Returns None when it has ended, or what solve returned when that must be awaited."""
@@ -227,7 +253,12 @@ class Run:
         message, line, column, trace = describe(error)
         self.flush()
         self.tools.log("error", trace)
-        self.failed(message, line, column, "no-package" if isinstance(error, ModuleNotFoundError) else None)
+        self.failed(message, line, column, hint_for(error, message, line))
+
+    def lost(self, loop, context):
+        """An exception in a task that nobody awaits. The way of asyncio: say so, and go on."""
+        error = context.get("exception")
+        self.tools.log("error", describe(error)[3] if error else str(context.get("message")))
 
     def failed(self, message, line=None, column=None, hint=None):
         self.flush()

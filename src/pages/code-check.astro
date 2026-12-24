@@ -1,21 +1,178 @@
 ---
-// A plain diagnostic page for the Lab's code runner (src/lab/run/). Linked from nowhere and kept out of search results.
+// A diagnostic page, linked from nowhere and kept out of search results: does the Lab's code runner work in this
+// browser, and does its sandbox hold? It runs the programs of src/lab/run/check/checks.ts, good, wrong and hostile, through
+// createCodeRunner(), as the Lab does. tests/e2e/code-runner.spec.ts opens it and waits for #verdict. English only:
+// it is a tool, not a page of the site.
+import Base from '@/layouts/Base.astro';
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>Code runner check</title>
-  </head>
-  <body>
-    <h1>Code runner check</h1>
-    <script>
-      import { createCodeRunner } from '@/lab/run';
-      import { buildProblem, parseInstance, defaultRules } from '@/lab';
-      Object.assign(window, { lab: { createCodeRunner, buildProblem, parseInstance, defaultRules } });
-    </script>
-  </body>
-</html>
+<Base
+  lang="en"
+  title="Code runner check"
+  description="Runs good, wrong and hostile programs in the Lab's sandbox and says whether it holds in your browser."
+  path=""
+  perLanguage={false}
+>
+  <div class="wrap page">
+    <h1 class="h-page">Code runner check</h1>
+    <p id="verdict" class="verdict" data-state="running" role="status">
+      <span class="lamp lamp--off" aria-hidden="true"></span>
+      <span class="verdict-text">Running</span>
+    </p>
+    <noscript><p>This page needs JavaScript.</p></noscript>
+
+    <div id="groups"></div>
+    <p class="fineprint" id="device"></p>
+
+    <template id="group">
+      <section>
+        <h2 class="h-card"></h2>
+        <ul class="lines"></ul>
+      </section>
+    </template>
+    <template id="line">
+      <li class="line" data-state="waiting">
+        <span class="lamp lamp--off" aria-hidden="true"></span>
+        <span class="line-name"></span>
+        <span class="line-state">waiting</span>
+        <span class="line-text num"></span>
+      </li>
+    </template>
+  </div>
+</Base>
+
+<script>
+  import { buildProblem, check, defaultRules, parseInstance } from '@/lab';
+  import { createCodeRunner, starters } from '@/lab/run';
+  import { runnerChecks } from '@/lab/run/check/checks';
+
+  // For the browser's console and for scripts that drive this page: what it takes to run a program of one's own.
+  Object.assign(window, { lab: { buildProblem, check, createCodeRunner, defaultRules, parseInstance, starters } });
+
+  type State = 'waiting' | 'running' | 'ok' | 'failed';
+  const lamps: Record<State, string> = {
+    waiting: 'lamp--off',
+    running: 'lamp--wait',
+    ok: '',
+    failed: 'lamp--danger',
+  };
+
+  function byId(id: string): HTMLElement {
+    const element = document.getElementById(id);
+    if (!element) throw new Error(`#${id} is missing`);
+    return element;
+  }
+
+  function copyOf(id: string): HTMLElement {
+    const template = byId(id) as HTMLTemplateElement;
+    return (template.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLElement;
+  }
+
+  function show(line: HTMLElement, state: State, text = ''): void {
+    const part = (selector: string): Element => line.querySelector(selector) as Element;
+    line.dataset.state = state;
+    part('.lamp').className = `lamp ${lamps[state]}`.trim();
+    part('.line-state').textContent = state;
+    part('.line-text').textContent = text;
+  }
+
+  function conclude(passed: boolean, text: string): void {
+    const verdict = byId('verdict');
+    (verdict.querySelector('.lamp') as Element).className = `lamp ${lamps[passed ? 'ok' : 'failed']}`.trim();
+    (verdict.querySelector('.verdict-text') as Element).textContent = text;
+    verdict.dataset.state = passed ? 'passed' : 'failed';
+  }
+
+  async function run(): Promise<{ total: number; failed: number }> {
+    // ?only=walls runs that group alone. ?only=none runs nothing: a page for scripts.
+    const only = new URLSearchParams(location.search).get('only')?.toLowerCase();
+    const groups = runnerChecks().filter(({ title }) => !only || title.toLowerCase().startsWith(only));
+    const lines = groups.flatMap(({ title, checks }) => {
+      const section = copyOf('group');
+      (section.querySelector('h2') as Element).textContent = title;
+      byId('groups').append(section);
+      return checks.map(({ name, run }) => {
+        const line = copyOf('line');
+        (line.querySelector('.line-name') as Element).textContent = name;
+        (section.querySelector('ul') as Element).append(line);
+        return { line, run };
+      });
+    });
+    let failed = 0;
+    // One after another, on one runner: every program also shows that the one before has left nothing behind.
+    for (const { line, run } of lines) {
+      show(line, 'running');
+      try {
+        show(line, 'ok', await run());
+      } catch (problem) {
+        failed += 1;
+        show(line, 'failed', problem instanceof Error ? problem.message : String(problem));
+      }
+    }
+    return { total: lines.length, failed };
+  }
+
+  byId('device').textContent =
+    `${navigator.hardwareConcurrency || 'An unknown number of'} cores. ${navigator.userAgent}`;
+  run().then(
+    ({ total, failed }) =>
+      conclude(failed === 0, failed === 0 ? `All ${total} checks passed` : `${failed} of ${total} checks failed`),
+    (problem) => conclude(false, String(problem))
+  );
+</script>
+
+<style>
+  .page {
+    padding-top: var(--flow-md);
+    padding-bottom: var(--flow-md);
+  }
+
+  .verdict {
+    display: flex;
+    align-items: center;
+    gap: var(--space-10);
+    margin: var(--space-16) 0 var(--space-32);
+    font-weight: 550;
+  }
+
+  .lines {
+    margin: var(--space-12) 0 var(--space-32);
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--ink);
+  }
+
+  .line {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: start;
+    column-gap: var(--space-10);
+    padding: var(--space-12) 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* Beside the first line of the name. */
+  .line .lamp {
+    margin-top: 0.6em;
+  }
+
+  .line-name {
+    font-weight: 550;
+  }
+
+  .line-state {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .line-text {
+    grid-column: 2 / -1;
+    color: var(--ink-2);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+
+  .line-text:empty {
+    display: none;
+  }
+</style>

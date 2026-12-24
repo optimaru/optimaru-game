@@ -1,6 +1,6 @@
 # The Lab's data layer
 
-`src/lab/` holds everything the VRPTW Lab needs that is not user interface: the instance and solution file parsers, the scoring rules of each benchmark set, the checker, the catalogue of the three sets with the best-known snapshot, a baseline solver, and the mapping to the optimaru engine. The page imports from `src/lab/index.ts` and from nowhere else in it. The code runner (`src/lab/run/`, `docs/lab-code-runner.md`) and the page's components (`src/lab/ui/`) are built on top.
+`src/lab/` holds everything the VRPTW Lab needs that is not user interface: the instance and solution file parsers, the scoring rules of each benchmark set, the checker, the catalogue of the three sets with the best-known snapshot, a baseline solver, and the mapping to the optimaru engine. The page imports from `src/lab/index.ts` and from nowhere else in it. The engine's runs (`src/lab/drive/`, [lab-engine.md](lab-engine.md)), the code runner (`src/lab/run/`, `docs/lab-code-runner.md`) and the page's components (`src/lab/ui/`) are built on top.
 
 Nothing here touches the DOM or a Node API, so the same modules run in a window, in a worker and under Node. Everything is exact integer arithmetic: a researcher takes the Lab's verdict to CVRPLIB's checker, and the two may not differ by one unit. The acceptance test replays all 456 published best-known solutions ([The real files](#the-real-files)).
 
@@ -249,6 +249,8 @@ The page's ladder (the baseline, the engine at a few time limits, the visitor's 
 ## The engine
 
 `toEngineProblem(problem)` returns an `EngineInput`: `problem` for `engine.solve('routing', ...)`, and what the page may want to say about it: `vehicles`, `fleet`, `fixedCost`, `distanceBound`. The engine gets the same integer matrix and windows the checker uses, so it optimizes exactly what the rules score. `expectedEngineScore(input, result)` is the score the engine must give an answer the checker has checked, and `engine.parity.test.ts` holds the real engine to it.
+
+This is one solve. How the Lab spends a visitor's time on several of them, and why that is much better where fewer routes come first, is in [lab-engine.md](lab-engine.md); the page runs the engine through `src/lab/drive/` only.
 
 **The objective.** For "fewest routes first" every vehicle used costs `fixedCost`, one more than any plan's distance can be, so a route always outweighs the distance. For "distance alone" it is 0.
 

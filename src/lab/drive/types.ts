@@ -7,7 +7,7 @@ import type { Problem } from '../problem.ts';
 export type DrivePhase =
   /** The engine module is being loaded. */
   | 'loading'
-  /** The first answer: the one the run starts from, or the baseline's. */
+  /** The first answers: the one that was given, or the baseline's and then a better first plan where there is one. */
   | 'start'
   /** Looking for a plan with fewer routes. */
   | 'routes'
@@ -18,10 +18,15 @@ export interface DriveRequest {
   problem: Problem;
   /** Wall-clock budget in milliseconds. Loading the module is not counted. */
   timeLimitMs: number;
+  /**
+   * Ends the run after this many search steps of the engine, all its solves together; absent means no step limit. With a
+   * time limit that does not bind, the same request then gives the same answers on every device: this is for tests.
+   */
+  stepLimit?: number;
   /** Seed of the engine's random stream (default 0). */
   seed?: number;
   /**
-   * An answer to improve instead of starting from the baseline's: another run's, or a solution file the visitor
+   * An answer to improve instead of starting from a first plan of our own: another run's, or a solution file the visitor
    * dropped (a published best-known one, say). It must be complete; one that breaks a rule is not used, and the outcome says so.
    */
   start?: readonly (readonly number[])[];

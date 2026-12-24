@@ -11,6 +11,10 @@ export const HINTS = {
     en: 'solve has to return the routes: a list of routes, each a list of customer numbers (1 to n) in visit order, without the depot.',
     ko: 'solve는 경로를 돌려줘야 합니다. 경로의 목록이며, 각 경로는 방문 순서대로 적은 고객 번호(1~n)의 목록입니다. 차고지는 넣지 않습니다.',
   },
+  'bad-report': {
+    en: 'lab.report takes the routes: a list of routes, each a list of customer numbers (1 to n) in visit order, without the depot.',
+    ko: 'lab.report에는 경로를 넘겨야 합니다. 경로의 목록이며, 각 경로는 방문 순서대로 적은 고객 번호(1~n)의 목록입니다. 차고지는 넣지 않습니다.',
+  },
   'no-package': {
     en: 'Only Python’s standard library is available here. Packages such as numpy cannot be installed.',
     ko: '여기서는 파이썬 표준 라이브러리만 쓸 수 있습니다. numpy 같은 패키지는 설치할 수 없습니다.',
@@ -18,6 +22,10 @@ export const HINTS = {
   alone: {
     en: 'A program runs on its own here: it has no network, no page and no modules. Everything it uses has to be in its text.',
     ko: '여기서 프로그램은 혼자 실행됩니다. 네트워크, 웹 페이지, 모듈을 쓸 수 없으므로 필요한 코드는 모두 프로그램 안에 있어야 합니다.',
+  },
+  'too-deep': {
+    en: 'A function calls itself more often than the browser has room for. Check that the recursion comes to an end, or write it as a loop.',
+    ko: '함수가 자기 자신을 너무 여러 번 겹쳐 불러 브라우저의 한도를 넘었습니다. 재귀가 끝나는지 확인하거나 반복문으로 바꿔 보세요.',
   },
   crashed: {
     en: 'The program probably used more memory than the browser gives a page. Keep less in memory and try again.',

@@ -101,9 +101,9 @@
         // an uncaught "too much recursion" to the parent only).
         box.worker.onerror = (event) => {
           event.preventDefault();
-          if (run === mine) {
-            finish(mine, { status: 'error', error: { message: textOf(event.message, 2000), line: event.lineno } });
-          }
+          const { message, lineno: line } = event;
+          const hint = /recursion|call stack/.test(message) ? 'too-deep' : null;
+          if (run === mine) finish(mine, { status: 'error', error: errorOf({ message, line, hint }) });
         };
         mine.timer = setTimeout(
           () =>

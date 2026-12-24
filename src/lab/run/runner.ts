@@ -94,7 +94,14 @@ export function createCodeRunner(): CodeRunner {
   // The sandbox
 
   function open(): Sandbox {
-    sandbox ??= openSandbox(receive, () => close('error', { message: 'the sandbox sent something unexpected' }));
+    if (sandbox === null) {
+      const box = openSandbox(receive, () => close('error', { message: 'the sandbox sent something unexpected' }));
+      // One that does not start is given up, so that the next run tries another one.
+      box.ready.catch(() => {
+        if (sandbox === box) close('error');
+      });
+      sandbox = box;
+    }
     return sandbox;
   }
 
@@ -203,12 +210,14 @@ export function createCodeRunner(): CodeRunner {
 
     /** Kills the whole sandbox after `ms`, unless the run has ended by then. */
     const killAfter = (ms: number, status: 'stopped' | 'time-limit'): void => {
-      clearTimeout(killTimer);
-      killTimer = setTimeout(() => {
+      const kill = (): void => {
         const elapsedMs = phase === 'running' ? performance.now() - startedAt : 0;
         settle({ status, routes, elapsedMs, reports });
         close('stopped');
-      }, ms);
+      };
+      clearTimeout(killTimer);
+      // The one that is late may be the page (a busy or a frozen tab): what has arrived by then is read first.
+      killTimer = setTimeout(() => (killTimer = setTimeout(kill, 20)), ms);
     };
 
     const news = (message: News): boolean => {
@@ -306,8 +315,13 @@ export function createCodeRunner(): CodeRunner {
         box.send({ type: 'run', run: id, ...read.data, limits: { ...LIMITS, maxCells: cells } }, read.buffers);
         // The supervisor speaks at least once a second. Silence means that the frame is gone: a browser that runs out
         // of memory ends the frame's process and tells nobody.
+        let lookedAt = heardAt;
         watch = setInterval(() => {
-          if (performance.now() - heardAt < LIMITS.silenceMs) return;
+          const time = performance.now();
+          // The page itself was asleep (a closed laptop, a frozen tab): the silence counts from now.
+          if (time - lookedAt > LIMITS.silenceMs / 2) heardAt = time;
+          lookedAt = time;
+          if (time - heardAt < LIMITS.silenceMs) return;
           close('error', { message: 'the sandbox stopped answering', hint: HINTS.crashed });
         }, 1_000);
       } catch (error) {

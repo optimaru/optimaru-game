@@ -34,6 +34,9 @@
 // ends with customers left out. A solve that starts from the baseline's answer
 // (`start: toEngineSolution(input, baseline(problem))`) has a complete answer from the first moment on, and the
 // engine never returns a worse one than its start.
+//
+// All this is about one solve. How the page spends a visitor's time, on several of them, is in drive/ and in
+// docs/lab-engine.md: it takes the mapping from here, without the fixed cost.
 import type { EngineScore, RoutingProblem, RoutingSolution } from '@/lib/engine/types';
 import { baseline } from './baseline.ts';
 import type { CheckResult } from './check.ts';
