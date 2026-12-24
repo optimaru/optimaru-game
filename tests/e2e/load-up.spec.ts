@@ -394,6 +394,25 @@ test.describe('with less motion', () => {
     await expect(shell.reveal).toBeEnabled();
   });
 
+  test('optimize from here: the boxes on the truck stay, and optimaru loads the rest', async ({ page }) => {
+    const { truck, level, obvious, cells } = daily;
+    const kept = obvious.slice(0, 2);
+    const par = await parUnderNode(model, truck, level, undefined, { loaded: kept });
+    const shell = await openGame(page, 'en/load-up/');
+    await (await handOn(page, truck)).load(kept);
+    await page.getByTestId('ask').click();
+    await expect(page.getByTestId('fill-said')).toContainText(cells(par.answer.loaded), { timeout: 30_000 });
+    const boxesOf = (side: string) =>
+      page
+        .locator(`.lu-box[data-side="${side}"][data-state="loaded"]`)
+        .evaluateAll((all) => all.map((box) => Number((box as HTMLElement).dataset.box)).sort((a, b) => a - b));
+    const ids = (loads: readonly Load[]): number[] => loads.map(([box]) => box).sort((a, b) => a - b);
+    expect(await boxesOf('mine')).toEqual(ids(kept));
+    expect(await boxesOf('rival')).toEqual(ids(par.answer.loaded).filter((box) => !ids(kept).includes(box)));
+    await page.getByTestId('fill-back').click();
+    await expect(shell.mine).toHaveText(cells(kept));
+  });
+
   test('a refresh in the middle restores the truck and its undo steps', async ({ page }) => {
     const { truck, obvious, cells } = daily;
     let shell = await openGame(page, 'en/load-up/');

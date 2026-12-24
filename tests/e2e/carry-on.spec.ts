@@ -253,6 +253,22 @@ test.describe('with less motion', () => {
     expect(await line(shell, 'optimaru play')).toBe('optimaru play \u00b7 Carry-On #3 \u00b7 practice');
   });
 
+  test('optimize from here: what is in the bag stays, and optimaru packs the rest', async ({ page }) => {
+    const { instance, level, bag, points } = daily;
+    const kept = bag.slice(0, 2);
+    const par = await parUnderNode(model, instance, level, undefined, { taken: kept });
+    const shell = await openGame(page, 'en/carry-on/');
+    await tap(page, kept);
+    await page.getByTestId('ask').click();
+    await expect(page.getByTestId('fill-said')).toContainText(points(par.answer.taken), { timeout: 30_000 });
+    const added = par.answer.taken.filter((thing) => !kept.includes(thing));
+    await expect(page.locator('.carry-card[data-state="rival"]')).toHaveCount(added.length);
+    for (const thing of added) await expect(cardOf(page, thing)).toHaveAttribute('data-state', 'rival');
+    for (const thing of kept) await expect(cardOf(page, thing)).toHaveAttribute('data-state', 'mine');
+    await page.getByTestId('fill-back').click();
+    await expect(shell.mine).toHaveText(points(kept));
+  });
+
   test('a refresh in the middle restores the bag and its undo steps', async ({ page }) => {
     const { bag, points } = daily;
     let shell = await openGame(page, 'en/carry-on/');
