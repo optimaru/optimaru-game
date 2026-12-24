@@ -147,7 +147,7 @@ const en = {
 
   // ---- the race ----
   race: 'The race',
-  raceEmpty: 'The graph updates each time the solver finds a better solution.',
+  raceEmpty: 'The graph updates whenever a better solution appears.',
   raceEngine: 'optimaru',
   raceCode: 'Your code',
   raceBest: 'Best known',
@@ -204,7 +204,7 @@ const en = {
   pythonSize: (size: string) => `Your first Python run downloads about ${size}.`,
   raceButton: 'Race optimaru',
   raceYours: 'Race it against your code',
-  raceHow: 'Both solvers start together with the same initial solution and time limit.',
+  raceHow: 'Your code and the AI start together with the same initial solution and time limit.',
   raceStarter: (name: string) =>
     `“Your code” is the program on the next tab, right now the starter “${name}”. Change it and race again.`,
   output: 'Output',
@@ -226,7 +226,7 @@ const en = {
     running: 'Running',
   },
 
-  fileHow: 'A solution from any solver: one line per route, as CVRPLIB publishes them.',
+  fileHow: 'Use one line per route in CVRPLIB format. Any program can generate the file.',
   filePaste: 'Paste a solution',
   fileSample: 'Route #1: 5 12 9\nRoute #2: 3 7\nCost 1234',
   fileCheck: 'Check it',
@@ -432,7 +432,7 @@ const ko: Words = {
     route === null ? `${customer}번 고객, 경로 없음` : `${customer}번 고객, ${route}번 경로`,
 
   race: '경주',
-  raceEmpty: '솔버가 더 좋은 답을 찾을 때마다 그래프가 바뀝니다.',
+  raceEmpty: '더 좋은 답이 나올 때마다 그래프가 바뀝니다.',
   raceEngine: 'optimaru',
   raceCode: '내 코드',
   raceBest: '알려진 최선',
@@ -487,7 +487,7 @@ const ko: Words = {
   pythonSize: (size) => `Python을 처음 실행할 때 약 ${size}를 내려받습니다.`,
   raceButton: 'optimaru와 경주',
   raceYours: '내 코드와 경주',
-  raceHow: '두 솔버가 같은 초기 해와 제한 시간으로 동시에 시작합니다.',
+  raceHow: '내 코드와 AI가 같은 초기 해에서 동시에 출발합니다. 제한 시간도 같습니다.',
   raceStarter: (name) =>
     `‘내 코드’는 옆 탭에 있는 프로그램입니다. 지금은 시작 프로그램 ‘${name}’이 들어 있습니다. 고친 다음 다시 경주해 보세요.`,
   output: '출력',
@@ -509,7 +509,7 @@ const ko: Words = {
     running: '실행 중',
   },
 
-  fileHow: '어떤 솔버로 만든 답이든 됩니다. CVRPLIB가 공개하는 형식처럼 경로마다 한 줄입니다.',
+  fileHow: '어떤 프로그램으로 만든 파일이든 CVRPLIB 형식에 맞춰 경로를 한 줄에 하나씩 적으면 됩니다.',
   filePaste: '답 붙여 넣기',
   fileSample: 'Route #1: 5 12 9\nRoute #2: 3 7\nCost 1234',
   fileCheck: '검사하기',

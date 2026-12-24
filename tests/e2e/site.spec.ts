@@ -68,7 +68,7 @@ for (const lang of locales) {
     await page.goto(at(lang));
     await expect(page.locator('html')).toHaveAttribute('lang', htmlLang[lang]);
     const headline = page.getByRole('heading', { level: 1 });
-    await expect(headline).toHaveText(lang === 'en' ? 'Can you beat the solver?' : /[가-힣]/);
+    await expect(headline).toHaveText(lang === 'en' ? 'Can you beat the AI?' : 'AI를 이길 수 있을까요?');
     // The board is in the first screen, at the height the page keeps for it.
     const box = await page.locator('.board-box').boundingBox();
     expect(box!.y).toBeLessThan(page.viewportSize()!.height / 2);

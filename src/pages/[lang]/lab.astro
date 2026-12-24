@@ -67,7 +67,7 @@ const t = {
         ', plan deliveries for at least 100 customers with individual time windows.',
       ],
       alone: 'Plan deliveries for at least 100 customers, each with a delivery window.',
-      more: 'Compare optimaru with a solver you write yourself.',
+      more: 'Compare your code with the optimaru AI.',
     },
     noScript: 'The Lab needs JavaScript to run. The text below does not.',
     loading: 'Opening the Lab…',
@@ -75,7 +75,7 @@ const t = {
       title: 'What is being solved',
       text: [
         'Each vehicle leaves the depot and returns after its deliveries. Visit every customer once, within the requested hours, and keep each load within the vehicle’s capacity.',
-        'Researchers use these public instances of the vehicle routing problem with time windows (VRPTW) to compare solvers. CVRPLIB publishes the best known solutions.',
+        'Researchers use these public instances of the vehicle routing problem with time windows (VRPTW) to compare routing algorithms. CVRPLIB publishes the best known solutions.',
       ],
     },
     sets: {
@@ -102,7 +102,7 @@ const t = {
       ],
     },
     write: {
-      title: 'Write a solver of your own',
+      title: 'Write your own routing algorithm',
       before:
         'Write solve(problem, lab) in JavaScript or Python. Return a list of routes, each containing customer IDs in visit order. Omit the depot. This example takes customers in order of deadline and assigns each to the first feasible route.',
       after:
@@ -163,7 +163,7 @@ const t = {
     lede: {
       dispatch: ['', '배차', ' 게임과 같은 방식으로 고객 100명 이상의 배송 시간을 맞춰 보세요.'],
       alone: '고객 100명 이상의 주문을 각자 원하는 시간에 맞춰 배달할 경로를 짜 보세요.',
-      more: '직접 만든 솔버와 optimaru의 결과를 비교할 수 있습니다.',
+      more: '직접 작성한 코드와 optimaru AI의 결과를 비교할 수 있습니다.',
     },
     noScript: '실험실을 실행하려면 JavaScript가 필요합니다. 아래 설명은 그대로 읽을 수 있습니다.',
     loading: '실험실을 여는 중…',
@@ -171,7 +171,7 @@ const t = {
       title: '어떤 문제인가요',
       text: [
         '차량은 차고지에서 출발해 배송을 마치고 돌아옵니다. 차량별 적재 한도를 지키면서 고객마다 정해진 시간 안에 한 번씩 방문해야 합니다.',
-        '연구자들은 시간 제약이 있는 차량 경로 문제(VRPTW)로 솔버 성능을 비교합니다. 문제별로 지금까지 알려진 가장 좋은 해는 CVRPLIB에서 확인할 수 있습니다.',
+        '연구자들은 시간 제약이 있는 차량 경로 문제(VRPTW)로 경로 탐색 알고리즘의 성능을 비교합니다. 문제별로 지금까지 알려진 가장 좋은 해는 CVRPLIB에서 확인할 수 있습니다.',
       ],
     },
     sets: {
@@ -198,7 +198,7 @@ const t = {
       ],
     },
     write: {
-      title: '솔버 직접 짜기',
+      title: '경로 탐색 코드 작성하기',
       before:
         'JavaScript나 Python으로 solve(problem, lab) 함수를 작성하세요. 경로마다 고객 번호를 방문 순서대로 나열하고, 차고지 번호는 빼고 경로 목록을 반환합니다. 아래 예제는 마감이 빠른 고객부터 배정할 수 있는 첫 번째 경로에 추가합니다.',
       after:
@@ -241,7 +241,7 @@ const t = {
     numbers: {
       title: '결과 검증 방법',
       text: [
-        `optimaru를 포함한 모든 솔버의 결과를 같은 검증기로 다시 계산합니다. 정수 연산을 사용하며 기준 해 ${count(catalog.length)}개 모두 경로 수와 거리가 CVRPLIB와 일치했습니다.`,
+        `optimaru AI와 내 코드의 결과는 모두 같은 검증기로 다시 계산합니다. 정수 연산을 사용하며 기준 해 ${count(catalog.length)}개 모두 경로 수와 거리가 CVRPLIB와 일치했습니다.`,
         `‘알려진 최선’은 ${snapshot} 기준 CVRPLIB에 등록된 값입니다. 더 좋은 결과가 나오면 CVRPLIB에서 최신 값도 확인하세요.`,
         '아래는 2026년 12월 노트북 브라우저에서 optimaru를 실행한 결과입니다. 기기와 제한 시간에 따라 결과가 달라지며 엔진은 최적해를 보장하지 않습니다.',
       ],
