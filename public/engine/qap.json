@@ -1,0 +1,82 @@
+{
+  "module": "qap",
+  "optimaru": {
+    "version": "0.20.0",
+    "tag": "v0.20.0",
+    "commit": "aeed3afbd716ea9a3bb699b170234efa5847e97e"
+  },
+  "emscripten": {
+    "version": "7.0.5",
+    "revision": "8a4769663e53a3b44b1da03809cb079b45e032a4"
+  },
+  "inputHash": "80055709c99d9f4e5b87d4b8aa58e5100c9e3757fb749a2e09c8257b6105f0ed",
+  "flags": {
+    "compile": [
+      "-std=c++17",
+      "-O2",
+      "-DNDEBUG",
+      "-fwasm-exceptions",
+      "-fno-strict-aliasing",
+      "-ffp-contract=off",
+      "-Wall",
+      "-Wextra"
+    ],
+    "link": [
+      "-O2",
+      "-fwasm-exceptions",
+      "-lembind",
+      "--no-entry",
+      "-sMODULARIZE=1",
+      "-sEXPORT_ES6=1",
+      "-sENVIRONMENT=web,worker,node",
+      "-sFILESYSTEM=0",
+      "-sALLOW_MEMORY_GROWTH=1",
+      "-sMAXIMUM_MEMORY=2147483648",
+      "-sSTACK_SIZE=1048576",
+      "-Wl,--stack-first",
+      "-sASSERTIONS=0",
+      "-sDYNAMIC_EXECUTION=0",
+      "-sSUPPORT_LONGJMP=0",
+      "-sINCOMING_MODULE_JS_API=instantiateWasm,locateFile,wasmBinary,print,printErr",
+      "-sEXPORTED_RUNTIME_METHODS=[]"
+    ]
+  },
+  "sources": {
+    "wrapper": [
+      "qap.cpp"
+    ],
+    "shared": [
+      "common.hpp",
+      "ext/optimaru/ext/run.hpp"
+    ],
+    "engine": [
+      "optimaru/quadratic_assignment/cpp/qap/solver.cpp",
+      "optimaru/quadratic_assignment/cpp/qap/score/calculation/score_calculator.cpp"
+    ]
+  },
+  "runtimeLibraries": [
+    "libc",
+    "libc++-legacyexcept",
+    "libc++abi-legacyexcept",
+    "libclang_rt.builtins",
+    "libdlmalloc",
+    "libembind-rtti",
+    "libemcc",
+    "libnoexit",
+    "libunwind-legacyexcept"
+  ],
+  "files": {
+    "qap.mjs": {
+      "bytes": 29270,
+      "gzip": 8683,
+      "brotli": 7918,
+      "sha256": "e62f5b469efe4c70d59b317a8b580dea0967e8fe673178605fe23dba984a8b67"
+    },
+    "qap.wasm": {
+      "bytes": 288046,
+      "gzip": 113701,
+      "brotli": 92989,
+      "sha256": "885244fc616624709fa77701cb4f99e6d409ba6e8f76d20e4d3d7c6589dd384c"
+    }
+  }
+}

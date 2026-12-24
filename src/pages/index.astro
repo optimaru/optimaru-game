@@ -1,0 +1,84 @@
+---
+// "/" sends the visitor to their language: the choice they made in a language menu (localStorage), then the
+// browser's languages, then English. The site has no server, so the page does it itself in an inline script;
+// without JavaScript it is two plain links.
+import '@/styles/global.css';
+import Logo from '@/components/Logo.astro';
+import { LANG_STORAGE_KEY, SITE_NAME } from '@/components/shell';
+import { defaultLocale, htmlLang, languageName, locales } from '@/i18n';
+import { asset, page } from '@/lib/paths';
+
+/** The home page of each language. */
+const homes = Object.fromEntries(locales.map((lang) => [lang, page(lang)]));
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{SITE_NAME}</title>
+    {/* The page only redirects: the language home pages are what a search result should show. */}
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href={asset('favicon.svg')} type="image/svg+xml" />
+    {/* The same choice as pickLang in src/i18n.ts: the primary subtag of each preferred language, in order. */}
+    <script is:inline define:vars={{ homes, key: LANG_STORAGE_KEY, fallback: defaultLocale }}>
+      const known = (lang) => typeof lang === 'string' && Object.prototype.hasOwnProperty.call(homes, lang);
+      let pick;
+      try {
+        const stored = localStorage.getItem(key);
+        if (known(stored)) pick = stored;
+      } catch {
+        // Storage is off: go by the browser's languages.
+      }
+      if (!pick) {
+        for (const tag of navigator.languages || [navigator.language]) {
+          const primary = String(tag).toLowerCase().split('-')[0];
+          if (known(primary)) {
+            pick = primary;
+            break;
+          }
+        }
+      }
+      // Nothing is drawn while the browser is on its way.
+      document.documentElement.classList.add('redirecting');
+      location.replace(homes[pick || fallback] + location.search + location.hash);
+    </script>
+  </head>
+  <body>
+    <main class="wrap">
+      <Logo />
+      <ul>
+        {locales.map((lang) => <li>
+          <a class="btn btn--ghost" href={homes[lang]} lang={htmlLang[lang]} hreflang={htmlLang[lang]}>
+            {languageName[lang]}
+          </a>
+        </li>)}
+      </ul>
+    </main>
+  </body>
+</html>
+
+<style>
+  :global(html.redirecting) body {
+    visibility: hidden;
+  }
+
+  main {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-24);
+    padding-top: var(--flow-lg);
+    padding-bottom: var(--flow-lg);
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-10);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>

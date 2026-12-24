@@ -1,0 +1,232 @@
+---
+// The language menu of the bar and the footer: a compact button with the current language's own name,
+// opening the list of languages, each in its own name, the current one checked. Every entry is the same page
+// in that language. It is a <details> element, so it opens and closes without the script.
+//
+// Every entry carries data-lang: the layout's script (Base.astro) remembers a click on one as the visitor's
+// choice and carries the page's ?query and #fragment over. The script here adds Escape, the arrow keys, and
+// closing when the visitor clicks or tabs away.
+import type { Lang } from '@/i18n';
+import { htmlLang, languageName, locales } from '@/i18n';
+import { page } from '@/lib/paths';
+
+interface Props {
+  /** The page's language: the button shows its name and the list checks it. */
+  lang: Lang;
+  /** The page's path below the language ('' is the home page): the entries link its other versions. */
+  path: string;
+  /** Which way the list opens: down under the button (the bar) or up above it (the footer). */
+  placement?: 'down' | 'up';
+}
+
+const { lang, path, placement = 'down' } = Astro.props;
+const label = { en: 'Language', ko: '언어' }[lang];
+---
+
+<details class="language-menu" data-language-menu data-placement={placement}>
+  <summary>
+    <span class="button">
+      <svg class="globe" viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="8" cy="8" r="6.25"></circle>
+        <path
+          d="M1.75 8h12.5M8 1.75c1.7 1.7 2.5 3.8 2.5 6.25S9.7 12.55 8 14.25M8 1.75C6.3 3.45 5.5 5.55 5.5 8s.8 4.55 2.5 6.25"
+        ></path>
+      </svg>
+      <span class="visually-hidden">{label}:</span>
+      <span lang={htmlLang[lang]}>{languageName[lang]}</span>
+      <span class="chev" aria-hidden="true"></span>
+    </span>
+  </summary>
+  <ul class="list" aria-label={label}>
+    {locales.map((to) => <li>
+      <a
+        href={page(to, path)}
+        hreflang={htmlLang[to]}
+        lang={htmlLang[to]}
+        data-lang={to}
+        aria-current={to === lang ? 'true' : undefined}
+      >
+        <span class="check" aria-hidden="true">
+          {to === lang ? '✓' : ''}
+        </span>
+        {languageName[to]}
+      </a>
+    </li>)}
+  </ul>
+</details>
+
+<script>
+  // Keyboard and pointer conveniences on top of <details>: Escape closes and returns to the button, the arrow
+  // keys move through the list (ArrowDown on the button opens it at the current language), Home and End jump
+  // to its ends, and the menu closes when focus or a click goes elsewhere.
+  for (const menu of document.querySelectorAll<HTMLDetailsElement>('[data-language-menu]')) {
+    const button = menu.querySelector<HTMLElement>('summary')!;
+    const items = () => [...menu.querySelectorAll<HTMLAnchorElement>('.list a')];
+    const focusItem = (index: number) => {
+      const list = items();
+      list[(index + list.length) % list.length]?.focus();
+    };
+    const close = (refocus: boolean) => {
+      menu.open = false;
+      if (refocus) button.focus();
+    };
+
+    menu.addEventListener('keydown', (event) => {
+      const list = items();
+      const at = list.indexOf(document.activeElement as HTMLAnchorElement);
+      if (event.key === 'Escape' && menu.open) {
+        event.preventDefault();
+        close(true);
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (!menu.open) menu.open = true;
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        const start = at >= 0 ? at : list.findIndex((a) => a.getAttribute('aria-current') === 'true') - step;
+        focusItem(start + step);
+      } else if ((event.key === 'Home' || event.key === 'End') && at >= 0) {
+        event.preventDefault();
+        focusItem(event.key === 'Home' ? 0 : list.length - 1);
+      }
+    });
+    // Focus that goes nowhere is not a visitor who left: Safari does not focus a link that is pressed, so the
+    // button loses the focus to nothing, and a list closed then would be gone before the click arrives.
+    menu.addEventListener('focusout', (event) => {
+      const to = event.relatedTarget as Node | null;
+      if (menu.open && to && !menu.contains(to)) close(false);
+    });
+    document.addEventListener('click', (event) => {
+      if (menu.open && !menu.contains(event.target as Node)) close(false);
+    });
+    // A page restored from the back/forward cache comes back as it was left: start closed.
+    window.addEventListener('pageshow', () => close(false));
+  }
+</script>
+
+<style>
+  .language-menu {
+    position: relative;
+    display: inline-block;
+  }
+
+  /* The summary is the 44px target; the bordered button inside it keeps the 28px of every optimaru bar. */
+  summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--tap);
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .button {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    height: var(--space-28);
+    padding: 0 var(--space-10);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    color: var(--ink-2);
+    font-size: var(--text-xs);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  summary:hover .button,
+  .language-menu[open] .button {
+    border-color: var(--ink-2);
+    color: var(--ink);
+  }
+
+  /* The ring goes around the button that is drawn, not around the larger target. */
+  summary:focus-visible {
+    outline: none;
+  }
+
+  summary:focus-visible .button {
+    outline: 2px solid var(--go-ink);
+    outline-offset: 2px;
+  }
+
+  .globe {
+    width: 1em;
+    height: 1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.2;
+  }
+
+  /* The chevron, turned up while the list is open. */
+  .chev {
+    width: 0.4em;
+    height: 0.4em;
+    margin-left: var(--space-2);
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-25%) rotate(45deg);
+    transition: transform 0.12s;
+  }
+
+  .language-menu[open] .chev {
+    transform: translateY(25%) rotate(-135deg);
+  }
+
+  .list {
+    position: absolute;
+    z-index: 30;
+    top: 100%;
+    right: 0;
+    min-width: 100%;
+    margin: 0;
+    padding: var(--space-6);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-raised);
+    list-style: none;
+  }
+
+  [data-placement='up'] .list {
+    top: auto;
+    bottom: 100%;
+  }
+
+  .list a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-height: var(--tap);
+    padding: var(--space-8) var(--space-16) var(--space-8) var(--space-8);
+    border-radius: var(--radius);
+    color: var(--ink-2);
+    font-size: var(--text-small);
+    line-height: 1.3;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .list a:hover,
+  .list a:focus-visible {
+    background: var(--go-wash);
+    color: var(--ink);
+  }
+
+  .list a:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .list a[aria-current='true'] {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .check {
+    width: 1em;
+    color: var(--go-ink);
+    text-align: center;
+  }
+</style>

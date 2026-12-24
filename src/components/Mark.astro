@@ -1,0 +1,47 @@
+---
+// The optimaru mark: a search path climbing to a peak, the peak a lit green lamp. The geometry is the brand
+// mark of optimaru/design (a 64-unit box, stroke 5, round caps and joins), the same as on optimaru.com.
+// Inline, so the ink strokes follow the theme (currentColor) and the lamp takes --go.
+// public/favicon.svg draws the same shape (and scripts/og-image.mjs takes it from there): change the two together.
+interface Props {
+  /** Width and height in px. 26 is the bar's size on every optimaru site. */
+  size?: number;
+}
+
+const { size = 26 } = Astro.props;
+const nodes = [
+  [6, 52],
+  [18, 38],
+  [26, 44],
+  [40, 20],
+  [50, 30],
+];
+---
+
+<svg
+  class="mark"
+  width={size}
+  height={size}
+  viewBox="0 0 64 64"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="5"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+>
+  <path d="M6 52L18 38L26 44L40 20L50 30L58 10"></path>
+  {nodes.map(([cx, cy]) => (
+    <circle cx={cx} cy={cy} r="4.5" fill="currentColor" stroke="none" />
+  ))}
+  <circle cx="58" cy="10" r="9.5" opacity="0.25" fill="var(--go)" stroke="none"></circle>
+  <circle cx="58" cy="10" r="6" fill="var(--go)" stroke="none"></circle>
+</svg>
+
+<style>
+  /* The halo of the lamp reaches past the 64-unit box. */
+  .mark {
+    flex: none;
+    overflow: visible;
+  }
+</style>

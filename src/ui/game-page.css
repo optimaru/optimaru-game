@@ -1,0 +1,94 @@
+/* The board menu of a game's page (GamePage.tsx). */
+
+.gp-menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.gp-group,
+.gp-levels {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--button-radius);
+}
+
+.gp-menu :is(.gp-group, .gp-levels) > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  min-width: var(--button-height);
+  min-height: calc(var(--button-height) - 2px);
+  padding: var(--space-6) var(--space-12);
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font: 550 var(--text-small) / 1.3 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gp-menu :is(.gp-group, .gp-levels) > button + button {
+  border-left: 1px solid var(--line-strong);
+}
+
+.gp-menu button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.gp-menu button:focus-visible {
+  outline-offset: -3px;
+}
+
+.gp-menu button[aria-pressed='true']:focus-visible {
+  outline-color: var(--go);
+}
+
+.gp-group > button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .gp-menu :is(.gp-group, .gp-levels) > button:not([aria-pressed='true'], :disabled):hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    color: var(--ink);
+  }
+}
+
+/* On a phone the menu stands under the board, the way to another mode first and across the column. */
+@media (max-width: 899px) {
+  .gp-menu {
+    padding-top: var(--space-8);
+    border-top: 1px solid var(--line);
+  }
+
+  .gp-modes {
+    display: flex;
+    flex: 1 1 auto;
+    order: -1;
+  }
+
+  .gp-modes > button {
+    flex: 1 1 0;
+  }
+
+  .gp-levels {
+    display: flex;
+    flex: 1 1 auto;
+  }
+
+  .gp-levels > button {
+    flex: 1 1 0;
+  }
+}
+
+@media (min-width: 900px) {
+  .gp-menu {
+    justify-content: flex-end;
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "description": "Project job scheduling used as a job shop (JobShopProblem in src/lib/engine/types.ts).",
+  "wrapper": "jobshop.cpp",
+  "includeRoot": "optimaru/project_job_scheduling/cpp",
+  "sources": [
+    "optimaru/project_job_scheduling/cpp/pjs/solver.cpp",
+    "optimaru/project_job_scheduling/cpp/pjs/score/calculation/score_calculator.cpp"
+  ]
+}

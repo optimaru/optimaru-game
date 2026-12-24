@@ -1,0 +1,222 @@
+/* The result card (ResultCard.tsx). */
+
+.rcard {
+  display: grid;
+  gap: var(--space-16);
+  min-width: 0;
+  padding: var(--space-20);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--board-radius);
+  background: var(--surface);
+  animation: rcard-rise 0.32s ease-out both;
+}
+
+/* A tie and a win wear optimaru's green. */
+.rcard:is([data-outcome='tie'], [data-outcome='beat']) {
+  border-color: var(--go-ink);
+  background: linear-gradient(var(--go-wash), var(--surface) 9rem);
+}
+
+@keyframes rcard-rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
+.rcard-top {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.rcard-rank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6) var(--space-12);
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  font-weight: 550;
+}
+
+.rcard-head {
+  font-size: var(--text-heading);
+  line-height: 1.2;
+}
+
+/* It takes the focus only when a button that had it is gone. */
+.rcard-head:focus {
+  outline: 0;
+}
+
+.rcard-solo {
+  color: var(--ink-2);
+}
+
+.rcard-solo strong {
+  margin-right: var(--space-8);
+  color: var(--ink);
+  font-size: var(--text-heading);
+  font-weight: 650;
+}
+
+.rcard-line {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  line-height: 1.55;
+}
+
+.rcard-line .lamp {
+  margin-right: var(--space-8);
+}
+
+.rcard-rematch {
+  display: grid;
+  gap: var(--space-8);
+  justify-items: start;
+}
+
+/* ── the bars: a table of a name, a bar, a figure and a gap ────────────── */
+
+.rcard-bars {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+  line-height: 1.4;
+}
+
+.rcard-bars :is(th, td) {
+  padding: var(--space-4) 0;
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.rcard-bars .rcard-measure {
+  padding-top: var(--space-10);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 550;
+}
+
+.rcard-bars tbody + tbody .rcard-measure {
+  padding-top: var(--space-10);
+}
+
+.rcard-bars tbody:not(:last-child) tr:last-child > * {
+  padding-bottom: var(--space-10);
+}
+
+.rcard-bars .rcard-bar {
+  width: 100%;
+  padding-inline: var(--space-12);
+}
+
+.rcard-bar > span {
+  display: block;
+  /* The engine's time is a sliver beside a player's: it is still there to see. */
+  min-width: 2px;
+  height: var(--space-14);
+  background: var(--gs-mine, var(--ink));
+}
+
+[data-side='first'] .rcard-bar > span {
+  opacity: 0.45;
+}
+
+[data-side='engine'] .rcard-bar > span {
+  background: var(--go);
+}
+
+.rcard-bars :is(.rcard-figure, .rcard-gap) {
+  text-align: right;
+}
+
+.rcard-bars .rcard-gap:not(:empty) {
+  padding-left: var(--space-12);
+  color: var(--ink-2);
+}
+
+.rcard-bars [data-side='mine'] :is(th, td),
+.rcard-bars [data-side='engine'] :is(th, td) {
+  font-weight: 600;
+}
+
+.rcard-bars [data-side='first'] :is(th, td) {
+  color: var(--ink-2);
+}
+
+/* ── notes, buttons, small print ───────────────────────────────────────── */
+
+.rcard-notes {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  list-style: none;
+}
+
+.rcard-streak {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.rcard-streak .lamp {
+  margin-inline: 3px var(--space-6);
+}
+
+.rcard-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+
+.rcard-actions > :last-child:nth-child(odd) {
+  grid-column: span 2;
+}
+
+.rcard-sent {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+/* Empty it takes no room, but it stays there: a screen reader hears what is written into it. */
+.rcard-sent:empty {
+  margin-top: calc(-1 * var(--space-16));
+}
+
+/* Its line is a finger's height, so it needs no gap of its own around it. */
+.rcard-what {
+  margin-block: calc(-1 * var(--space-12));
+}
+
+.rcard-what[open] {
+  margin-bottom: 0;
+}
+
+.rcard-what > summary {
+  width: fit-content;
+  padding: var(--space-12) 0;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.rcard-what > pre {
+  margin: 0;
+  padding: var(--space-12);
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  line-height: 1.6;
+  user-select: all;
+}
+
+.rcard .fineprint {
+  line-height: 1.5;
+}

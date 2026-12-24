@@ -1,0 +1,83 @@
+{
+  "module": "knapsack",
+  "optimaru": {
+    "version": "0.20.0",
+    "tag": "v0.20.0",
+    "commit": "aeed3afbd716ea9a3bb699b170234efa5847e97e"
+  },
+  "emscripten": {
+    "version": "7.0.5",
+    "revision": "8a4769663e53a3b44b1da03809cb079b45e032a4"
+  },
+  "inputHash": "1d980fb8900a5c500f9dd4d6442254503a7a2f7e73e3fdd4ce48f98877555957",
+  "flags": {
+    "compile": [
+      "-std=c++17",
+      "-O2",
+      "-DNDEBUG",
+      "-fwasm-exceptions",
+      "-fno-strict-aliasing",
+      "-ffp-contract=off",
+      "-Wall",
+      "-Wextra"
+    ],
+    "link": [
+      "-O2",
+      "-fwasm-exceptions",
+      "-lembind",
+      "--no-entry",
+      "-sMODULARIZE=1",
+      "-sEXPORT_ES6=1",
+      "-sENVIRONMENT=web,worker,node",
+      "-sFILESYSTEM=0",
+      "-sALLOW_MEMORY_GROWTH=1",
+      "-sMAXIMUM_MEMORY=2147483648",
+      "-sSTACK_SIZE=1048576",
+      "-Wl,--stack-first",
+      "-sASSERTIONS=0",
+      "-sDYNAMIC_EXECUTION=0",
+      "-sSUPPORT_LONGJMP=0",
+      "-sINCOMING_MODULE_JS_API=instantiateWasm,locateFile,wasmBinary,print,printErr",
+      "-sEXPORTED_RUNTIME_METHODS=[]"
+    ]
+  },
+  "sources": {
+    "wrapper": [
+      "knapsack.cpp"
+    ],
+    "shared": [
+      "common.hpp",
+      "ext/optimaru/ext/run.hpp"
+    ],
+    "engine": [
+      "optimaru/knapsack/cpp/ks/solver.cpp",
+      "optimaru/knapsack/cpp/ks/construct/construction.cpp",
+      "optimaru/knapsack/cpp/ks/score/calculation/score_calculator.cpp"
+    ]
+  },
+  "runtimeLibraries": [
+    "libc",
+    "libc++-legacyexcept",
+    "libc++abi-legacyexcept",
+    "libclang_rt.builtins",
+    "libdlmalloc",
+    "libembind-rtti",
+    "libemcc",
+    "libnoexit",
+    "libunwind-legacyexcept"
+  ],
+  "files": {
+    "knapsack.mjs": {
+      "bytes": 29290,
+      "gzip": 8685,
+      "brotli": 7910,
+      "sha256": "4eccb28cf1d89da85b8ee93bc0a3fe1be3d26363ad36d8e2f7c4c6b030042566"
+    },
+    "knapsack.wasm": {
+      "bytes": 295081,
+      "gzip": 115922,
+      "brotli": 94359,
+      "sha256": "53c6c7433464e7a37054ef2281dc80100f45c56d9a6b4ee1c7b618c64fd82eae"
+    }
+  }
+}

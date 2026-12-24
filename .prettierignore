@@ -1,0 +1,12 @@
+# Build output and generated files
+dist/
+.astro/
+.cache/
+playwright-report/
+test-results/
+# The compiled engine and other static files
+public/
+# Lock file
+package-lock.json
+# Guides are prose: the formatter would only move table padding around.
+*.md

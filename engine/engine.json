@@ -1,0 +1,9 @@
+{
+  "optimaru": {
+    "repository": "https://github.com/optimaru/optimaru.git",
+    "version": "0.20.0",
+    "tag": "v0.20.0",
+    "commit": "aeed3afbd716ea9a3bb699b170234efa5847e97e"
+  },
+  "emscripten": "7.0.5"
+}

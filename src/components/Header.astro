@@ -1,0 +1,312 @@
+---
+// The bar. Its sizes are the ones every optimaru site's bar has (60px high, the 26px mark with the 19px
+// wordmark, 14px links, the 28px language button) and its colour says which site this is: optimaru.com's bar
+// is dark, this one is light, on the surface colour with a line under it.
+//
+// From 760px the links and the language menu sit on the bar. Below that they fold into a menu button, a
+// <details> element, so it opens and closes without the script; the script adds Escape, closing on a tap
+// outside, and closing after a link (the "Games" link stays on the home page).
+import type { Lang } from '@/i18n';
+import { htmlLang, languageName, locales } from '@/i18n';
+import { page } from '@/lib/paths';
+import LanguageMenu from './LanguageMenu.astro';
+import Logo from './Logo.astro';
+import { navLinks, SITE_NAME } from './shell';
+
+interface Props {
+  lang: Lang;
+  /** The page's path below the language: marks the current link. Null marks none. */
+  path: string | null;
+  /** The path whose other-language versions the language entries link. */
+  languagePath: string;
+}
+
+const { lang, path, languagePath } = Astro.props;
+const t = {
+  en: { home: `${SITE_NAME} home`, primary: 'Primary', menu: 'Menu', close: 'Close', language: 'Language' },
+  ko: { home: `${SITE_NAME} 홈`, primary: '주 메뉴', menu: '메뉴', close: '닫기', language: '언어' },
+}[lang];
+const links = navLinks(lang, path);
+---
+
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="home" href={page(lang)} aria-label={t.home}><Logo /></a>
+
+    <nav class="nav" aria-label={t.primary}>
+      <ul>
+        {links.map((link) => <li>
+          <a href={link.href} aria-current={link.current}>
+            <span>{link.label}</span>
+          </a>
+        </li>)}
+      </ul>
+    </nav>
+
+    <div class="side">
+      <LanguageMenu lang={lang} path={languagePath} />
+    </div>
+
+    <details class="menu" data-site-menu>
+      <summary>
+        <span class="when-closed">{t.menu}</span>
+        <span class="when-open">{t.close}</span>
+      </summary>
+      <div class="panel">
+        <nav aria-label={t.primary}>
+          <ul class="panel-links">
+            {links.map((link) => <li>
+              <a href={link.href} aria-current={link.current}>
+                {link.label}
+                {link.current && <span class="lamp" aria-hidden="true" />}
+              </a>
+            </li>)}
+          </ul>
+        </nav>
+        <div class="panel-language">
+          <p class="label" id="site-menu-language">{t.language}</p>
+          <ul aria-labelledby="site-menu-language">
+            {locales.map((to) => <li>
+              <a
+                href={page(to, languagePath)}
+                hreflang={htmlLang[to]}
+                lang={htmlLang[to]}
+                data-lang={to}
+                aria-current={to === lang ? 'true' : undefined}
+              >
+                {to === lang && <span class="check" aria-hidden="true"> ✓ </span>}
+                {languageName[to]}
+              </a>
+            </li>)}
+          </ul>
+        </div>
+      </div>
+    </details>
+  </div>
+</header>
+
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>('[data-site-menu]');
+  if (menu) {
+    const button = menu.querySelector<HTMLElement>('summary')!;
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menu.open) {
+        menu.open = false;
+        button.focus();
+      }
+    });
+    document.addEventListener('click', (event) => {
+      if (menu.open && !menu.contains(event.target as Node)) menu.open = false;
+    });
+    // A link to a section of this page does not reload it: close the panel so the section shows.
+    for (const link of menu.querySelectorAll('a')) {
+      link.addEventListener('click', () => (menu.open = false));
+    }
+    // The panel belongs to the narrow bar: close it when the window grows past the fold, and when the page
+    // comes back from the back/forward cache as it was left.
+    window.matchMedia('(min-width: 760px)').addEventListener('change', () => (menu.open = false));
+    window.addEventListener('pageshow', () => (menu.open = false));
+  }
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-24);
+    height: var(--header-h);
+  }
+
+  /* A flex box, not a line of text, so the logo sits in the middle of the bar. */
+  .home {
+    display: flex;
+    flex: none;
+    align-items: center;
+    min-height: var(--tap);
+    text-decoration: none;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* ── the links on the bar, from 760px ─────────────────────────────────── */
+
+  .nav,
+  .side {
+    display: none;
+  }
+
+  @media (min-width: 760px) {
+    .nav {
+      display: block;
+      flex: 1;
+    }
+
+    .side {
+      display: flex;
+      flex: none;
+      align-items: center;
+    }
+
+    .menu {
+      display: none;
+    }
+  }
+
+  .nav ul {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  /* The link is the 44px target; the label inside carries the line that marks the current page. */
+  .nav a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--tap);
+    height: var(--tap);
+    padding: 0 var(--space-8);
+    color: var(--ink-2);
+    font-size: var(--text-small);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .nav a span {
+    padding: var(--space-8) 0;
+  }
+
+  .nav a:hover {
+    color: var(--ink);
+  }
+
+  .nav a[aria-current] {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .nav a[aria-current] span {
+    box-shadow: inset 0 -2px 0 var(--go);
+  }
+
+  /* ── the folded menu, below 760px ─────────────────────────────────────── */
+
+  .menu {
+    margin-left: auto;
+  }
+
+  .menu > summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--space-64);
+    height: var(--tap);
+    padding: 0 var(--space-14);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    color: var(--ink);
+    font-size: var(--text-small);
+    font-weight: 500;
+    line-height: 1;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .menu > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .menu[open] > summary {
+    border-color: var(--ink);
+  }
+
+  .when-open,
+  .menu[open] .when-closed {
+    display: none;
+  }
+
+  .menu[open] .when-open {
+    display: inline;
+  }
+
+  /* A sheet under the bar, as wide as the window. It floats over the page, so it may cast a shadow. */
+  .panel {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    max-height: calc(100vh - var(--header-h));
+    max-height: calc(100dvh - var(--header-h));
+    padding: 0 var(--gutter) var(--space-24);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: var(--shadow-overlay);
+  }
+
+  .panel-links a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+    min-height: var(--space-56);
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    font-size: var(--text-title);
+    letter-spacing: -0.02em;
+    text-decoration: none;
+  }
+
+  .panel-links a[aria-current] {
+    font-weight: 600;
+  }
+
+  .panel-language {
+    margin-top: var(--space-20);
+  }
+
+  .panel-language ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+    margin-top: var(--space-8);
+  }
+
+  .panel-language a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    min-height: var(--tap);
+    padding: 0 var(--space-16);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    color: var(--ink-2);
+    font-size: var(--text-ui);
+    text-decoration: none;
+  }
+
+  .panel-language a[aria-current] {
+    border-color: var(--ink);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .check {
+    color: var(--go-ink);
+  }
+</style>

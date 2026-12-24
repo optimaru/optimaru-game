@@ -1,0 +1,6 @@
+{
+  "description": "Max-cut on an undirected weighted graph, node 0 kept on side 0 (MaxCutProblem in src/lib/engine/types.ts).",
+  "wrapper": "maxcut.cpp",
+  "includeRoot": "optimaru/max_cut/cpp",
+  "sources": ["optimaru/max_cut/cpp/mc/solver.cpp", "optimaru/max_cut/cpp/mc/score/calculation/score_calculator.cpp"]
+}

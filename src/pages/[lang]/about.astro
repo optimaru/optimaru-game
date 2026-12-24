@@ -1,0 +1,237 @@
+---
+// About: what the site is, how the opponent works, what is stored, the engine, and where the engine comes
+// from. Every claim here is one AGENTS.md lets the site make ("What the site may claim"); the engine's release
+// is read from engine/engine.json, so the page follows an engine bump by itself.
+// The sentences about the Lab appear once the Lab's page exists (src/components/shell.ts).
+import engine from '../../../engine/engine.json';
+import ExternalLink from '@/components/ExternalLink.astro';
+import { externalLinks, labIsOpen } from '@/components/shell';
+import Unbroken from '@/components/Unbroken.astro';
+import type { Lang } from '@/i18n';
+import { locales } from '@/i18n';
+import Base from '@/layouts/Base.astro';
+import { page } from '@/lib/paths';
+
+export function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Lang;
+const release = engine.optimaru.version;
+const out = externalLinks(lang);
+
+const t = {
+  en: {
+    title: 'About',
+    description:
+      'How optimaru play works: the opponent is the optimaru engine compiled to WebAssembly, every visitor gets the same puzzle, and results stay in your browser.',
+    headline: 'About optimaru play',
+    lede: 'Small optimization puzzles you solve by hand, and a real solver to compare your answer with.',
+    what: {
+      title: 'What this is',
+      text: [
+        'optimaru play is a set of small optimization games. Each game builds a puzzle from a seed. You solve it by hand, and the optimaru engine solves the same puzzle in your browser.',
+        'One rule scores both answers on the same integer data, so the comparison is exact.',
+      ],
+      lab: 'The Lab runs the engine, or a solver you write yourself in JavaScript or Python, on public benchmark instances of vehicle routing with time windows.',
+    },
+    opponent: {
+      title: 'The opponent',
+      text: [
+        `The opponent is the optimaru engine, release ${release}: the C++ sources of that release, unmodified, compiled to WebAssembly for this site. It runs on your device, in a background thread of the browser. No server computes anything.`,
+        "A number shown as the engine's was computed on your device, for the exact puzzle on your screen. It is never a stored or an estimated number.",
+        "Running in a browser is this site's build of the engine. It is not something the engine's own releases offer.",
+      ],
+      proofTitle: 'Its answer is not a proof',
+      proof:
+        "optimaru is a metaheuristic: it searches for a good answer and cannot show that no better one exists. So the site calls its result optimaru's answer, never the optimum. Where a page does say an answer is optimal, that page has checked it by an exact method of its own, and names the method.",
+      sameTitle: 'The same answer for everyone',
+      same: 'A puzzle comes from its seed alone, and the daily puzzle takes its seed from the date. The engine solves it with a fixed seed and a limit on its search steps, which gives the same answer in every browser. That answer is the par everyone plays against. A run that is limited by time instead depends on the device, so it is shown with the time it had.',
+    },
+    stored: {
+      title: 'What is stored',
+      text: "There is no account and no tracking. Your results and the language you chose are kept in this browser's local storage, and they are not sent anywhere.",
+      lab: 'The Lab also keeps the code you write and the instance files you add in this browser. It downloads a benchmark file from a public mirror only when you ask for one.',
+      clear: "Clearing this site's data in your browser removes everything it has stored.",
+    },
+    engine: {
+      title: 'The engine',
+      text: 'optimaru is an open-source metaheuristic optimization engine for routing, scheduling, timetabling and allocation, written in C++ with a Python package. It is licensed under Apache-2.0. With Python 3.11 or later:',
+      links: { github: 'Source on GitHub', docs: 'Python docs', pypi: 'PyPI', home: 'optimaru.com' },
+    },
+    origin: {
+      title: 'Origin and license',
+      // optimaru.com's sentence, in words that match NOTICE: do not reword it.
+      attribution:
+        'The engine is a modified derivative of Timefold Solver (Apache-2.0) and is not affiliated with or endorsed by Timefold BV.',
+      more: 'The full attribution and every license text are on the notices page.',
+      link: 'Licenses and notices',
+    },
+  },
+  ko: {
+    title: '소개',
+    description:
+      'optimaru play의 작동 방식입니다. 상대는 WebAssembly로 컴파일한 optimaru 엔진이고, 모든 방문자가 같은 퍼즐을 풀며, 결과는 브라우저에만 저장됩니다.',
+    headline: 'optimaru play 소개',
+    lede: '손으로 푸는 작은 최적화 퍼즐과, 내 답을 견주어 볼 진짜 솔버가 있습니다.',
+    what: {
+      title: '어떤 사이트인가요',
+      text: [
+        'optimaru play는 작은 최적화 게임 모음입니다. 게임은 시드 하나로 퍼즐을 만듭니다. 방문자가 손으로 풀고, optimaru 엔진이 같은 퍼즐을 브라우저에서 풉니다.',
+        '두 답은 같은 정수 데이터에 같은 규칙으로 채점하므로 비교에 오차가 없습니다.',
+      ],
+      lab: '실험실에서는 시간 제약이 있는 차량 경로 문제의 공개 벤치마크 인스턴스에서 엔진이나 JavaScript 또는 Python으로 직접 작성한 솔버를 실행할 수 있습니다.',
+    },
+    opponent: {
+      title: '상대',
+      text: [
+        `상대는 optimaru 엔진 ${release} 릴리스입니다. 해당 릴리스의 C++ 소스를 수정 없이 이 사이트용 WebAssembly로 컴파일했습니다. 엔진은 방문자의 기기에서, 브라우저의 백그라운드 스레드로 실행됩니다. 서버에서 계산하는 것은 없습니다.`,
+        '엔진의 것으로 표시되는 숫자는 화면에 있는 바로 그 퍼즐을 방문자의 기기에서 계산한 값입니다. 저장해 둔 값이나 추정한 값은 표시하지 않습니다.',
+        '브라우저에서 실행되는 것은 이 사이트가 만든 엔진 빌드입니다. 엔진 릴리스가 제공하는 기능이 아닙니다.',
+      ],
+      proofTitle: '엔진의 답은 증명이 아닙니다',
+      proof:
+        'optimaru는 메타휴리스틱입니다. 좋은 답을 탐색하지만 더 좋은 답이 없다는 것을 보이지는 못합니다. 그래서 이 사이트는 엔진의 결과를 최적해라고 하지 않고 optimaru의 답이라고 부릅니다. 어떤 페이지가 답이 최적이라고 표시한다면, 그 페이지가 자체적인 엄밀한 방법으로 확인한 것이며 그 방법을 함께 밝힙니다.',
+      sameTitle: '모두에게 같은 답',
+      same: '퍼즐은 시드 하나로 정해지고, 오늘의 퍼즐은 날짜에서 시드를 얻습니다. 엔진은 고정된 시드와 탐색 스텝 제한으로 퍼즐을 풀기 때문에 어느 브라우저에서나 같은 답이 나옵니다. 이 답이 모두가 겨루는 기준 점수입니다. 스텝이 아니라 시간으로 제한한 실행은 기기에 따라 결과가 달라지므로, 주어진 시간을 함께 표시합니다.',
+    },
+    stored: {
+      title: '저장하는 정보',
+      text: '계정도 추적도 없습니다. 결과와 선택한 언어는 이 브라우저의 로컬 저장소에만 저장되며, 어디로도 전송되지 않습니다.',
+      lab: '실험실에서 작성한 코드와 추가한 인스턴스 파일도 이 브라우저에 저장됩니다. 벤치마크 파일은 방문자가 요청할 때에만 공개 미러에서 내려받습니다.',
+      clear: '브라우저에서 이 사이트의 데이터를 지우면 저장된 내용이 모두 지워집니다.',
+    },
+    engine: {
+      title: '엔진',
+      text: 'optimaru는 배차, 스케줄링, 시간표, 할당 문제를 푸는 오픈소스 메타휴리스틱 최적화 엔진입니다. C++로 작성되었고 Python 패키지를 제공하며, Apache-2.0 라이선스를 따릅니다. Python 3.11 이상에서 다음과 같이 설치합니다.',
+      links: { github: 'GitHub 소스', docs: 'Python 문서', pypi: 'PyPI', home: 'optimaru.com' },
+    },
+    origin: {
+      title: '출처와 라이선스',
+      // optimaru.com's Korean sentence, in words that match NOTICE: do not reword it.
+      attribution:
+        '엔진은 Timefold Solver(Apache-2.0)를 수정해 만든 파생 저작물이며, Timefold BV와 제휴하거나 보증받은 관계가 아닙니다.',
+      more: '자세한 출처와 라이선스 전문은 고지 페이지에 있습니다.',
+      link: '라이선스 및 고지',
+    },
+  },
+}[lang];
+---
+
+<Base lang={lang} title={t.title} description={t.description} path="about">
+  <div class="wrap page">
+    <header class="page-head">
+      <h1 class="h-page">{t.headline}</h1>
+      <p class="lede">{t.lede}</p>
+    </header>
+
+    <section class="row" aria-labelledby="about-what">
+      <h2 class="h-subsection" id="about-what">{t.what.title}</h2>
+      <div class="prose">
+        {t.what.text.map((text) => <p>{text}</p>)}
+        {labIsOpen && <p>{t.what.lab}</p>}
+      </div>
+    </section>
+
+    <section class="row" aria-labelledby="about-opponent">
+      <h2 class="h-subsection" id="about-opponent">{t.opponent.title}</h2>
+      <div class="prose">
+        {t.opponent.text.map((text) => <p>{text}</p>)}
+        <h3 class="h-card">{t.opponent.proofTitle}</h3>
+        <p>{t.opponent.proof}</p>
+        <h3 class="h-card">{t.opponent.sameTitle}</h3>
+        <p>{t.opponent.same}</p>
+      </div>
+    </section>
+
+    <section class="row" aria-labelledby="about-stored">
+      <h2 class="h-subsection" id="about-stored">{t.stored.title}</h2>
+      <div class="prose">
+        <p>{t.stored.text}</p>
+        {labIsOpen && <p>{t.stored.lab}</p>}
+        <p>{t.stored.clear}</p>
+      </div>
+    </section>
+
+    <section class="row" aria-labelledby="about-engine">
+      <h2 class="h-subsection" id="about-engine">{t.engine.title}</h2>
+      <div class="prose">
+        <p><Unbroken text={t.engine.text} /></p>
+        <pre class="code"><code>pip install optimaru</code></pre>
+        <ul class="links">
+          <li><ExternalLink lang={lang} href={out.github}>{t.engine.links.github}</ExternalLink></li>
+          <li><ExternalLink lang={lang} href={out.pythonDocs}>{t.engine.links.docs}</ExternalLink></li>
+          <li><ExternalLink lang={lang} href={out.pypi}>{t.engine.links.pypi}</ExternalLink></li>
+          <li><ExternalLink lang={lang} href={out.home}>{t.engine.links.home}</ExternalLink></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="row" aria-labelledby="about-origin">
+      <h2 class="h-subsection" id="about-origin">{t.origin.title}</h2>
+      <div class="prose">
+        <p><Unbroken text={t.origin.attribution} /></p>
+        <p>{t.origin.more}</p>
+        <p class="own-line">
+          <a class="link" href={page(lang, 'notices')}
+            >{t.origin.link} <span class="arrow" aria-hidden="true">→</span></a
+          >
+        </p>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .page {
+    padding-top: var(--flow-md);
+  }
+
+  .page-head {
+    display: grid;
+    gap: var(--space-16);
+    margin-bottom: var(--flow-sm);
+  }
+
+  /* A section: its title in a column on the left, its text on the right, on a wide screen. */
+  .row {
+    display: grid;
+    gap: var(--space-16);
+    padding: var(--space-32) 0;
+    border-top: 1px solid var(--line);
+  }
+
+  @media (min-width: 900px) {
+    .row {
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: var(--space-40);
+      padding: var(--space-40) 0;
+    }
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-24);
+    padding: 0;
+    list-style: none;
+  }
+
+  .links li + li {
+    margin-top: 0;
+  }
+
+  /* A link on a line of its own is a 44px target; no link of this page sits inside a sentence. */
+  .links :global(a),
+  .own-line a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-6);
+    min-height: var(--tap);
+    font-weight: 500;
+  }
+
+  .prose > .own-line {
+    margin-top: var(--space-4);
+  }
+</style>

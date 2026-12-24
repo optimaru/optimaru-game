@@ -1,0 +1,12 @@
+{
+  "description": "Container loading as one floor seen from above (LoadingProblem in src/lib/engine/types.ts).",
+  "wrapper": "loading.cpp",
+  "includeRoot": "optimaru/container_loading/cpp",
+  "sources": [
+    "optimaru/container_loading/cpp/cl/solver.cpp",
+    "optimaru/container_loading/cpp/cl/construct/construction.cpp",
+    "optimaru/container_loading/cpp/cl/score/calculation/score_calculator.cpp",
+    "optimaru/container_loading/cpp/cl/score/calculation/packing.cpp",
+    "optimaru/container_loading/cpp/cl/score/calculation/packing_cache.cpp"
+  ]
+}

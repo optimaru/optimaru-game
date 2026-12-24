@@ -1,0 +1,800 @@
+---
+// The home page. Before any click: a headline, one sentence and a board to play on. Then the games, the Lab,
+// and three facts about the site.
+//
+// THE BOARD'S BOX (a contract with src/ui/HomeBoard.tsx). The page reserves the box before the board exists,
+// so nothing moves when it appears: `.board-box` is a grid of one cell with a minimum height (see its rule
+// below), and the board's root element is that cell, stretched to the box's width and height. A board that
+// fills the box and keeps to its height causes no jump. Until the board has drawn something the box shows a
+// still drawing of a board; it goes away as soon as the board's root element is there.
+//
+// An open card and a closed one differ at a glance: a game that is `live` is a box on the surface colour, in its
+// own colour and with a button; one that is `soon` is a dashed outline on the page, grey, and not a link. The
+// Lab's card is closed the same way until the Lab's page exists (src/components/shell.ts). Which cards are open
+// comes from the catalog alone. TodayBadge is mounted on the cards of live games.
+import GameGlyph from '@/components/GameGlyph.astro';
+import LabField from '@/components/LabField.astro';
+import { labIsOpen, liveGames } from '@/components/shell';
+import Unbroken from '@/components/Unbroken.astro';
+import { catalog, lab, type GameId } from '@/games/catalog';
+import type { Lang } from '@/i18n';
+import { formatNumber, htmlLang, locales } from '@/i18n';
+import { bksSnapshot, catalogSets, setActivity } from '@/lab';
+import Base from '@/layouts/Base.astro';
+import { page } from '@/lib/paths';
+import HomeBoard from '@/ui/HomeBoard';
+import TodayBadge from '@/ui/TodayBadge';
+
+export function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Lang;
+
+// What the Lab's card says about its benchmarks is counted from the Lab's own data (src/lab/data/), so it moves
+// with the snapshot: how often the best-known answers of the newest set were improved from its publication to
+// the day of the snapshot, and what the three sets hold.
+const count = (value: number) => formatNumber(lang, value);
+const newest = setActivity('xtw');
+const improved = {
+  times: count(newest.improvements),
+  instances: count(newest.instances),
+  days: count(Math.floor((Date.parse(bksSnapshot.fetched) - Date.parse(bksSnapshot.xtwReleased)) / 86_400_000)),
+  // No-break spaces: the date keeps to one line.
+  until: new Intl.DateTimeFormat(htmlLang[lang], { dateStyle: 'long', timeZone: 'UTC' })
+    .format(new Date(bksSnapshot.fetched))
+    .replaceAll(' ', '\u00a0'),
+};
+const sizes = catalogSets.flatMap((set) => set.instances.map((instance) => instance.customers));
+const benchmarks = {
+  names: catalogSets.map((set) => set.title).join(', '),
+  instances: count(sizes.length),
+  smallest: count(Math.min(...sizes)),
+  largest: count(Math.max(...sizes)),
+};
+
+const t = {
+  en: {
+    description:
+      'Small optimization puzzles you solve by hand, against the optimaru engine running in your browser. A new puzzle for every game each day.',
+    headline: 'Can you beat the solver?',
+    lede: 'Solve a small optimization puzzle by hand, then see what the optimaru engine found on the same board.',
+    boardLabel: "Today's puzzle",
+    boardSoon: 'The first puzzles open soon',
+    boardNoScript: 'The games need JavaScript to run.',
+    games: 'Games',
+    gamesLede: 'Each game is a classic optimization problem at a size you can solve by hand.',
+    soon: 'Soon',
+    play: 'Play',
+    openLab: 'Open the Lab',
+    labNews: `The best-known answers are still being improved: ${improved.times} times in ${improved.days} days on the ${improved.instances} XTW instances, as of ${improved.until}.`,
+    labSets: `${benchmarks.names}: ${benchmarks.instances} instances of ${benchmarks.smallest} to ${benchmarks.largest} customers`,
+    factsTitle: 'How it works',
+    facts: [
+      {
+        title: 'A real opponent',
+        text: 'The other side is the optimaru engine itself, compiled to WebAssembly and running in your browser.',
+      },
+      {
+        title: 'The same puzzle for everyone',
+        text: "Each game has one puzzle a day, and the engine's answer to it is the same in every browser.",
+      },
+      {
+        title: 'Nothing leaves your device',
+        text: 'No account and no tracking. Your results stay in this browser.',
+      },
+    ],
+    more: 'More about the site',
+  },
+  ko: {
+    description:
+      '손으로 푸는 작은 최적화 퍼즐입니다. 브라우저에서 실행되는 optimaru 엔진과 겨루고, 게임마다 매일 새 퍼즐이 나옵니다.',
+    // The no-break space keeps "이길 수" on one line.
+    headline: '솔버를 이길\u00a0수 있을까요?',
+    lede: '작은 최적화 퍼즐을 직접 풀고, 같은 문제에서 optimaru 엔진이 찾은 답과 비교해 보세요.',
+    boardLabel: '오늘의 퍼즐',
+    boardSoon: '첫 퍼즐을 준비하고 있습니다',
+    boardNoScript: '게임을 실행하려면 JavaScript가 필요합니다.',
+    games: '게임',
+    gamesLede: '게임마다 손으로 풀 수 있는 크기의 고전 최적화 문제가 하나씩 들어 있습니다.',
+    soon: '준비 중',
+    play: '플레이',
+    openLab: '실험실 열기',
+    labNews: `지금까지 알려진 가장 좋은 답이 계속 바뀌고 있습니다. ${improved.until} 기준으로 XTW 인스턴스 ${improved.instances}개에서 ${improved.days}일 동안 ${improved.times}번 개선되었습니다.`,
+    labSets: `${benchmarks.names}: 고객 ${benchmarks.smallest}~${benchmarks.largest}명 규모의 인스턴스 ${benchmarks.instances}개`,
+    factsTitle: '작동 방식',
+    facts: [
+      {
+        title: '진짜 엔진이 상대입니다',
+        text: '상대는 optimaru 엔진 그 자체입니다. WebAssembly로 컴파일되어 브라우저 안에서 실행됩니다.',
+      },
+      {
+        title: '모두에게 같은 퍼즐',
+        text: '게임마다 하루에 퍼즐이 하나씩 나오고, 엔진의 답은 어느 브라우저에서나 같습니다.',
+      },
+      {
+        title: '기기 밖으로 나가는 것은 없습니다',
+        text: '계정도 추적도 없습니다. 결과는 이 브라우저에만 저장됩니다.',
+      },
+    ],
+    more: '사이트 자세히 보기',
+  },
+}[lang];
+
+// The cards of the grid: the games in the catalog's order, then the Lab. A card without `href` is closed: it
+// is not a link and carries the "soon" mark.
+interface Card {
+  id: GameId | 'lab';
+  /** Set on a game's card: TodayBadge needs it. */
+  game?: GameId;
+  title: string;
+  pitch: string;
+  /** The Lab only: what is special about it. */
+  news?: string;
+  /** Small print: the textbook name of the game's problem, or the Lab's benchmark sets. */
+  small: string;
+  /** The series colour, 1..8. The Lab has none and is drawn in ink. */
+  series?: number;
+  href?: string;
+  /** The words on the button of an open card. */
+  action: string;
+  /** Classes of the card's cell in the grid: `of-2-` counts with two columns, `of-3-` with three. */
+  cell?: (string | false)[];
+}
+
+// The Lab's card closes the grid, which ends as a full rectangle however many games there are: the card takes what
+// the games leave of their last row, or a row of its own where they fill it. Only with three columns, where one
+// column is too narrow for it, the last two games share their row and the Lab takes the next one.
+const over = { two: catalog.length % 2, three: catalog.length % 3 };
+const cards: Card[] = [
+  ...catalog.map((game, index) => ({
+    id: game.id,
+    game: game.id,
+    title: game.title[lang],
+    pitch: game.pitch[lang],
+    small: game.problem[lang],
+    series: game.series,
+    href: game.status === 'live' ? page(lang, game.id) : undefined,
+    action: t.play,
+    cell: over.three === 2 && index >= catalog.length - 2 ? ['of-3-half'] : undefined,
+  })),
+  {
+    id: 'lab',
+    title: lab.title[lang],
+    pitch: lab.pitch[lang],
+    news: t.labNews,
+    small: t.labSets,
+    href: labIsOpen ? page(lang, 'lab') : undefined,
+    action: t.openLab,
+    cell: [over.two === 0 && 'of-2-row', over.three === 1 ? 'of-3-rest' : 'of-3-row'],
+  },
+];
+
+// The still drawing in the board's box: a loop being built by hand. Stops in the order drawn; the first four
+// are visited. Decoration, not a puzzle: no number in it is anyone's score.
+const depot = [262, 300];
+const visited = [
+  [168, 236],
+  [92, 124],
+  [206, 62],
+  [318, 132],
+];
+const waiting = [
+  [428, 78],
+  [462, 212],
+  [372, 300],
+  [448, 400],
+  [330, 452],
+  [196, 420],
+  [84, 446],
+  [56, 310],
+];
+const route = [depot, ...visited].map(([x, y]) => `${x},${y}`).join(' ');
+---
+
+<Base lang={lang} description={t.description} path="">
+  <section class="hero wrap">
+    <div class="hero-text">
+      <h1 class="h-page">{t.headline}</h1>
+      <p class="lede">{t.lede}</p>
+    </div>
+
+    <div class="board-box" role="group" aria-label={t.boardLabel}>
+      <svg class="board-still" viewBox="0 0 520 520" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <polyline class="still-route" points={route}></polyline>
+        <line class="still-next" x1={visited[3][0]} y1={visited[3][1]} x2={waiting[0][0]} y2={waiting[0][1]}></line>
+        {waiting.map(([x, y]) => (
+          <circle class="still-waiting" cx={x} cy={y} r="9" />
+        ))}
+        {visited.map(([x, y], i) => <g>
+          <circle class="still-visited" cx={x} cy={y} r="11" />
+          <text class="still-number" x={x} y={y}>
+            {i + 1}
+          </text>
+        </g>)}
+        <rect class="still-depot" x={depot[0] - 10} y={depot[1] - 10} width="20" height="20" rx="3"></rect>
+      </svg>
+      <div class="board-notes">
+        {liveGames.length === 0 && <p class="tag">
+          <span class="lamp lamp--wait" aria-hidden="true" />
+          {t.boardSoon}
+        </p>}
+        <noscript><p class="tag">{t.boardNoScript}</p></noscript>
+      </div>
+      <HomeBoard client:only="react" lang={lang} />
+    </div>
+  </section>
+
+  <section class="games wrap" id="games" aria-labelledby="games-title">
+    <div class="section-head">
+      <h2 class="h-section" id="games-title">{t.games}</h2>
+      <p class="lede">{t.gamesLede}</p>
+    </div>
+
+    <ul class="grid">
+      {cards.map((card) => {
+        const Card = card.href ? 'a' : 'div';
+        return <li class:list={card.cell}>
+          <Card
+            class:list={['card', 'game', card.href ? 'is-open' : 'is-soon', card.id === 'lab' && 'is-lab']}
+            href={card.href}
+            style={card.series ? `--series: var(--series-${card.series})` : undefined}
+            aria-labelledby={card.href ? `card-${card.id}` : undefined}
+            aria-describedby={card.href ? `card-${card.id}-text card-${card.id}-status` : undefined}
+          >
+            <span class="glyph-tile">
+              <GameGlyph id={card.id} />
+            </span>
+            <div class="game-head">
+              <h3 class="h-card" id={`card-${card.id}`}>
+                {card.title}
+              </h3>
+              <span class="game-status" id={`card-${card.id}-status`}>
+                {card.game && card.href && <TodayBadge client:idle lang={lang} game={card.game} />}
+                {!card.href && <span class="tag">
+                  <span class="lamp lamp--wait" aria-hidden="true" />
+                  {t.soon}
+                </span>}
+              </span>
+            </div>
+            <div class="game-text" id={`card-${card.id}-text`}>
+              <p>{card.pitch}</p>
+              {card.news && <p class="news">
+                <span class="lamp" aria-hidden="true" />
+                <span>{card.news}</span>
+              </p>}
+            </div>
+            <p class="game-foot">
+              <span class="fineprint">
+                <Unbroken text={card.small} />
+              </span>
+              {card.href && <span class="play" aria-hidden="true"> {card.action} <span class="arrow">→</span> </span>}
+            </p>
+            {card.id === 'lab' && <span class="game-field">
+              <LabField />
+            </span>}
+          </Card>
+        </li>;
+      })}
+    </ul>
+  </section>
+
+  <section class="facts wrap" aria-labelledby="facts-title">
+    <h2 class="h-subsection" id="facts-title">{t.factsTitle}</h2>
+    <ul class="facts-list">
+      {t.facts.map((fact) => <li>
+        <h3 class="h-card">{fact.title}</h3>
+        <p>{fact.text}</p>
+      </li>)}
+    </ul>
+    <p>
+      <a class="link" href={page(lang, 'about')}>{t.more} <span class="arrow" aria-hidden="true">→</span></a>
+    </p>
+  </section>
+</Base>
+
+<style>
+  /* ── the first screen ─────────────────────────────────────────────────── */
+
+  .hero {
+    display: grid;
+    gap: var(--space-24);
+    padding-top: var(--flow-sm);
+  }
+
+  .hero-text {
+    display: grid;
+    gap: var(--space-16);
+    align-content: start;
+  }
+
+  @media (min-width: 1020px) {
+    .hero {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-48);
+      align-items: center;
+    }
+
+    .hero-text {
+      gap: var(--space-20);
+    }
+  }
+
+  /* The board's box: see the contract at the top of this file. On a phone the board stands between its title
+   * and its controls: the height follows the width, and its least is what these need beside a 240px board.
+   * From 640px the controls stand beside the board, and the height is fixed. */
+  .board-box {
+    position: relative;
+    display: grid;
+    min-height: clamp(500px, 140vw, 620px);
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--board-radius);
+    background-color: var(--board);
+    background-image:
+      linear-gradient(var(--board-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--board-grid) 1px, transparent 1px);
+    /* Whole pixels, so the lines stay sharp, and chosen so that no line stands next to the border, where it
+     * would look like a second one, at the widths phones, tablets and wide screens have. */
+    background-position: 21px 28px;
+    background-size: var(--space-40) var(--space-40);
+  }
+
+  @media (min-width: 640px) and (max-width: 1019px) {
+    .board-box {
+      min-height: 560px;
+      background-position-x: 11px;
+    }
+  }
+
+  @media (min-width: 1020px) {
+    .board-box {
+      min-height: 520px;
+    }
+  }
+
+  /* The board's root element (the island around it has no box of its own) takes the box's one cell and lies
+   * over the still drawing, which goes away as soon as the board is there. */
+  .board-box > :global(astro-island > *) {
+    position: relative;
+    z-index: 1;
+    grid-area: 1 / 1;
+  }
+
+  .board-box:has(> :global(astro-island > *)) > :is(.board-still, .board-notes) {
+    display: none;
+  }
+
+  /* Out of the flow, so the drawing fits the box and never sizes it. */
+  .board-still {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: var(--space-16);
+  }
+
+  .still-route {
+    fill: none;
+    stroke: var(--series-1);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.85;
+  }
+
+  .still-next {
+    stroke: var(--series-1);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 1 9;
+  }
+
+  .still-waiting {
+    fill: var(--idle);
+    stroke: var(--board);
+    stroke-width: 2.5;
+  }
+
+  .still-visited {
+    fill: var(--series-1);
+    stroke: var(--board);
+    stroke-width: 2.5;
+  }
+
+  /* In the drawing's own units (its viewBox), not a size of the page's type scale. */
+  .still-number {
+    fill: var(--board);
+    font-size: 12px;
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+
+  .still-depot {
+    fill: var(--ink);
+    stroke: var(--board);
+    stroke-width: 2.5;
+  }
+
+  .board-notes {
+    position: absolute;
+    bottom: var(--space-12);
+    left: var(--space-12);
+    display: grid;
+    gap: var(--space-6);
+    justify-items: start;
+  }
+
+  /* ── the games ────────────────────────────────────────────────────────── */
+
+  .games,
+  .facts {
+    padding-top: var(--flow-md);
+  }
+
+  .section-head {
+    display: grid;
+    gap: var(--space-12);
+    margin-bottom: var(--flow-sm);
+  }
+
+  /* One column on a phone, two from 640px, three from 1020px: there of two tracks each, so that two cards can
+   * share a row. The classes of the last cells fill the last rows (see `over` above). */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--flow-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (min-width: 640px) and (max-width: 1019px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .of-2-row {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 1020px) {
+    .grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .grid > li {
+      grid-column: span 2;
+    }
+
+    .grid > .of-3-half {
+      grid-column: span 3;
+    }
+
+    .grid > .of-3-rest {
+      grid-column: span 4;
+    }
+
+    .grid > .of-3-row {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* A card. On a phone the glyph stands beside the text, so eight cards stay a short list; from 640px it
+   * stands above. The status keeps its corner and its height, so a badge that arrives later moves nothing;
+   * only where a phone is too narrow for the title and the badge does the badge take a line under the title. */
+  .game {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'tile head'
+      'tile text'
+      'tile foot';
+    gap: var(--space-4) var(--space-16);
+    height: 100%;
+    padding: var(--space-20);
+  }
+
+  .game-head {
+    display: flex;
+    grid-area: head;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4) var(--space-12);
+  }
+
+  @media (min-width: 640px) {
+    .game-head {
+      display: contents;
+    }
+
+    .game {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto auto 1fr auto;
+      grid-template-areas:
+        'tile status'
+        'title title'
+        'text text'
+        'foot foot';
+      gap: var(--space-8) var(--space-12);
+      padding: var(--space-24);
+    }
+  }
+
+  /* An open card is a box on the surface colour, in its game's colour (--series), with a button. */
+  .is-open {
+    --tone: var(--series, var(--ink));
+    border-color: var(--line-strong);
+  }
+
+  /* A closed one is an outline on the page: no surface, no colour of its own, no button. */
+  .is-soon {
+    --tone: var(--muted);
+    --field-tone: var(--line-strong);
+    border-style: dashed;
+    border-color: var(--line-strong);
+    background: transparent;
+  }
+
+  .is-soon .h-card {
+    color: var(--ink-2);
+  }
+
+  .is-soon .game-text {
+    color: var(--muted);
+  }
+
+  /* The glyph on a wash of the card's tone. */
+  .glyph-tile {
+    --glyph-ground: color-mix(in srgb, var(--tone) 12%, var(--surface));
+    display: grid;
+    grid-area: tile;
+    place-items: center;
+    align-self: start;
+    width: var(--space-56);
+    height: var(--space-56);
+    border-radius: var(--radius);
+    background: var(--glyph-ground);
+    color: var(--tone);
+  }
+
+  .game-status {
+    display: flex;
+    grid-area: status;
+    align-items: flex-start;
+    justify-content: flex-end;
+    min-height: var(--space-28);
+  }
+
+  .is-soon .tag {
+    background: transparent;
+  }
+
+  .game .h-card {
+    grid-area: title;
+    align-self: center;
+  }
+
+  @media (min-width: 640px) {
+    .glyph-tile {
+      margin-bottom: var(--space-8);
+    }
+  }
+
+  .game-text {
+    display: grid;
+    grid-area: text;
+    gap: var(--space-10);
+    align-content: start;
+    color: var(--ink-2);
+    font-size: var(--text-ui);
+  }
+
+  /* What is special about the Lab, beside a lamp that sits on the first line. */
+  .news {
+    display: flex;
+    gap: var(--space-10);
+  }
+
+  .news .lamp {
+    margin-top: 0.5em;
+  }
+
+  .is-open .news {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .is-soon .news .lamp {
+    background: var(--idle);
+    box-shadow: none;
+  }
+
+  /* The small print beside the button: a long name wraps, and the button keeps the corner, so the buttons of a
+   * row of cards stand on one line. Where there is no room for both, the button takes a line of its own. */
+  .game-foot {
+    display: flex;
+    grid-area: foot;
+    flex-wrap: wrap;
+    align-items: center;
+    align-self: end;
+    gap: var(--space-8) var(--space-12);
+    padding-top: var(--space-8);
+  }
+
+  .game-foot .fineprint {
+    flex: 1 1 8rem;
+    line-height: 1.4;
+  }
+
+  .is-lab .fineprint {
+    flex-basis: 15rem;
+  }
+
+  /* The button of an open card. The whole card is the link, so the button follows the card's states. */
+  .play {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    align-self: end;
+    gap: var(--space-6);
+    margin-left: auto;
+    padding: var(--space-6) var(--space-12);
+    border: 1px solid var(--ink);
+    border-radius: var(--button-radius);
+    background: var(--ink);
+    color: var(--paper);
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    transition:
+      background 0.15s,
+      border-color 0.15s,
+      color 0.15s;
+  }
+
+  @media (hover: hover) {
+    .is-open:hover .play {
+      border-color: var(--go-ink);
+      background: var(--go-ink);
+      color: var(--surface);
+    }
+  }
+
+  .is-open:active .play {
+    border-color: var(--go-ink);
+    background: var(--go-ink);
+    color: var(--surface);
+  }
+
+  /* The Lab's drawing, to the card's edges: a band over the text on a phone, beside the text where the card
+   * spans more than one column, and left out where it is one column among others. It never sizes the card: the
+   * field shows the middle of the drawing, whatever the height of the two. */
+  .game-field {
+    position: relative;
+    grid-area: field;
+    overflow: hidden;
+    border-bottom: 1px solid var(--line);
+    background-color: var(--board);
+    background-image:
+      linear-gradient(var(--board-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--board-grid) 1px, transparent 1px);
+    /* As in the board's box: no line next to the border. */
+    background-position: 21px -1px;
+    background-size: var(--space-40) var(--space-40);
+  }
+
+  .game-field :global(.field) {
+    position: absolute;
+    top: 50%;
+    height: auto;
+    transform: translateY(-50%);
+  }
+
+  .is-soon .game-field {
+    background-color: transparent;
+  }
+
+  @media (max-width: 639px) {
+    .is-lab {
+      grid-template-rows: auto auto auto 1fr;
+      grid-template-areas:
+        'field field'
+        'tile head'
+        'tile text'
+        'tile foot';
+    }
+
+    .game-field {
+      height: 144px;
+      margin: calc(-1 * var(--space-20)) calc(-1 * var(--space-20)) var(--space-16);
+    }
+
+    .game-field :global(.field) {
+      height: 420px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .game-field {
+      display: none;
+      margin: calc(-1 * var(--space-24)) calc(-1 * var(--space-24)) calc(-1 * var(--space-24)) var(--space-12);
+      border-bottom: 0;
+      border-left: 1px solid var(--line);
+      background-position-y: 20px;
+    }
+  }
+
+  @media (min-width: 640px) and (max-width: 1019px) {
+    .of-2-row .is-lab {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 0.72fr);
+      grid-template-areas:
+        'tile status field'
+        'title title field'
+        'text text field'
+        'foot foot field';
+    }
+
+    .of-2-row .game-field {
+      display: block;
+    }
+  }
+
+  @media (min-width: 1020px) {
+    .is-lab {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 0.72fr);
+      grid-template-areas:
+        'tile status field'
+        'title title field'
+        'text text field'
+        'foot foot field';
+    }
+
+    .game-field {
+      display: block;
+    }
+  }
+
+  /* ── the facts ────────────────────────────────────────────────────────── */
+
+  .facts-list {
+    display: grid;
+    gap: var(--space-24);
+    margin: var(--space-24) 0 var(--space-32);
+    padding: 0;
+    list-style: none;
+  }
+
+  .facts-list li {
+    display: grid;
+    gap: var(--space-8);
+    align-content: start;
+    padding-top: var(--space-16);
+    border-top: 1px solid var(--ink);
+  }
+
+  .facts-list p {
+    color: var(--ink-2);
+    font-size: var(--text-ui);
+  }
+
+  @media (min-width: 760px) {
+    .facts-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-32);
+    }
+  }
+
+  /* The link under the facts is a 44px target. */
+  .facts .link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-6);
+    min-height: var(--tap);
+  }
+</style>

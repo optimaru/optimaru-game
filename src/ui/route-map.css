@@ -1,0 +1,39 @@
+/* The route map (RouteMap.tsx): a canvas that fills its box, under invisible buttons for the keyboard. */
+
+.rmap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  /* A long press on the map selects nothing and opens no menu. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.rmap-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* A tap is a tap at once (no wait for a double tap); a swipe on the map still scrolls the page. */
+  touch-action: manipulation;
+}
+
+/* One per mark that can be tapped, on top of it. The pointer goes through to the canvas, which picks the
+ * nearest mark; the keyboard and a screen reader land here. */
+.rmap-target {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  pointer-events: none;
+}
+
+.rmap-target:focus-visible {
+  outline: 2px solid var(--go-ink);
+  outline-offset: 1px;
+}

@@ -1,0 +1,14 @@
+---
+// A text whose names keep to one line: a hyphenated word does not part at its hyphen ("Apache-2.0"), nor a name
+// from its version ("Python 3.11"), nor either from the Korean particle behind it ("(Apache-2.0)를"). The
+// characters stay as they are written, so a sentence read or copied from the page is the sentence of the source.
+interface Props {
+  text: string;
+}
+
+const name = /((?:[\w.]*\w(?:-[\w.]*\w)+|(?:Version|License|Python|release) [\d.]*\d)(?:\)?[가-힣]+)?)/;
+// split() with one group: the text between the names at the even places, the names at the odd ones.
+const parts = Astro.props.text.split(name);
+---
+
+{parts.map((part, i) => (i % 2 ? <span class="nowrap">{part}</span> : part))}

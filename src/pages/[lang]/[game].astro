@@ -1,0 +1,104 @@
+---
+// The page of a game, one per live catalog entry and language: the board with everything around it
+// (src/ui/GamePage.tsx) in boxes whose sizes are known before the script runs, and "about this problem" as plain
+// HTML for readers and search engines. The page's <h1> comes with the board; until the script runs, and where
+// none runs, it is in the skeleton. A game that is registered but still 'soon' has its page on the dev server
+// only, so it can be built before it opens.
+import ExternalLink from '@/components/ExternalLink.astro';
+import type { GameId } from '@/games/catalog';
+import { catalog, catalogEntry } from '@/games/catalog';
+import { games, loadGame } from '@/games/registry';
+import type { Lang } from '@/i18n';
+import { locales } from '@/i18n';
+import Base from '@/layouts/Base.astro';
+import { moduleUseCase } from '@/lib/engine/types';
+import GamePage from '@/ui/GamePage';
+import { ShellSkeleton } from '@/ui/GameShell';
+
+export function getStaticPaths() {
+  const open = catalog.filter((game) => game.status === 'live' || (import.meta.env.DEV && games[game.id]));
+  return locales.flatMap((lang) => open.map((game) => ({ params: { lang, game: game.id } })));
+}
+
+const lang = Astro.params.lang as Lang;
+const id = Astro.params.game as GameId;
+const entry = catalogEntry(id);
+const { model, aspect = 1 } = await loadGame(id);
+
+const t = {
+  en: {
+    noScript: 'The game needs JavaScript to run.',
+    about: 'About this problem',
+    name: 'In textbooks',
+    useCase: 'The optimaru use case that solves it, in Python',
+    source: 'The engine on GitHub',
+  },
+  ko: {
+    noScript: '게임을 실행하려면 JavaScript가 필요합니다.',
+    about: '이 문제에 대하여',
+    name: '교과서에서 부르는 이름',
+    useCase: '이 문제를 푸는 optimaru 유스케이스 (Python)',
+    source: 'GitHub의 엔진 소스',
+  },
+}[lang];
+
+const docs = `https://developers.optimaru.com/docs/python/${moduleUseCase[model.module as keyof typeof moduleUseCase]}/?lang=${lang}`;
+---
+
+<Base lang={lang} title={entry.title[lang]} description={entry.pitch[lang]} path={id}>
+  <div class="game wrap" data-game-page={id}>
+    <noscript><p class="tag">{t.noScript}</p></noscript>
+    <GamePage client:only="react" lang={lang} id={id} aspect={aspect}>
+      <ShellSkeleton slot="fallback" lang={lang} id={id} aspect={aspect} />
+    </GamePage>
+  </div>
+
+  <section class="section" aria-labelledby="about-title">
+    <div class="about wrap">
+      <h2 class="h-subsection" id="about-title">{t.about}</h2>
+      <div class="prose">
+        {(model.text.about[lang] as readonly string[]).map((paragraph) => <p>{paragraph}</p>)}
+        <p class="about-links">
+          <span>{t.name}: {entry.problem[lang]}</span>
+          <ExternalLink lang={lang} href={docs}>{t.useCase}</ExternalLink>
+          <ExternalLink lang={lang} href="https://github.com/optimaru/optimaru">{t.source}</ExternalLink>
+        </p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // The game's code is asked for at once, beside the page's own scripts and not after them.
+  import type { GameId } from '@/games/catalog';
+  import { loadGame } from '@/games/registry';
+
+  const id = document.querySelector<HTMLElement>('[data-game-page]')?.dataset.gamePage;
+  // A failure shows up where the page asks for the game (src/ui/GamePage.tsx).
+  if (id) loadGame(id as GameId).catch(() => {});
+</script>
+
+<style>
+  .game {
+    display: grid;
+    gap: var(--space-12);
+    padding-top: var(--space-16);
+  }
+
+  .about {
+    display: grid;
+    gap: var(--space-20);
+  }
+
+  .about-links {
+    display: grid;
+    gap: var(--space-6);
+    justify-items: start;
+  }
+
+  @media (min-width: 900px) {
+    .game {
+      padding-top: var(--space-24);
+    }
+  }
+</style>

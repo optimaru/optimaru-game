@@ -1,0 +1,11 @@
+{
+  "description": "Vehicle routing as a capacitated VRP with time windows (RoutingProblem in src/lib/engine/types.ts).",
+  "wrapper": "routing.cpp",
+  "includeRoot": "optimaru/vehicle_routing/cpp",
+  "sources": [
+    "optimaru/vehicle_routing/cpp/vrp/solver.cpp",
+    "optimaru/vehicle_routing/cpp/vrp/score/calculation/score_calculator.cpp",
+    "optimaru/vehicle_routing/cpp/vrp/move/custom/visit_insertion.cpp",
+    "optimaru/vehicle_routing/cpp/vrp/move/custom/group_moves.cpp"
+  ]
+}

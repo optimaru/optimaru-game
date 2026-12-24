@@ -1,0 +1,82 @@
+{
+  "module": "jobshop",
+  "optimaru": {
+    "version": "0.20.0",
+    "tag": "v0.20.0",
+    "commit": "aeed3afbd716ea9a3bb699b170234efa5847e97e"
+  },
+  "emscripten": {
+    "version": "7.0.5",
+    "revision": "8a4769663e53a3b44b1da03809cb079b45e032a4"
+  },
+  "inputHash": "41b8c41d8b1a01638644731a0b1a53173999e1cd1564afd24d7e389282de859f",
+  "flags": {
+    "compile": [
+      "-std=c++17",
+      "-O2",
+      "-DNDEBUG",
+      "-fwasm-exceptions",
+      "-fno-strict-aliasing",
+      "-ffp-contract=off",
+      "-Wall",
+      "-Wextra"
+    ],
+    "link": [
+      "-O2",
+      "-fwasm-exceptions",
+      "-lembind",
+      "--no-entry",
+      "-sMODULARIZE=1",
+      "-sEXPORT_ES6=1",
+      "-sENVIRONMENT=web,worker,node",
+      "-sFILESYSTEM=0",
+      "-sALLOW_MEMORY_GROWTH=1",
+      "-sMAXIMUM_MEMORY=2147483648",
+      "-sSTACK_SIZE=1048576",
+      "-Wl,--stack-first",
+      "-sASSERTIONS=0",
+      "-sDYNAMIC_EXECUTION=0",
+      "-sSUPPORT_LONGJMP=0",
+      "-sINCOMING_MODULE_JS_API=instantiateWasm,locateFile,wasmBinary,print,printErr",
+      "-sEXPORTED_RUNTIME_METHODS=[]"
+    ]
+  },
+  "sources": {
+    "wrapper": [
+      "jobshop.cpp"
+    ],
+    "shared": [
+      "common.hpp",
+      "ext/optimaru/ext/run.hpp"
+    ],
+    "engine": [
+      "optimaru/project_job_scheduling/cpp/pjs/solver.cpp",
+      "optimaru/project_job_scheduling/cpp/pjs/score/calculation/score_calculator.cpp"
+    ]
+  },
+  "runtimeLibraries": [
+    "libc",
+    "libc++-legacyexcept",
+    "libc++abi-legacyexcept",
+    "libclang_rt.builtins",
+    "libdlmalloc",
+    "libembind-rtti",
+    "libemcc",
+    "libnoexit",
+    "libunwind-legacyexcept"
+  ],
+  "files": {
+    "jobshop.mjs": {
+      "bytes": 29286,
+      "gzip": 8685,
+      "brotli": 7913,
+      "sha256": "f2e7e41667d302ebbd718f476fdd8975b924b9984f8b18247cec8ac458fa0686"
+    },
+    "jobshop.wasm": {
+      "bytes": 324988,
+      "gzip": 126954,
+      "brotli": 103101,
+      "sha256": "c59784ec3b03151a46cb0ebdc83290f361b57088b663045fc02b5ffea86da266"
+    }
+  }
+}

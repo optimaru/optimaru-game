@@ -1,0 +1,112 @@
+/* The two numbers (Status.tsx). The rows of both sides have fixed heights: a caption, the number, one line. */
+
+.status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-12);
+}
+
+/* The rule on top is in the colour the side has on the board. */
+.status-cell {
+  display: grid;
+  grid-template-rows: auto 2.5rem 1.5rem;
+  align-items: center;
+  min-width: 0;
+  padding-top: var(--space-6);
+  border-top: 3px solid var(--gs-mine, var(--ink));
+  container-type: inline-size;
+}
+
+.status-cell--engine {
+  border-top-color: var(--go);
+}
+
+.status-who {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.status-number {
+  position: relative;
+  /* As large as the cell takes: "1,234.5 km" fits a cell of 150px. */
+  font-size: clamp(1.25rem, 17cqi, 2.125rem);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.status-sealed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  font-weight: 550;
+  line-height: 1.3;
+}
+
+.status-sealed .icon {
+  flex: none;
+  color: var(--muted);
+}
+
+.status-sub {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.5rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-gap,
+.status-lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  max-width: 100%;
+}
+
+/* Room for the ring of the lamp, which the line would cut off. */
+.status-lamp {
+  padding-left: 3px;
+}
+
+.status-gap {
+  color: var(--ink-2);
+}
+
+.status-gap strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.status-broken {
+  color: var(--danger);
+  font-weight: 550;
+}
+
+/* While the engine's replay is past the player's number: in words, and in its green. */
+.status-ahead,
+.status-cell[data-ahead] .status-number {
+  color: var(--go-ink);
+}
+
+/* The rank in words stands beside the squares where the cell has room for it, and is always read out. */
+@container (max-width: 209px) {
+  .status-words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

@@ -1,0 +1,196 @@
+---
+// A diagnostic page, linked from nowhere and kept out of search results: does the engine work in this browser?
+// It solves the sample of every module (src/lib/engine/samples/) through getEngine(), as the games do, and tries
+// what the client promises (cancel, solves side by side, refusals). tests/e2e/engine.spec.ts opens it, waits for
+// #verdict and compares each fingerprint with the one Node computes. English only: it is a tool, not a page of
+// the site.
+import Base from '@/layouts/Base.astro';
+---
+
+<Base
+  lang="en"
+  title="Engine check"
+  description="Runs every engine module of this site in your browser and says whether it works."
+  path=""
+  perLanguage={false}
+>
+  <div class="wrap page">
+    <h1 class="h-page">Engine check</h1>
+    <p id="verdict" class="verdict" data-state="running" role="status">
+      <span class="lamp lamp--off" aria-hidden="true"></span>
+      <span class="verdict-text">Running</span>
+    </p>
+    <noscript><p>This page needs JavaScript.</p></noscript>
+
+    <h2 class="h-card">Modules</h2>
+    <ul id="modules" class="lines"></ul>
+    <h2 class="h-card">Client</h2>
+    <ul id="client" class="lines"></ul>
+    <p class="fineprint" id="device"></p>
+
+    <template id="line">
+      <li class="line" data-state="running">
+        <span class="lamp lamp--off" aria-hidden="true"></span>
+        <span class="line-name"></span>
+        <span class="line-state">running</span>
+        <span class="line-text num"></span>
+      </li>
+    </template>
+  </div>
+</Base>
+
+<script>
+  import type { SampleFiles } from '@/lib/engine/check';
+  import { checkModule, clientChecks } from '@/lib/engine/check';
+  import type { EngineModuleId, EngineSample } from '@/lib/engine';
+  import { getEngine } from '@/lib/engine';
+
+  type State = 'running' | 'ok' | 'failed';
+  const lamps: Record<State, string> = { running: 'lamp--off', ok: '', failed: 'lamp--danger' };
+
+  function byId(id: string): HTMLElement {
+    const element = document.getElementById(id);
+    if (!element) throw new Error(`#${id} is missing`);
+    return element;
+  }
+
+  function light(parent: Element, state: State): void {
+    const lamp = parent.querySelector('.lamp');
+    if (lamp) lamp.className = `lamp ${lamps[state]}`.trim();
+  }
+
+  /** Adds a line to a list and returns the way to end it. */
+  function addLine(
+    list: HTMLElement,
+    name: string
+  ): (state: State, text: string, data?: Record<string, string>) => void {
+    const template = byId('line') as HTMLTemplateElement;
+    const line = (template.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLElement;
+    const part = (selector: string): Element => line.querySelector(selector) as Element;
+    part('.line-name').textContent = name;
+    list.append(line);
+    return (state, text, data = {}) => {
+      Object.assign(line.dataset, data, { state });
+      light(line, state);
+      part('.line-state').textContent = state;
+      part('.line-text').textContent = text;
+    };
+  }
+
+  const messageOf = (problem: unknown): string => (problem instanceof Error ? problem.message : String(problem));
+
+  async function run(): Promise<{ total: number; failed: number }> {
+    const files: SampleFiles = import.meta.glob('../lib/engine/samples/*.ts', { import: 'default' });
+    const engine = getEngine();
+    let total = 0;
+    let failed = 0;
+
+    const samples = Object.entries(files).map(([file, load]) => {
+      const module = file.replace(/^.*\/|\.ts$/g, '') as EngineModuleId;
+      return { module, load, end: addLine(byId('modules'), module) };
+    });
+    for (const { module, load, end } of samples) {
+      total += 1;
+      try {
+        const seen = await checkModule(engine, module, (await load()) as EngineSample<typeof module>);
+        const { hard, medium, soft } = seen.score;
+        end(
+          'ok',
+          `optimaru ${seen.engineVersion} · score ${hard} / ${medium} / ${soft} · ${seen.steps} steps · ` +
+            `${seen.bests} new bests · ${seen.solveMs.toFixed(0)} ms, loaded in ${seen.loadMs.toFixed(0)} ms · ` +
+            seen.fingerprint,
+          { module, fingerprint: seen.fingerprint, engine: seen.engineVersion, soft: String(soft) }
+        );
+      } catch (problem) {
+        failed += 1;
+        end('failed', messageOf(problem), { module });
+      }
+    }
+
+    const trial = samples.find(({ module }) => module === 'routing') ?? samples[0];
+    if (!trial) throw new Error('there is no sample to try');
+    const checks = clientChecks(engine, trial.module, (await trial.load()) as EngineSample<typeof trial.module>);
+    const lines = checks.map(({ name, run }) => ({ run, end: addLine(byId('client'), name) }));
+    for (const { run, end } of lines) {
+      total += 1;
+      try {
+        end('ok', await run());
+      } catch (problem) {
+        failed += 1;
+        end('failed', messageOf(problem));
+      }
+    }
+    return { total, failed };
+  }
+
+  function conclude(passed: boolean, text: string): void {
+    const verdict = byId('verdict');
+    light(verdict, passed ? 'ok' : 'failed');
+    (verdict.querySelector('.verdict-text') as Element).textContent = text;
+    verdict.dataset.state = passed ? 'passed' : 'failed';
+  }
+
+  byId('device').textContent =
+    `${navigator.hardwareConcurrency || 'An unknown number of'} cores. ${navigator.userAgent}`;
+  run().then(
+    ({ total, failed }) =>
+      conclude(failed === 0, failed === 0 ? `All ${total} checks passed` : `${failed} of ${total} checks failed`),
+    (problem) => conclude(false, messageOf(problem))
+  );
+</script>
+
+<style>
+  .page {
+    padding-top: var(--flow-md);
+    padding-bottom: var(--flow-md);
+  }
+
+  .verdict {
+    display: flex;
+    align-items: center;
+    gap: var(--space-10);
+    margin: var(--space-16) 0 var(--space-32);
+    font-weight: 550;
+  }
+
+  .lines {
+    margin: var(--space-12) 0 var(--space-32);
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--ink);
+  }
+
+  .line {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: start;
+    column-gap: var(--space-10);
+    padding: var(--space-12) 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* Beside the first line of the name. */
+  .line .lamp {
+    margin-top: 0.6em;
+  }
+
+  .line-name {
+    font-weight: 550;
+  }
+
+  .line-state {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .line-text {
+    grid-column: 2 / -1;
+    color: var(--ink-2);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+
+  .line-text:empty {
+    display: none;
+  }
+</style>

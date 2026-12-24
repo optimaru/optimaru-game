@@ -1,0 +1,10 @@
+{
+  "description": "Knapsack as the plain 0/1 knapsack with one weight limit (KnapsackProblem in src/lib/engine/types.ts).",
+  "wrapper": "knapsack.cpp",
+  "includeRoot": "optimaru/knapsack/cpp",
+  "sources": [
+    "optimaru/knapsack/cpp/ks/solver.cpp",
+    "optimaru/knapsack/cpp/ks/construct/construction.cpp",
+    "optimaru/knapsack/cpp/ks/score/calculation/score_calculator.cpp"
+  ]
+}

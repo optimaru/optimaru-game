@@ -1,0 +1,73 @@
+---
+// The page a host serves for an address that does not exist. There is one such page for the whole site, so it
+// speaks both languages, each with a way back to its home page. The frame around it is the English one.
+import type { Lang } from '@/i18n';
+import { htmlLang, locales } from '@/i18n';
+import Base from '@/layouts/Base.astro';
+import { page } from '@/lib/paths';
+
+const t: Record<Lang, { title: string; text: string; home: string }> = {
+  en: { title: 'Page not found', text: 'There is no page at this address.', home: 'Go to the games' },
+  ko: { title: '페이지를 찾을 수 없습니다', text: '이 주소에는 페이지가 없습니다.', home: '게임으로 가기' },
+};
+---
+
+<Base lang="en" title={t.en.title} description={t.en.text} path="" perLanguage={false}>
+  <div class="wrap page">
+    <p class="code-number num" aria-hidden="true">404</p>
+    <div class="both">
+      {locales.map((lang, index) => {
+        const Title = index === 0 ? 'h1' : 'h2';
+        return <section lang={htmlLang[lang]}>
+          <Title class="h-subsection">{t[lang].title}</Title>
+          <p class="muted">{t[lang].text}</p>
+          <p>
+            <a class="btn" href={page(lang)} data-lang={lang}>
+              {t[lang].home}
+            </a>
+          </p>
+        </section>;
+      })}
+    </div>
+  </div>
+</Base>
+
+<style>
+  .page {
+    padding-top: var(--flow-md);
+    padding-bottom: var(--flow-sm);
+  }
+
+  .code-number {
+    color: var(--muted);
+    font-size: var(--text-small);
+    font-weight: 550;
+    letter-spacing: 0.06em;
+  }
+
+  .both {
+    display: grid;
+    gap: var(--space-40);
+    margin-top: var(--space-16);
+  }
+
+  @media (min-width: 760px) {
+    .both {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      max-width: 880px;
+    }
+  }
+
+  section {
+    display: grid;
+    gap: var(--space-12);
+    align-content: start;
+    justify-items: start;
+    padding-top: var(--space-20);
+    border-top: 1px solid var(--ink);
+  }
+
+  section p:last-child {
+    margin-top: var(--space-8);
+  }
+</style>

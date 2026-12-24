@@ -1,0 +1,7 @@
+/* Today's result on a game's card (TodayBadge.tsx). */
+
+.today-badge {
+  gap: var(--space-8);
+  color: var(--ink);
+  font-weight: 600;
+}

@@ -1,0 +1,576 @@
+/* optimaru play: the fonts, the element defaults and the shared classes.
+ *
+ * The look is optimaru.com's: the same tokens (tokens.css), the same type scale, the same buttons and cards.
+ * A page or a component writes no colour, font size, radius or shadow by hand: it takes a token, and a class
+ * from this file where one fits. Media queries use the homepage's list only: min-width 640, 760, 900, 1020,
+ * 1180 (max-width is one less). Base.astro imports this file, so every page has it.
+ *
+ * THE CLASSES (React components use the same names through className)
+ *
+ * Layout
+ *   .wrap             the page column: at most --wrap wide, with the gutters on both sides
+ *   .section          a band of a page: its space above and below
+ *   .actions          a row of buttons that wraps
+ *
+ * Headings (the tag says the level, the class says the size)
+ *   .h-display        the largest line a page can have
+ *   .h-page           a page's title
+ *   .h-section        a section's title
+ *   .h-subsection     a title inside a section
+ *   .h-card           the title of a card or of a small block
+ *
+ * Text
+ *   .lede             the paragraph under a title
+ *   .label            a small heading over a group, a caption beside a value
+ *   .muted            secondary text
+ *   .fineprint        small print under a board, a table or a paragraph
+ *   .num              figures that line up (tabular); table, dd, time and output have it already
+ *   .prose            running text: paragraphs, lists and sub-headings get their spacing, links turn green
+ *   .text-link        a link inside a sentence, in green
+ *   .link             a link standing on its own; put <span class="arrow">→</span> inside for the arrow
+ *   .code             a block of code or a command (on <pre>)
+ *
+ * Buttons (on <button> or <a>; at least --button-height high, which is 44px wherever a finger may tap)
+ *   .btn              the primary button: ink
+ *   .btn--ghost       the secondary button: outlined
+ *   .btn--go          the green action: start, submit, play. One per view.
+ *                     A button that cannot be used now takes `disabled` or aria-disabled="true".
+ *
+ * Surfaces and marks
+ *   .card             a box on the surface colour; on <a> the whole card is the link
+ *   .tag              a small bordered chip: a status, a kind. .tags lays several out in a row.
+ *   .lamp             the lit dot: green by default (done, live, ready)
+ *   .lamp--wait       amber: not there yet
+ *   .lamp--danger     red: a broken rule
+ *   .lamp--off        grey: nothing yet
+ *
+ * Helpers
+ *   .nowrap           a name or a number that keeps to one line (src/components/Unbroken.astro sets it in a text)
+ *   .visually-hidden  read by screen readers, not drawn
+ *
+ * States are not told apart by colour alone: a lamp stands next to its word.
+ */
+
+@import './tokens.css';
+
+/* Self-hosted fonts, both OFL-1.1 (THIRD-PARTY-LICENSES). Wanted Sans ships unicode-range slices, so a page
+ * downloads only the Hangul it uses. IBM Plex Mono is for code, commands and identifiers, not for figures. */
+@import 'wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+@import '@fontsource/ibm-plex-mono/latin-600.css';
+
+/* ── element defaults ───────────────────────────────────────────────────── */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  /* Form controls and scroll bars follow the theme, as the tokens do. */
+  color-scheme: light dark;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* The bar is sticky: an anchor (#games) lands below it. */
+  scroll-padding-top: calc(var(--header-h) + var(--space-20));
+  line-height: 1.6;
+  /* The grey flash of a tap is replaced by each control's own :active state. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Smooth only after load (Base.astro adds the class). The jump to the #fragment a page is opened with stays
+ * instant: a smooth one is measured before the web fonts arrive and stops short of its target. */
+@media (prefers-reduced-motion: no-preference) {
+  html.loaded {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Korean breaks between words, not inside them, and wants more room between lines. The attribute, not
+ * :lang(), so the rule sits on the one element that names the language (the page, or a Korean part of an
+ * English page) and everything inside inherits it. */
+[lang|='ko'] {
+  word-break: keep-all;
+  line-height: 1.7;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-prose);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-kerning: normal;
+}
+
+img,
+svg,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* No wait for a double tap on anything that is tapped. */
+a,
+button,
+summary,
+label,
+input,
+select,
+[role='button'] {
+  touch-action: manipulation;
+}
+
+/* An element with the attribute stays hidden whatever display its class sets. */
+[hidden] {
+  display: none !important;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+/* Hangul is set tighter by the face already; heavy negative tracking makes it clot. */
+:is(h1, h2, h3, h4):lang(ko) {
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+pre {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration-color: var(--go);
+}
+
+/* --chrome is dark in both themes, so it reads on the green in both. */
+::selection {
+  background: var(--go);
+  color: var(--chrome);
+}
+
+/* The focus ring is --go-ink, not --go: on the light page --go has a contrast of about 2:1, and a ring that
+ * says where the keyboard is needs 3:1. */
+:focus-visible {
+  outline: 2px solid var(--go-ink);
+  outline-offset: 2px;
+}
+
+/* Figures that line up in tables, scores and timings without switching to mono. */
+.num,
+table,
+dd,
+time,
+output {
+  font-variant-numeric: tabular-nums;
+}
+
+pre,
+code,
+kbd,
+samp {
+  font-family: var(--font-mono);
+}
+
+/* ── layout ─────────────────────────────────────────────────────────────── */
+
+.wrap {
+  width: 100%;
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+/* Grid and flex children default to min-width: auto and are pushed wider by a long line (code, a URL).
+ * Let them shrink, so the page never scrolls sideways. */
+.wrap :where(div, section, figure, aside, form, dl, ol, ul, li, a, pre) {
+  min-width: 0;
+}
+
+.section {
+  padding: var(--flow-lg) 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-10);
+}
+
+/* ── headings ───────────────────────────────────────────────────────────── */
+
+.h-display {
+  font-size: clamp(38px, 6.2vw, 76px);
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+
+/* Hangul glyphs are full-width: a smaller size keeps a line of the title on one line. */
+.h-display:lang(ko) {
+  font-size: clamp(34px, 5.2vw, 64px);
+  letter-spacing: -0.02em;
+  line-height: 1.14;
+}
+
+.h-page {
+  font-size: clamp(2.125rem, 5vw, 3.75rem);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.h-page:lang(ko) {
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.h-section {
+  font-size: clamp(28px, 3.6vw, 44px);
+  letter-spacing: -0.03em;
+}
+
+.h-section:lang(ko) {
+  letter-spacing: -0.01em;
+}
+
+.h-subsection {
+  font-size: clamp(1.2rem, 2.2vw, 1.6rem);
+  line-height: 1.3;
+}
+
+.h-card {
+  font-size: var(--text-title);
+  line-height: 1.3;
+}
+
+/* ── text ───────────────────────────────────────────────────────────────── */
+
+.lede {
+  max-width: 62ch;
+  color: var(--ink-2);
+  font-size: clamp(18px, 1.6vw, 20px);
+}
+
+.label {
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 550;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.fineprint {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.text-link,
+.prose a:not(.btn) {
+  color: var(--go-ink);
+  text-decoration-color: currentColor;
+}
+
+.text-link:hover,
+.prose a:not(.btn):hover {
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 2px;
+}
+
+.link {
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.arrow {
+  display: inline-block;
+  transition: transform 0.15s;
+}
+
+a:hover > .arrow,
+.btn:hover > .arrow,
+a.card:hover .arrow {
+  transform: translateX(3px);
+}
+
+/* Running text: a column narrow enough to read, with the space between its parts. */
+.prose {
+  max-width: 68ch;
+  color: var(--ink-2);
+}
+
+.prose > * + * {
+  margin-top: var(--space-16);
+}
+
+.prose > :is(h2, h3, h4) {
+  color: var(--ink);
+}
+
+.prose > * + :is(h2, h3) {
+  margin-top: var(--space-48);
+}
+
+.prose > * + h4 {
+  margin-top: var(--space-32);
+}
+
+.prose :is(ul, ol) {
+  margin-bottom: 0;
+  padding-left: var(--space-20);
+}
+
+.prose li + li {
+  margin-top: var(--space-8);
+}
+
+.prose strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+code {
+  font-size: 0.92em;
+}
+
+.code {
+  padding: var(--space-16) var(--space-20);
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  line-height: 1.7;
+}
+
+.code code {
+  font-size: inherit;
+}
+
+/* ── buttons ────────────────────────────────────────────────────────────── */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-10);
+  min-width: var(--button-height);
+  min-height: var(--button-height);
+  padding: var(--space-6) var(--button-padding);
+  border: 1px solid var(--ink);
+  border-radius: var(--button-radius);
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 var(--text-small) / 1.3 var(--font-sans);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.btn--ghost {
+  border-color: var(--line-strong);
+  background: transparent;
+  color: var(--ink);
+}
+
+.btn--go {
+  border-color: var(--go-ink);
+  background: var(--go-ink);
+  color: var(--surface);
+}
+
+/* Hover only where a pointer hovers: on a touch screen :hover stays after the tap and reads as a state. */
+@media (hover: hover) {
+  .btn:hover {
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .btn--ghost:hover {
+    border-color: var(--ink);
+  }
+
+  .btn--go:hover {
+    background: color-mix(in srgb, var(--go-ink) 86%, var(--ink));
+    color: var(--surface);
+  }
+}
+
+/* The press itself, for a finger and a mouse alike. */
+.btn:active {
+  border-color: var(--ink-2);
+  background: var(--ink-2);
+  color: var(--paper);
+}
+
+.btn--ghost:active {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink);
+}
+
+.btn--go:active {
+  border-color: var(--go-ink);
+  background: color-mix(in srgb, var(--go-ink) 72%, var(--ink));
+  color: var(--surface);
+}
+
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* ── surfaces and marks ─────────────────────────────────────────────────── */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-24);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+a.card {
+  height: 100%;
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+
+a.card:active {
+  border-color: var(--ink);
+}
+
+@media (hover: hover) {
+  a.card:hover {
+    border-color: var(--ink);
+  }
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-4) var(--space-8);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lamp {
+  display: inline-block;
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: 50%;
+  background: var(--go);
+  box-shadow: var(--ring-go);
+}
+
+.lamp--wait {
+  background: var(--wait);
+  box-shadow: var(--ring-wait);
+}
+
+.lamp--danger {
+  background: var(--danger);
+  box-shadow: var(--ring-danger);
+}
+
+.lamp--off {
+  background: var(--idle);
+  box-shadow: none;
+}
+
+/* ── helpers ────────────────────────────────────────────────────────────── */
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+
+/* ── motion ─────────────────────────────────────────────────────────────── */
+
+/* Someone who asked for less motion gets the end state at once: every animation and transition on the site,
+ * the games' included, is cut to nothing here. A game still has to make sense without its animation. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

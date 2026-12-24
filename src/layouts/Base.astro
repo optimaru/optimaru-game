@@ -1,0 +1,175 @@
+---
+// The page frame: <head>, the skip link, the bar, <main>, the footer. Every page uses it.
+// The props are a contract with the pages (src/pages/**); extend them, do not rename them.
+//
+// A page gets, from its `lang` and `path` alone: its canonical address, the links to its other-language
+// version (hreflang), the share tags with the language's image, and the language menu's targets. Every address
+// goes through src/lib/paths.ts, so the site also works under a sub-path. The slot is the content of <main>;
+// the named slot "head" adds tags to <head> (a preload, a page's own structured data).
+import '@/styles/global.css';
+import fontFaces from 'wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css?raw';
+import latinFont from 'wanted-sans/fonts/webfonts/variable/split/woff2/WantedSansVariable.split.90.woff2?url';
+import tokens from '@/styles/tokens.css?raw';
+import Footer from '@/components/Footer.astro';
+import Header from '@/components/Header.astro';
+import { LANG_STORAGE_KEY, SITE_NAME, tagline } from '@/components/shell';
+import type { Lang } from '@/i18n';
+import { defaultLocale, htmlLang, locales } from '@/i18n';
+import { asset, BASE, page } from '@/lib/paths';
+
+interface Props {
+  lang: Lang;
+  /** The page's own title; the layout appends the site name. Omit on the home page. */
+  title?: string;
+  /** One or two sentences for search results and link previews. */
+  description: string;
+  /** The page's path below the language, without slashes at the ends: '' (home), 'round-trip', 'lab'. */
+  path: string;
+  /**
+   * False for a page that exists once and not once per language (the 404 page): it gets no canonical address
+   * and no hreflang, it is kept out of search results, and the language menu leads to the home pages.
+   */
+  perLanguage?: boolean;
+}
+
+const { lang, title, description, path, perLanguage = true } = Astro.props;
+
+const capitalized = (text: string) => text[0].toUpperCase() + text.slice(1);
+const fullTitle = title ? `${title} · ${SITE_NAME}` : `${SITE_NAME} — ${tagline[lang]}`;
+const absolute = (url: string) => new URL(url, Astro.site).href;
+const canonical = absolute(page(lang, path));
+// The x-default of a page is its English version, except on the home page, where it is "/": the page that
+// sends a visitor to their language is the kind of page x-default is for.
+const xDefault = absolute(path === '' ? BASE : page(defaultLocale, path));
+// The menus lead to this page in the other language, or to the home pages where there is no such page.
+const languagePath = perLanguage ? path : '';
+
+// Only the production build is indexed (PUBLIC_SITE_ENV=prod): a preview serves the same pages.
+const indexable = import.meta.env.PUBLIC_SITE_ENV === 'prod' && perLanguage;
+
+// The share image of each language (scripts/og-image.mjs).
+const ogImage = absolute(asset(`og-${lang}.png`));
+const ogImageAlt = `${SITE_NAME}: ${capitalized(tagline[lang])}`;
+const ogLocale: Record<Lang, string> = { en: 'en_US', ko: 'ko_KR' };
+
+// The browser's own bar takes the colour of the site's bar, --surface, in each theme. A <meta> tag cannot
+// read a CSS variable, so the two values are read from tokens.css here.
+const surface = (() => {
+  const dark = tokens.indexOf('@media (prefers-color-scheme: dark)');
+  const read = (css: string) => /--surface:\s*([^;]+);/.exec(css)?.[1].trim();
+  const values = { light: read(tokens.slice(0, dark)), dark: read(tokens.slice(dark)) };
+  if (dark < 0 || !values.light || !values.dark) throw new Error('Base: tokens.css has no --surface for both themes');
+  return values;
+})();
+
+// The one slice of Wanted Sans that every page uses, in both languages: Latin letters, digits and arrows. The
+// browser is told of it before it has read the stylesheet, so the text gets its final font sooner and lines
+// break once. The package numbers its slices: this says so when a new version numbers them differently.
+if (!/split\.90\.woff2[^}]*unicode-range:\s*U\+0000-00FF/.test(fontFaces)) {
+  throw new Error('Base: slice 90 of Wanted Sans is not the Latin one any more: preload the slice that is');
+}
+
+const t = {
+  en: { skip: 'Skip to the content' },
+  ko: { skip: '본문으로 건너뛰기' },
+}[lang];
+---
+
+<!doctype html>
+<html lang={htmlLang[lang]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {!indexable && <meta name="robots" content="noindex" />}
+    {perLanguage && <link rel="canonical" href={canonical} />}
+    {perLanguage &&
+      locales.map((to) => <link rel="alternate" hreflang={htmlLang[to]} href={absolute(page(to, path))} />)}
+    {perLanguage && <link rel="alternate" hreflang="x-default" href={xDefault} />}
+    <link rel="preload" href={latinFont} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href={asset('favicon.svg')} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={asset('apple-touch-icon.png')} />
+    <meta name="theme-color" content={surface.light} media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content={surface.dark} media="(prefers-color-scheme: dark)" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    {perLanguage && <meta property="og:url" content={canonical} />}
+    <meta property="og:locale" content={ogLocale[lang]} />
+    {perLanguage &&
+      locales.filter((to) => to !== lang).map((to) => <meta property="og:locale:alternate" content={ogLocale[to]} />)}
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
+
+    {/* Smooth scrolling starts after load, so the jump to a #fragment on arrival is instant (global.css). */}
+    <script is:inline>
+      addEventListener('load', () => document.documentElement.classList.add('loaded'));
+    </script>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link btn" href="#main">{t.skip}</a>
+    <Header lang={lang} path={perLanguage ? path : null} languagePath={languagePath} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer lang={lang} languagePath={languagePath} />
+
+    {/* A click on a language link (data-lang: the menus, the folded menu, the 404 page) is the visitor's
+         choice: remember it where "/" reads it, and carry the page's ?query and #fragment over, so a puzzle
+         number in the address survives the switch. Inline, so it does not wait for the page's bundles. */}
+    <script is:inline define:vars={{ key: LANG_STORAGE_KEY }}>
+      document.addEventListener('click', (event) => {
+        const link = event.target instanceof Element ? event.target.closest('a[data-lang]') : null;
+        if (!link) return;
+        try {
+          localStorage.setItem(key, link.getAttribute('data-lang'));
+        } catch {
+          // Storage is off (a private window, a strict setting): the link still works.
+        }
+        const url = new URL(link.href);
+        if (!url.search) url.search = location.search;
+        if (!url.hash) url.hash = location.hash;
+        link.href = url.href;
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  /* The footer stays at the bottom of the window on a page shorter than it. */
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  main {
+    flex: 1;
+  }
+
+  /* Out of sight until the keyboard reaches it: the first Tab on every page. */
+  .skip-link {
+    position: absolute;
+    top: var(--space-8);
+    left: var(--gutter);
+    z-index: 40;
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus {
+    transform: none;
+  }
+</style>

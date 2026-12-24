@@ -1,0 +1,99 @@
+---
+// The drawing on the Lab's wide card: a hundred customers and the routes that serve them, the size the Lab
+// works at, next to the dozen stops of a game. Decoration only: the points come from a seed of this file, not
+// from a benchmark instance, and the routes are drawn by a sweep around the depot, not by the engine.
+//
+// It is made when the site is built. The dots are one path (a stop is a zero-length stroke with round caps), so
+// a hundred of them add about a kilobyte to the page.
+import { createRng } from '@/lib/rng';
+
+const WIDTH = 290;
+const HEIGHT = 330;
+const CUSTOMERS = 100;
+/** One per series colour (tokens.css). */
+const ROUTES = 8;
+/** No two customers closer than this, and none this close to the depot. */
+const SPACING = 17;
+
+type Point = readonly [x: number, y: number];
+
+const rng = createRng('optimaru play: the drawing on the Lab card');
+const depot: Point = [138, 172];
+const gap = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+const customers: Point[] = [];
+while (customers.length < CUSTOMERS) {
+  const point: Point = [rng.int(10, WIDTH - 10), rng.int(10, HEIGHT - 10)];
+  if ([depot, ...customers].every((other) => gap(point, other) >= SPACING)) customers.push(point);
+}
+
+// The sweep: customers in the order of their angle around the depot, cut into routes of about equal length.
+const angle = ([x, y]: Point) => Math.atan2(y - depot[1], x - depot[0]);
+const swept = [...customers].sort((a, b) => angle(a) - angle(b));
+const routes = Array.from({ length: ROUTES }, (_, r) =>
+  swept.slice(Math.round((r * CUSTOMERS) / ROUTES), Math.round(((r + 1) * CUSTOMERS) / ROUTES))
+);
+
+/** Reverses stretches of a loop through the depot until none makes it shorter: no route crosses itself. */
+function untangle(stops: Point[]): Point[] {
+  const loop = [depot, ...stops, depot];
+  for (let shorter = true; shorter;) {
+    shorter = false;
+    for (let i = 1; i < loop.length - 2; i++) {
+      for (let j = i + 1; j < loop.length - 1; j++) {
+        const now = gap(loop[i - 1], loop[i]) + gap(loop[j], loop[j + 1]);
+        const then = gap(loop[i - 1], loop[j]) + gap(loop[i], loop[j + 1]);
+        if (then < now - 1e-9) {
+          loop.splice(i, j - i + 1, ...loop.slice(i, j + 1).reverse());
+          shorter = true;
+        }
+      }
+    }
+  }
+  return loop.slice(1, -1);
+}
+
+const line = (stops: Point[]) => `M${depot.join(' ')}L${stops.map((p) => p.join(' ')).join('L')}Z`;
+const dots = (stops: Point[]) => stops.map(([x, y]) => `M${x} ${y}h0`).join('');
+---
+
+<svg
+  class="field"
+  viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+  preserveAspectRatio="xMidYMid meet"
+  fill="none"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+>
+  {routes.map((stops, r) => <g style={`--route: var(--series-${r + 1})`}>
+    <path class="line" d={line(untangle(stops))} />
+    <path class="stops" d={dots(stops)} />
+  </g>)}
+  <rect class="depot" x={depot[0] - 6} y={depot[1] - 6} width="12" height="12" rx="2"></rect>
+</svg>
+
+<style>
+  /* --field-tone, set by the card, draws every route in that one colour. */
+  .field {
+    width: 100%;
+    height: 100%;
+  }
+
+  .line {
+    stroke: var(--field-tone, var(--route));
+    stroke-width: 2;
+    opacity: 0.7;
+  }
+
+  .stops {
+    stroke: var(--field-tone, var(--route));
+    stroke-width: 6.5;
+  }
+
+  .depot {
+    fill: var(--ink);
+    stroke: var(--board);
+    stroke-width: 2;
+  }
+</style>

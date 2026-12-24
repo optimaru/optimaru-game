@@ -1,0 +1,9 @@
+{
+  "description": "Quadratic assignment of facilities to as many locations (QapProblem in src/lib/engine/types.ts).",
+  "wrapper": "qap.cpp",
+  "includeRoot": "optimaru/quadratic_assignment/cpp",
+  "sources": [
+    "optimaru/quadratic_assignment/cpp/qap/solver.cpp",
+    "optimaru/quadratic_assignment/cpp/qap/score/calculation/score_calculator.cpp"
+  ]
+}

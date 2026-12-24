@@ -1,0 +1,48 @@
+---
+// The logo of the bar and the footer: the mark, the wordmark as live text, and this site's name beside it as
+// a tag. Sizes are the ones every optimaru site's bar has (26px mark, 19px wordmark; the tag in IBM Plex Mono
+// 12px, uppercase, set off by a rule), so the sites differ in the bar's colour and in the tag only.
+import Mark from './Mark.astro';
+
+interface Props {
+  /** The site's name after the wordmark. On by default. */
+  tag?: boolean;
+}
+
+const { tag = true } = Astro.props;
+---
+
+<span class="logo">
+  <Mark />
+  <span class="word">optimaru</span>
+  {tag && <span class="site">play</span>}
+</span>
+
+<style>
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-10);
+    color: var(--ink);
+  }
+
+  /* The brand's sizes, not steps of the type scale: the same px on every optimaru site. */
+  .word {
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  .site {
+    padding-left: var(--space-10);
+    border-left: 1px solid var(--line-strong);
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: 0.06em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+</style>

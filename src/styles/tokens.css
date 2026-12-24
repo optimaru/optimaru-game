@@ -1,0 +1,162 @@
+/* Design tokens of the play site.
+ *
+ * The brand colours are a copy of the brand block of optimaru/design (`dist/tokens.css`, v0.5.0; unchanged in
+ * v0.6.0), under the same names as on optimaru.com. That package is the source: a brand colour changes there
+ * first and is copied here. They are copied, not imported, so this repository installs without access to it.
+ *
+ * One accent: "go" green. --go is for lamps, rules and focus rings; --go-ink is green text and the green
+ * action button (--go on paper is too light to read). --wait (amber) marks what is not finished or not as
+ * good yet; --danger marks a broken rule. Dark mode follows the system setting; there is no toggle.
+ */
+
+:root {
+  --paper: #f3f4f5;
+  --surface: #ffffff;
+  --ink: #161a1e;
+  --ink-2: #3b424a;
+  --muted: #5c646d;
+  --line: #dfe1e4;
+  --line-strong: #c3c8cd;
+  --go: #00c25a;
+  --go-ink: #007a38;
+  --go-wash: #e5f7ec;
+  --wait: #f2b400;
+  --danger: #c4352b;
+  --chrome: #1d2228;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0d1013;
+    --surface: #15191d;
+    --ink: #e9ecef;
+    --ink-2: #bcc3ca;
+    --muted: #8a939c;
+    --line: #242a30;
+    --line-strong: #363e46;
+    --go: #22d46d;
+    --go-ink: #4ee38c;
+    --go-wash: #10261a;
+    --wait: #ffc83d;
+    --danger: #ff7b70;
+    --chrome: #15191d;
+  }
+}
+
+/* Inside .brand-dark the brand colours take their dark values whatever the theme, on the dark bar colour. */
+.brand-dark {
+  --paper: var(--chrome);
+  --surface: #15191d;
+  --ink: #e9ecef;
+  --ink-2: #bcc3ca;
+  --muted: #8a939c;
+  --line: #242a30;
+  --line-strong: #363e46;
+  --go: #22d46d;
+  --go-ink: #4ee38c;
+  --go-wash: #10261a;
+  --wait: #ffc83d;
+  --danger: #ff7b70;
+}
+
+/* The site's own scale, the same steps as optimaru.com. */
+:root {
+  --font-sans:
+    'Wanted Sans Variable', 'Wanted Sans', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR',
+    sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --wrap: 1180px;
+  --header-h: 60px;
+  --gutter: clamp(16px, 4vw, 40px);
+
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-28: 28px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-56: 56px;
+  --space-64: 64px;
+  --space-80: 80px;
+  --space-96: 96px;
+
+  --flow-xs: clamp(16px, 2.4vw, 28px);
+  --flow-sm: clamp(32px, 5vw, 56px);
+  --flow-md: clamp(48px, 6vw, 72px);
+  --flow-lg: clamp(56px, 8vw, 96px);
+
+  --radius: 3px;
+  --radius-pill: 999px;
+  --button-radius: 4px;
+  /* Game boards and result cards are the one rounder surface. */
+  --board-radius: 6px;
+
+  /* The site is flat: only floating menus, sheets and toasts cast a shadow. */
+  --shadow-raised: 0 12px 28px -12px color-mix(in srgb, var(--ink) 30%, transparent);
+  --shadow-overlay: 0 12px 40px rgb(0 0 0 / 0.18);
+  --ring-go: 0 0 0 3px color-mix(in srgb, var(--go) 25%, transparent);
+  --ring-wait: 0 0 0 3px color-mix(in srgb, var(--wait) 30%, transparent);
+  --ring-danger: 0 0 0 3px color-mix(in srgb, var(--danger) 25%, transparent);
+
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-caption: 0.8125rem;
+  --text-small: 0.875rem;
+  --text-ui: 0.9375rem;
+  --text-body: 1rem;
+  --text-prose: 1.0625rem;
+  --text-lead: 1.125rem;
+  --text-title: 1.25rem;
+  --text-heading: 1.625rem;
+
+  /* A finger needs 44px; a mouse on a wide screen gets the compact height. */
+  --button-height: 44px;
+  --button-padding: var(--space-12);
+  --tap: 44px;
+
+  /* Series colours: routes, couriers, teams, jobs, machines. The first five are the ones optimaru.com draws
+   * routes with; three more keep the same weight. A series is never told apart by colour alone: every mark
+   * also carries a number, a letter or a shape. */
+  --series-1: #2a6fb0;
+  --series-2: #c2571a;
+  --series-3: #2e8b57;
+  --series-4: #7a52b3;
+  --series-5: #b0375a;
+  --series-6: #8a6a12;
+  --series-7: #1f7f8c;
+  --series-8: #5d6470;
+
+  /* Board surfaces: the field a puzzle is drawn on, its grid lines, and a mark nobody has claimed yet. */
+  --board: var(--surface);
+  --board-grid: var(--line);
+  --idle: #9aa3ad;
+}
+
+@media (min-width: 1020px) and (pointer: fine) {
+  :root {
+    --button-height: 36px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --series-1: #6aa9e9;
+    --series-2: #f0935a;
+    --series-3: #5fc48d;
+    --series-4: #b294e6;
+    --series-5: #ec7a9b;
+    --series-6: #d9b85a;
+    --series-7: #6cc7d3;
+    --series-8: #a9b1bc;
+    --idle: #6b747e;
+  }
+}

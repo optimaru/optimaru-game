@@ -1,0 +1,21 @@
+---
+// A plain diagnostic page for the Lab's code runner (src/lab/run/). Linked from nowhere and kept out of search results.
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Code runner check</title>
+  </head>
+  <body>
+    <h1>Code runner check</h1>
+    <script>
+      import { createCodeRunner } from '@/lab/run';
+      import { buildProblem, parseInstance, defaultRules } from '@/lab';
+      Object.assign(window, { lab: { createCodeRunner, buildProblem, parseInstance, defaultRules } });
+    </script>
+  </body>
+</html>

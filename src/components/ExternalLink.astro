@@ -1,0 +1,37 @@
+---
+// A link to another site: it opens in a new tab, shows the arrow and says so to screen readers, as on
+// optimaru.com. The slot is the link's text.
+import type { Lang } from '@/i18n';
+import { newWindow } from './shell';
+
+interface Props {
+  lang: Lang;
+  href: string;
+  class?: string;
+}
+
+const { lang, href, class: className } = Astro.props;
+// Written as strings, so no formatter or minifier decides about the spaces: one stands before the arrow, and one
+// parts the hidden words from the text. None stands at the ends of the link, before a full stop.
+const arrow = '\u00a0↗';
+const hidden = ` ${newWindow[lang]}`;
+---
+
+<a href={href} class={className} target="_blank" rel="noopener"
+  ><span class="text"><slot /><span class="ext" aria-hidden="true">{arrow}</span></span
+  ><span class="visually-hidden">{hidden}</span></a
+>
+
+<style>
+  /* The arrow stands outside the flow, in the room kept at the end of the text. So it is always beside the last
+   * word, however the text wraps, and an underline on the link stops before it, also where the link is a flex box. */
+  .text {
+    position: relative;
+    padding-right: 1.3em;
+  }
+
+  .ext {
+    position: absolute;
+    color: var(--muted);
+  }
+</style>

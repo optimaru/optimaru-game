@@ -1,0 +1,6 @@
+# Every page may be read. A build that is not the production one marks its pages
+# "noindex" itself (src/layouts/Base.astro), which a crawler can only see if it is let in.
+User-agent: *
+Allow: /
+
+Sitemap: https://play.optimaru.com/sitemap-index.xml

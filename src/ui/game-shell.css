@@ -1,0 +1,366 @@
+/* The game shell (GameShell.tsx).
+ *
+ * On a phone one column: the title, the two numbers, the board, the hint, the tools, the result, the menu;
+ * the board and its tools fit one screen. From 900px the board stands on the left, as large as the window
+ * lets it be, and everything about it beside it. `order` puts the phone's column in its order: the parts
+ * that move are the ones nobody has to reach with the keyboard. */
+
+.gs {
+  --gs-aspect: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-10);
+  min-width: 0;
+}
+
+.gs-top,
+.gs-side {
+  display: contents;
+}
+
+.gs-friend,
+.status {
+  order: 1;
+}
+
+.gs-board {
+  order: 2;
+}
+
+.gs-hint {
+  order: 3;
+}
+
+.gs-tools,
+.gs-notice,
+.rcard {
+  order: 4;
+}
+
+.gs-menu {
+  order: 5;
+  min-width: 0;
+}
+
+/* ── the title ─────────────────────────────────────────────────────────── */
+
+.gs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-10);
+  min-width: 0;
+}
+
+.gs-title {
+  font-size: var(--text-heading);
+  line-height: 1.25;
+}
+
+.gs-pitch {
+  flex-basis: 100%;
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  line-height: 1.45;
+}
+
+/* Two lines from the start: the words change when optimaru is done, and the board below must not move. */
+.gs-friend {
+  display: grid;
+  align-items: center;
+  min-height: calc(3em + 2 * var(--space-6));
+  padding: var(--space-6) var(--space-12);
+  border-left: 3px solid var(--go);
+  background: var(--go-wash);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+/* ── the board ─────────────────────────────────────────────────────────── */
+
+.gs-board {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--gs-aspect);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--board-radius);
+  background: var(--board);
+}
+
+.gs--waiting .gs-board {
+  border-color: var(--line);
+}
+
+/* ── the hint and the tools ────────────────────────────────────────────── */
+
+.gs-hint {
+  min-height: 3em;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+.gs-tools {
+  display: flex;
+  gap: var(--space-8);
+  min-height: var(--tap);
+}
+
+.gs-tools > * {
+  min-height: var(--tap);
+}
+
+.gs-tool {
+  flex: none;
+  width: var(--tap);
+  padding: 0;
+}
+
+.gs-tool-text {
+  display: none;
+}
+
+/* Two lines of a long label still fit the height of the row. */
+.gs-main {
+  flex: 1 1 auto;
+  padding: 0 var(--space-6);
+}
+
+.gs-view {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(3, auto);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--button-radius);
+}
+
+.gs-view > button {
+  min-width: var(--tap);
+  padding: var(--space-6) var(--space-10);
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font: 550 var(--text-small) / 1.3 var(--font-sans);
+  cursor: pointer;
+}
+
+.gs-view > button + button {
+  border-left: 1px solid var(--line-strong);
+}
+
+.gs-view > button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.gs-view > button:focus-visible {
+  outline-offset: -3px;
+}
+
+.gs-view > button[aria-pressed='true']:focus-visible {
+  outline-color: var(--go);
+}
+
+/* It says "Replay" and "Skip" in turn: one width for both. */
+.gs-replay {
+  flex: none;
+  min-width: 7.5rem;
+}
+
+.gs-notice {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+/* One column on a tablet or a phone on its side: the board leaves the window room for the numbers above it
+ * and the tools below it. */
+@media (min-width: 640px) and (max-width: 899px) {
+  .gs[data-variant='page'] .gs-board {
+    justify-self: center;
+    width: min(100%, max(360px, 100vh - var(--header-h) - 340px) * var(--gs-aspect));
+  }
+}
+
+/* ── the page, wide ────────────────────────────────────────────────────── */
+
+@media (min-width: 900px) {
+  .gs[data-variant='page'] {
+    --gs-side: 320px;
+    grid-template-columns:
+      min(100% - var(--gs-side) - var(--space-32), max(420px, 100vh - var(--header-h) - 130px) * var(--gs-aspect))
+      minmax(var(--gs-side), 1fr);
+    gap: var(--space-16) var(--space-32);
+    align-items: start;
+  }
+
+  .gs[data-variant='page'] .gs-top {
+    display: flex;
+    grid-column: span 2;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--space-24);
+  }
+
+  /* The menu keeps to one row, and the title gives way. */
+  .gs[data-variant='page'] .gs-menu {
+    flex: none;
+    order: 0;
+  }
+
+  /* The board stays in view while the result beside it is read. */
+  .gs[data-variant='page'] .gs-board {
+    position: sticky;
+    top: calc(var(--header-h) + var(--space-16));
+  }
+
+  .gs[data-variant='page'] .gs-side {
+    display: grid;
+    gap: var(--space-12);
+    order: 3;
+    align-content: start;
+    min-width: 0;
+  }
+
+  .gs[data-variant='page'] .gs-pitch {
+    font-size: var(--text-ui);
+  }
+
+  .gs[data-variant='page'] .gs-friend {
+    min-height: 0;
+  }
+
+  /* Room for words beside the icons, and the way to the answer on a line of its own. */
+  .gs[data-variant='page'] .gs-tools {
+    flex-wrap: wrap;
+  }
+
+  .gs[data-variant='page'] .gs-tool {
+    flex: 1 1 0;
+    width: auto;
+    padding: var(--space-6) var(--space-8);
+  }
+
+  .gs[data-variant='page'] .gs-tool-text {
+    display: inline;
+  }
+
+  .gs[data-variant='page'] .gs-main {
+    flex: 1 1 100%;
+  }
+}
+
+/* The numbers and the board are on top of the window for the reveal, close under the bar: the page itself
+ * leaves more room there (scroll-padding in global.css). */
+.status {
+  scroll-margin-top: calc(-1 * var(--space-12));
+}
+
+/* ── the home page's box: as high as the box, the board takes what is left ─ */
+
+.gs[data-variant='home'] {
+  grid-template-rows: auto auto minmax(240px, 1fr) auto auto;
+  gap: var(--space-6);
+  padding: var(--space-10);
+  background: var(--surface);
+  scroll-margin-bottom: var(--space-8);
+}
+
+.gs[data-variant='home'] .gs-title {
+  font-size: var(--text-title);
+}
+
+/* A finger's height, without making the row that high. */
+.gs[data-variant='home'] .gs-open {
+  display: inline-flex;
+  gap: var(--space-4);
+  align-items: center;
+  min-height: var(--tap);
+  margin-block: calc(-1 * var(--space-10));
+  margin-left: auto;
+  font-size: var(--text-small);
+}
+
+.gs[data-variant='home'] .gs-hint {
+  order: 1;
+  font-size: var(--text-caption);
+}
+
+.gs[data-variant='home'] .gs-hint[data-headline] {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.gs[data-variant='home'] .gs-board {
+  aspect-ratio: auto;
+  height: 100%;
+}
+
+.gs[data-variant='home'] .status {
+  order: 3;
+}
+
+@media (max-width: 639px) {
+  .gs[data-variant='home'] .status-cell {
+    grid-template-rows: auto 1.625rem 1.25rem;
+    padding-top: var(--space-4);
+  }
+
+  .gs[data-variant='home'] .status-number {
+    font-size: var(--text-title);
+  }
+
+  .gs[data-variant='home'] .status-sub {
+    line-height: 1.25rem;
+  }
+}
+
+@media (min-width: 640px) {
+  .gs[data-variant='home'] {
+    grid-template-columns: minmax(0, 1fr) 12rem;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--space-10) var(--space-16);
+    padding: var(--space-14);
+  }
+
+  .gs[data-variant='home'] .gs-head {
+    grid-column: span 2;
+  }
+
+  .gs[data-variant='home'] .gs-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    order: 3;
+    min-width: 0;
+  }
+
+  .gs[data-variant='home'] .status {
+    grid-template-columns: minmax(0, 1fr);
+    order: 0;
+  }
+
+  .gs[data-variant='home'] .gs-hint {
+    order: 0;
+    min-height: 0;
+  }
+
+  .gs[data-variant='home'] .gs-tools {
+    flex-wrap: wrap;
+    order: 1;
+    margin-top: auto;
+  }
+
+  .gs[data-variant='home'] .gs-tool {
+    flex: 1 1 0;
+  }
+
+  .gs[data-variant='home'] .gs-tools > :is(.gs-main, [data-testid='copy']) {
+    flex: 1 1 100%;
+  }
+}
