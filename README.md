@@ -104,7 +104,9 @@ More to read:
 
 ## Deploying
 
-`npm run build`, then put `dist/` on any static host. Two settings, both read by the build:
+The site is at https://play.optimaru.com. The `deploy` workflow (`.github/workflows/deploy.yml`) puts `main` there, by hand: Actions > deploy > Run workflow.
+
+Anywhere else, run `npm run build`, then put `dist/` on any static host. Two settings, both read by the build:
 
 - `SITE_URL`: the address the site will have, for canonical links and the sitemap (default `https://play.optimaru.com`)
 - `SITE_BASE`: the sub-path, when the site does not sit at the root of its host (`/play/`)

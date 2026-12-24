@@ -1,0 +1,99 @@
+# Builds the site and puts it on https://play.optimaru.com (S3 behind CloudFront). By hand only: Actions > deploy >
+# Run workflow, on main.
+#
+# The bucket, the distribution and the role are made by the organization's infrastructure repository. The role trusts
+# only jobs of this repository's environment "prod" on main, so a pull request, from a fork or not, cannot deploy. The
+# environment holds three variables:
+#
+#   AWS_ROLE_ARN                the deploy role
+#   S3_BUCKET                   the bucket of the site
+#   CLOUDFRONT_DISTRIBUTION_ID  the distribution in front of it
+name: deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  # Without the right to ask for the deploy role: what npm installs runs here and not beside the credentials.
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      id-token: write
+    environment:
+      name: prod
+      url: https://play.optimaru.com
+    env:
+      BUCKET: ${{ vars.S3_BUCKET }}
+      DISTRIBUTION: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: dist
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ap-northeast-2
+
+      # Files under _astro/ carry a hash in their name and never change. They go up before the pages that name them, and
+      # the old ones go away after those pages were replaced. Everything else is asked for again on every visit.
+      - name: Upload
+        run: |
+          forever="public, max-age=31536000, immutable"
+          fresh="public, max-age=0, s-maxage=86400, must-revalidate"
+          aws s3 sync dist/_astro/ "s3://$BUCKET/_astro/" --cache-control "$forever" --only-show-errors
+          aws s3 sync dist/ "s3://$BUCKET" --delete --exclude "_astro/*" --cache-control "$fresh" --only-show-errors
+          aws s3 cp dist/ "s3://$BUCKET" --recursive --exclude "*" --include "*.txt" \
+            --content-type "text/plain; charset=utf-8" --cache-control "$fresh" --only-show-errors
+          aws s3 sync dist/_astro/ "s3://$BUCKET/_astro/" --delete --cache-control "$forever" --only-show-errors
+
+      - name: Empty the cache
+        run: |
+          id=$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths '/*' --query 'Invalidation.Id' --output text)
+          aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION" --id "$id"
+
+      - name: Look at the result
+        run: |
+          for path in / /en/ /ko/gangnam-run/ /osrm/osrm.wasm /engine/routing.wasm; do
+            curl -sS --fail --retry 5 --retry-all-errors -o /dev/null -w "%{http_code} $path\n" "https://play.optimaru.com$path"
+          done

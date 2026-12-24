@@ -1,5 +1,5 @@
-# The checks AGENTS.md lists, in the same order, for pull requests and for main. There is no deploy job: dist/ is
-# a static folder, and where it goes is the owner's decision (README.md, "Deploying").
+# The checks AGENTS.md lists, in the same order, for pull requests and for main. Deploying is
+# a workflow of its own, started by hand (deploy.yml).
 name: check
 
 on:
