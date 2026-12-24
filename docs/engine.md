@@ -1,8 +1,8 @@
 # The engine in the browser
 
-The opponent in every game is the [optimaru](https://github.com/optimaru/optimaru) engine itself: C++, compiled to WebAssembly, running in a Web Worker on the visitor's device. This page is about that build: how to call it, why its answers are the same for everyone, how it is made, and how to add a module.
+Each game runs the [optimaru](https://github.com/optimaru/optimaru) C++ engine in a Web Worker. This guide covers the WebAssembly build, its API and the settings that make results reproducible.
 
-A **module** is one optimaru use case behind a small C++ wrapper: `routing` is vehicle routing, `maxcut` is max-cut. One is a model of this site's own on the engine's generic solver: `works`, the week of Whole Works. A module is three files in `public/engine/`, which are committed, so the site builds and its tests run without a C++ compiler:
+Each module exposes a solver through a C++ wrapper. For example, `routing` handles vehicle routing and `maxcut` handles maximum cut. Whole Works uses a custom model, `works`, built on the generic solver. We commit three files per module in `public/engine/` so you can build and test the site without a C++ compiler.
 
 - `<module>.wasm`: the engine, the use case and the wrapper, compiled;
 - `<module>.mjs`: the loader script the compiler writes for it;

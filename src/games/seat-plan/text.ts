@@ -15,22 +15,22 @@ export const text: GameText = {
   measure: { en: 'Walking per day', ko: '하루 이동 거리' },
   about: {
     en: [
-      'Machines in a factory, wards in a hospital, keys on a keyboard: something goes back and forth between them all day, and where they stand decides how far. There are as many places as things to put there. For every pair it is known how often somebody goes from one to the other, and for any two places how far they are apart. Who gets which place? This is the quadratic assignment problem. It was first written down in 1957, for factories and the sites to build them on.',
-      'What makes it hard is that no room is good or bad by itself. It depends on who sits in the others, so every move changes what all the rest are worth. Nine teams can be seated in 362,880 ways, twelve in 479,001,600. Giving everyone the nearest room to their busiest partner sounds sensible, but the boards here are chosen so that it seldom finds the best plan. Typically it ends with about 15 percent more walking. Swapping two teams helps for a while and then stops helping, usually before the best plan is reached. From there the way on leads through a swap that costs a little first.',
-      'optimaru has one move for this problem, and it is yours: two teams swap their rooms. It solves a daily board three times over, trying 20,000 swaps each time, and the best plan it has seen counts. On the way it also takes swaps that make the plan worse for a while, which is how it gets past the point where no single one helps. The engine gives no proof that nothing better exists. On a floor this small the page can go through all the plans that could be better, so when yours is one of the best it says so.',
-      'Every room is 10 m from the next one in its row or column, nobody walks across a corner, and each pair is counted once. The engine gets the same numbers. Real floors come with more rules: somebody who has to stay where they are, a room that is not allowed or too small for a team. The engine takes those too.',
+      'Teams that meet often should have a short walk between rooms. Assigning rooms to minimize total walking distance is a quadratic assignment problem.',
+      'Moving a team closer to one partner can put it farther from three others. Check how a swap affects all the trips each team makes.',
+      'For the daily puzzle, optimaru runs three searches of 20,000 swaps each. It keeps the best layout across all three. A separate check tells you if your layout achieves the shortest possible distance.',
+      'Adjacent rooms are 10 m apart. Count horizontal and vertical steps only. Each pair of teams counts once.',
     ],
     ko: [
-      '공장의 기계, 병원의 병동, 키보드의 자판 사이에는 하루 종일 무언가가 오갑니다. 얼마나 멀리 오가는지는 어디에 두느냐에 달려 있습니다. 놓을 것과 자리의 수는 같습니다. 어떤 쌍이 얼마나 자주 오가는지, 두 자리가 얼마나 떨어져 있는지도 압니다. 무엇을 어디에 두어야 할까요? 이것이 2차 할당 문제입니다. 1957년에 공장과 공장을 지을 부지의 문제로 처음 정리되었습니다.',
-      '어려운 이유는 그 자체로 좋은 방이나 나쁜 방이 없기 때문입니다. 다른 방에 누가 있느냐에 따라 달라지므로, 한 팀을 옮기면 나머지 모두의 자리값이 바뀝니다. 9팀을 앉히는 방법은 362,880가지, 12팀이면 479,001,600가지입니다. 가장 자주 오가는 팀 옆에 차례로 앉히는 방법은 그럴듯하지만, 이 사이트의 문제는 그렇게 해서는 가장 좋은 배치가 잘 나오지 않도록 골랐습니다. 보통 15%쯤 더 걷게 됩니다. 두 팀을 맞바꾸면 한동안은 줄어들지만, 대개 가장 좋은 배치에 이르기 전에 멈춥니다. 거기서 더 나아가려면 조금 늘어나는 교환을 먼저 해야 합니다.',
-      'optimaru가 이 문제에서 쓰는 동작은 하나뿐이고, 여러분의 동작과 같습니다. 두 팀의 방을 맞바꾸는 것입니다. 오늘의 문제는 세 번 풀고, 풀 때마다 교환을 20,000번 시도해 그중 가장 좋은 배치를 답으로 냅니다. 한동안 거리가 늘어나는 교환도 받아들이는데, 한 번 바꿔서는 더 줄지 않는 지점을 이렇게 지나갑니다. 엔진은 더 좋은 배치가 없다고 증명해 주지 않습니다. 이 정도로 작은 층에서는 더 나을 수 있는 배치를 페이지가 모두 따져 볼 수 있습니다. 그래서 내 배치가 가장 좋은 배치 가운데 하나이면 그렇다고 알려 줍니다.',
-      '가로나 세로로 붙어 있는 방까지는 10 m이고, 대각선으로는 갈 수 없으며, 한 쌍은 한 번만 셉니다. 엔진에도 똑같은 숫자를 줍니다. 실제 사무실에는 규칙이 더 있습니다. 자리를 옮길 수 없는 팀도 있고, 들어갈 수 없거나 너무 작은 방도 있습니다. 엔진은 그런 규칙도 다룹니다.',
+      '자주 만나는 팀끼리 가까이 앉으면 오가는 거리가 줄어듭니다. 전체 이동 거리가 가장 짧도록 팀마다 방을 배정하는 문제를 2차 할당 문제라고 합니다.',
+      '한 팀과 가까워지면 다른 세 팀과는 멀어질 수도 있습니다. 방을 바꾸기 전에 두 팀이 하루 동안 오가는 거리가 각각 얼마나 달라지는지 살펴보세요.',
+      '오늘의 퍼즐에서 optimaru는 방을 2만 번씩 세 차례 맞바꿔 보고 이동 거리가 가장 짧았던 배치를 고릅니다. 내 배치가 최단 거리인지도 별도로 확인할 수 있습니다.',
+      '상하좌우로 이웃한 방 사이는 10m입니다. 대각선으로는 이동할 수 없습니다. 두 팀 사이의 이동량은 한 번만 계산합니다.',
     ],
   },
   next: {
     text: {
-      en: 'Here only the distance counts. Next it is the clock: every job goes from machine to machine, and the last one should finish early.',
-      ko: '여기서는 거리만 중요했습니다. 다음에는 시간입니다. 작업이 기계를 차례로 거치고, 마지막 작업이 일찍 끝나야 합니다.',
+      en: 'Schedule the machines to finish all jobs as early as possible.',
+      ko: '기계별로 작업 순서를 조정해 전체 작업 시간을 줄여 보세요.',
     },
     label: { en: 'Play Shop Floor', ko: '공장 일정 플레이하기' },
     path: 'shop-floor/',

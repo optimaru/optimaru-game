@@ -1,6 +1,6 @@
 # The Lab's code runner
 
-`src/lab/run/` runs a visitor's own solver, in JavaScript or in Python, in the visitor's browser. The page hands it a program, a problem and a time limit, and gets back routes, output and errors as plain values. A program counts as untrusted, also when the visitor wrote it, because people paste what they find. So it runs without a network, without storage and without a way to the page, and it ends at its time limit whatever it does.
+`src/lab/run/` takes a JavaScript or Python program, a routing problem and a time limit. It returns routes, output and errors. The browser treats all submitted code as untrusted. A sandbox blocks access to the network, storage and the page, and the runner stops execution when time runs out.
 
 ```ts
 import { createCodeRunner } from '@/lab/run';

@@ -1,8 +1,8 @@
 # The Lab's data layer
 
-`src/lab/` holds everything the VRPTW Lab needs that is not user interface: the instance and solution file parsers, the scoring rules of each benchmark set, the checker, the catalogue of the three sets with the best-known snapshot, a baseline solver, and the mapping to the optimaru engine. The page imports from `src/lab/index.ts` and from nowhere else in it. The engine's runs (`src/lab/drive/`, [lab-engine.md](lab-engine.md)), the code runner (`src/lab/run/`, `docs/lab-code-runner.md`) and the page's components (`src/lab/ui/`) are built on top.
+The Lab imports its data layer through `src/lab/index.ts`. It includes file parsers, scoring rules, a solution checker, a benchmark catalog with dated best known values, a baseline solver and an adapter for optimaru. The [engine driver](lab-engine.md), [code runner](lab-code-runner.md) and interface (`src/lab/ui/`) use this layer.
 
-Nothing here touches the DOM or a Node API, so the same modules run in a window, in a worker and under Node. Everything is exact integer arithmetic: a researcher takes the Lab's verdict to CVRPLIB's checker, and the two may not differ by one unit. The acceptance test replays all 456 published best-known solutions ([The real files](#the-real-files)).
+The same code runs in browsers, workers and Node without DOM or Node APIs. Integer arithmetic keeps scores consistent with CVRPLIB. The [acceptance test](#the-real-files) checks all 456 published reference solutions.
 
 ## In one example
 

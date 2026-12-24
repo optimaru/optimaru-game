@@ -1,8 +1,8 @@
 # Adding a game
 
-A game is a folder, `src/games/<id>/`, with a puzzle, a board to solve it on, its words and its tests. The rest of the page is the core's. This guide goes from the empty folder to the finished game, with Round Trip (`src/games/round-trip/`) as the example.
+Create a directory at `src/games/<id>/` for the puzzle model, board, interface text and tests. This guide uses Round Trip (`src/games/round-trip/`) as a working example.
 
-The contract is two short files, whose comments are its full text: [`src/lib/game.ts`](../src/lib/game.ts) for the model and [`src/ui/game.ts`](../src/ui/game.ts) for the board. Code shown here is copied from the repository, and `src/games/guide.test.ts` fails when it no longer is.
+Implement the interfaces in [`src/lib/game.ts`](../src/lib/game.ts) for the model and [`src/ui/game.ts`](../src/ui/game.ts) for the board. The comments in those files specify the requirements. `src/games/guide.test.ts` checks the examples against the source.
 
 ## What the core does
 

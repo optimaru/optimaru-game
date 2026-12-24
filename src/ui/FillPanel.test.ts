@@ -55,10 +55,10 @@ describe('an answer that is not finished', () => {
 
   it('says so when there is no way on, and when the engine did not answer', () => {
     const none = fillOf([[4, null]]);
-    expect(read(none)).toContain('optimaru found no answer either that keeps every rule');
+    expect(read(none)).toContain('optimaru couldn’t find a valid solution with your choices fixed');
     expect(takeIsOff(html(none))).toBe(true);
     const failed = fillOf([], { failed: true });
-    expect(read(failed)).toContain('The engine did not answer.');
+    expect(read(failed)).toContain('The engine didn’t respond.');
     expect(takeIsOff(html(failed))).toBe(true);
   });
 });
@@ -81,7 +81,7 @@ describe('a finished answer', () => {
     // Where a decision cost nothing there is nothing to add.
     expect(html(at(3))).toContain('aria-valuetext="First 3 of my 4 decisions kept: 430.0 km"');
     expect(html(at(4))).toContain('All 4 of my decisions kept: 450.0 km');
-    expect(html(at(0))).toContain('None of my decisions kept: 400.0 km');
+    expect(html(at(0))).toContain('Starting from scratch: 400.0 km');
     expect(html(at(2), { lang: 'ko' })).toContain('내 결정 4개 중 처음 2개를 그대로 두면 430.0 km');
   });
 
@@ -90,7 +90,7 @@ describe('a finished answer', () => {
     expect(markup.match(/class="fill-bar"/g)).toHaveLength(4);
     expect(markup.match(/data-state="cost"/g)).toHaveLength(2);
     expect(markup.match(/data-most/g)).toHaveLength(1);
-    expect(read(at(4))).toContain('The gap opened most at decision 2: +30.0 km.');
+    expect(read(at(4))).toContain('The largest gap came at decision 2: +30.0 km.');
     // A game that counts up loses points: the sign says so.
     const up = at(
       4,

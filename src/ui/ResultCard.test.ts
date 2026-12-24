@@ -97,8 +97,8 @@ describe('the result card', () => {
   it('celebrates a tie and a win for what they are', () => {
     expect(read({ result: tie })).toContain('You tied optimaru.');
     const text = read({ result: beat });
-    expect(text).toContain("You beat optimaru's answer.");
-    expect(text).toContain('The engine gives no proof that its answer is the best, and here it was not.');
+    expect(text).toContain('You beat optimaru.');
+    expect(text).toContain('Your solution beat the best one optimaru found');
     expect(text).toContain('Rematch: give optimaru 200,000 steps');
   });
 
@@ -120,7 +120,7 @@ describe('the result card', () => {
   it('says whose answer it is when optimaru filled in a part of it', () => {
     const text = read({ result: joint, vs: 4_300 });
     expect(text).toContain('Finished together with optimaru.');
-    expect(text).toContain('so it has no rank');
+    expect(text).toContain('are unranked');
     // What the player did alone stands beside it, whatever its number was.
     expect(text).toContain('First try 504.0 km +20.0%');
     expect(text).toContain('Together 420.0 km 0.0%');

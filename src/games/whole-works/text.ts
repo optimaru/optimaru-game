@@ -43,14 +43,14 @@ export const text: GameText = {
   measure: { en: 'Cost of the week', ko: '한 주 비용' },
   about: {
     en: [
-      'A paint works has one line, one store and a few trucks. The line would like to make each colour once and make a lot of it, because every change of colour means a cleaning. The trucks would like to go to each region once and go full. The store would like to be empty, and the customers want their paint on the day they asked for it. Each of these wishes is reasonable, and the orders tie them together. Planning production and delivery in one piece is known as integrated production and distribution planning.',
-      'The two other weeks shown at the end are those of departments that plan one after the other. The first one plans as well as anybody can by its own books, late deliveries included, and the second then makes the best of what is left. Each does its own job without a mistake, and the week still costs more than it has to. This company is made up, and its boards are chosen so that the difference is easy to see. In a published comparison of 15 studies, planning the two together saved 11% of the cost on average.',
-      'optimaru plans the week as a whole. It switches runs and trips on and off by the thousand, lets the orders find their cheapest way each time, and keeps the best week it has seen. It gives no proof that there is no better one, which is why this page says "optimaru\'s answer".',
+      'The paint factory cleans its line every time it changes colour. Making a whole week’s supply at once saves cleaning costs, but storing the paint until delivery costs money.',
+      'At the end, compare two more plans. One fixes production first, the other fixes deliveries first. Check which costs go up when the second department has to work around the first.',
+      'optimaru plans production and delivery together. It adds or removes production runs and trips, recalculates how to fulfil each order and keeps the cheapest week it finds.',
     ],
     ko: [
-      '페인트 공장에 생산 라인 하나, 창고 하나, 트럭 몇 대가 있습니다. 라인은 한 가지 색을 한 번에 몰아서 만들고 싶어 합니다. 색을 바꿀 때마다 라인을 청소해야 하기 때문입니다. 트럭은 지역마다 한 번만, 가득 싣고 가고 싶어 합니다. 창고는 비어 있을수록 좋고, 고객은 원하는 날에 페인트를 받고 싶어 합니다. 하나하나 당연한 바람이지만 주문이 이 모두를 하나로 묶어 놓습니다. 생산과 배송을 한꺼번에 계획하는 이 문제를 통합 생산·배송 계획이라고 합니다.',
-      '마지막에 함께 보여 드리는 다른 두 계획은 부서가 차례로 세운 것입니다. 먼저 계획하는 부서는 납기 지연까지 포함한 자기 비용을 더 줄일 수 없을 만큼 줄이고, 다음 부서는 남은 조건에서 최선을 다합니다. 어느 부서도 실수하지 않았는데 한 주 비용은 필요한 것보다 많이 듭니다. 이 회사는 지어낸 것이며, 차이가 잘 보이는 문제를 골라 냈습니다. 연구 15편을 비교한 논문에서는 두 계획을 함께 세웠을 때 비용이 평균 11% 줄었습니다.',
-      'optimaru는 한 주를 통째로 계획합니다. 생산과 배송을 수천 번 켜고 끄면서 그때마다 주문이 가장 싼 길을 찾게 하고, 지금까지 본 가장 좋은 계획을 기억합니다. 더 나은 계획이 없다는 증명은 하지 않습니다. 그래서 이 페이지는 "optimaru의 답"이라고 부릅니다.',
+      '페인트 공장에서는 색을 바꿀 때마다 생산 라인을 청소합니다. 같은 색을 일주일 치 한꺼번에 만들면 청소비는 줄지만 배송일까지 보관료가 듭니다.',
+      '게임이 끝나면 생산 일정을 먼저 짠 경우와 배송 일정을 먼저 짠 경우를 비교할 수 있습니다. 한쪽 일정을 미리 정했을 때 다른 쪽에서 어떤 비용이 늘어나는지 살펴보세요.',
+      'optimaru는 생산과 배송 일정을 함께 짭니다. 생산 횟수와 운행 횟수를 늘리거나 줄일 때마다 주문별로 비용이 가장 적게 드는 방법을 다시 계산해 한 주 총비용이 가장 낮았던 일정을 기록합니다.',
     ],
   },
 };

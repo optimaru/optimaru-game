@@ -228,7 +228,7 @@ test.describe('with less motion', () => {
     await shell.fill.take.click();
     await expect(shell.mine).toHaveText(filled);
     await expect(shell.gap).toContainText('Together');
-    await expect(shell.hint).toContainText('Filled in.');
+    await expect(shell.hint).toContainText('optimaru finished the puzzle.');
     // One step back is the player's own board.
     await shell.undo.click();
     await expect(shell.mine).toHaveText(daily.length(begun));
@@ -279,7 +279,7 @@ test.describe('with less motion', () => {
     await shell.where.click();
     await expect(shell.fill.range).toBeFocused();
     await expect(shell.fill.range).toHaveValue('9');
-    await expect(shell.fill.line).toHaveText(/^The gap opened most at decision \d+: \+[\d.]+ km\.$/, {
+    await expect(shell.fill.line).toHaveText(/^The largest gap came at decision \d+: \+[\d.]+ km\.$/, {
       timeout: 60_000,
     });
 

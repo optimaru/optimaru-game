@@ -14,22 +14,22 @@ export const text: GameText = {
   measure: { en: 'Driving time', ko: '운전 시간' },
   about: {
     en: [
-      'A supermarket brings groceries to the door, a technician comes between ten and twelve, a lab collects samples before its machines start. Behind each of them somebody has a few vehicles, a list of addresses and promises to keep: who drives where, and in which order? This is vehicle routing with time windows, one of the most studied problems in planning.',
-      'Two questions hide in it, and each needs the answer to the other: which orders belong together, and in which order to deliver them. Time ties them up further, because one more stop at half past nine moves every arrival after it. The twelve orders of a daily board can be given to three couriers in about 7,500,000,000 ways, and nearly all of them break a promise. Going to the nearest door that can still be reached in time usually leaves somebody without a delivery.',
-      'optimaru starts with the orders that leave it the least choice and puts each where it adds the least driving. Then it changes the plan in small steps: it moves an order to another courier, swaps two, trades the ends of two routes, or takes a few orders out and puts them back where they fit better. You polish with the first of these moves. A plan that keeps every promise always counts for more than a shorter one that breaks one. On boards of this size it nearly always finds the shortest plan there is, but it gives no proof of that, so this page says "optimaru\'s answer".',
-      'Here a drive is a straight line, rounded up to whole minutes, every delivery takes five, and all couriers are alike. The engine is given exactly the same numbers. Its vehicle routing use case adds what real days have: road times, breaks, several depots, pickups on the way, and orders that may stay behind when the day is too short.',
+      'Each customer expects a delivery within a specific time slot. Choosing a courier and a visiting order for every delivery is a vehicle routing problem with time windows.',
+      'An extra stop at 9:30 can delay every delivery that follows. Try assigning the orders with the tightest deadlines first, then fit the flexible ones in between.',
+      'optimaru starts with the orders that have the fewest options. It tries moving orders between couriers and swapping parts of their routes. An on-time plan always beats a shorter one with a late delivery.',
+      'All couriers travel at the same speed. The game calculates driving time from straight-line distance, rounds up to whole minutes and adds five minutes per delivery.',
     ],
     ko: [
-      '마트는 장 본 물건을 집 앞까지 가져다주고, 수리 기사는 10시에서 12시 사이에 방문하고, 검사 기관은 장비를 돌리기 전에 검체를 모아야 합니다. 그 뒤에는 차량 몇 대와 주소 목록, 지켜야 할 약속을 앞에 둔 사람이 있습니다. 누가 어디로, 어떤 순서로 가야 할까요? 이것이 계획 분야에서 가장 많이 연구된 문제 가운데 하나인 시간 제약이 있는 차량 경로 문제입니다.',
-      '이 문제에는 서로의 답이 있어야 풀리는 두 질문이 들어 있습니다. 어떤 주문을 한 기사에게 묶을지, 그리고 어떤 순서로 배달할지입니다. 시간은 둘을 더 단단히 묶습니다. 9시 반에 한 곳을 더 들르면 그 뒤의 도착 시각이 모두 밀리기 때문입니다. 오늘의 문제에 나오는 주문 12건을 기사 3명에게 나누어 주는 방법은 약 7,500,000,000가지이고, 거의 모두 어딘가에서 약속을 어깁니다. 제시간에 닿을 수 있는 가장 가까운 곳으로만 가다 보면 대개 배달하지 못하는 주문이 남습니다.',
-      'optimaru는 선택의 여지가 가장 적은 주문부터, 운전이 가장 적게 늘어나는 자리에 넣습니다. 그런 다음 계획을 조금씩 바꿉니다. 주문을 다른 기사에게 옮기고, 두 주문을 맞바꾸고, 두 경로의 뒷부분을 서로 바꾸고, 주문 몇 건을 빼냈다가 더 알맞은 자리에 다시 넣습니다. 이 페이지에서 계획을 다듬을 때 쓰는 동작이 그중 첫 번째입니다. 약속을 모두 지키는 계획은 약속을 하나라도 어기는 더 짧은 계획보다 언제나 앞섭니다. 이만한 크기에서는 거의 언제나 가장 짧은 계획을 찾지만, 그 사실을 증명해 주지는 않습니다. 그래서 이 페이지는 "optimaru의 답"이라고 부릅니다.',
-      '여기서 이동은 직선이며 분 단위로 올림하고, 배달은 한 곳에 5분씩 걸리고, 기사는 모두 같습니다. 엔진에도 똑같은 숫자를 줍니다. 엔진의 차량 경로 유스케이스는 실제 하루에 있는 조건을 더합니다. 도로 이동 시간, 휴식, 여러 물류센터, 도중에 싣는 짐, 그리고 하루가 모자랄 때 남겨 둘 수 있는 주문까지 다룹니다.',
+      '고객마다 배송을 받을 수 있는 시간이 다릅니다. 그 시간에 맞춰 주문별로 담당 기사와 방문 순서를 정하는 일을 시간 제약이 있는 차량 경로 문제라고 합니다.',
+      '9시 반에 한 곳만 더 들러도 이후 배송이 줄줄이 늦어질 수 있습니다. 시간이 빠듯한 주문부터 배정하고 여유 있는 주문은 그 사이에 넣어 보세요.',
+      'optimaru는 배정할 수 있는 자리가 가장 적은 주문부터 처리합니다. 그다음 담당 기사를 바꾸거나 두 기사의 경로를 일부 맞바꿉니다. 한 건이라도 늦으면 운전 시간이 더 짧아도 모든 주문을 제때 배달한 쪽이 이깁니다.',
+      '모든 기사의 이동 속도는 같습니다. 구간별 직선거리로 운전 시간을 계산해 분 단위로 올립니다. 짐을 전달하는 데는 한 곳당 5분이 걸립니다.',
     ],
   },
   next: {
     text: {
-      en: 'The same problem at full size is still open: the best-known answers to the public VRPTW benchmarks are being improved to this day. The Lab runs the same engine on them, or your own code.',
-      ko: '같은 문제를 큰 규모로 모은 공개 VRPTW 벤치마크에서는 지금까지 알려진 가장 좋은 답이 요즘도 계속 바뀌고 있습니다. 실험실에서 같은 엔진이나 직접 작성한 코드를 실행해 볼 수 있습니다.',
+      en: 'Test optimaru or your own solver on larger public routing problems in the Lab.',
+      ko: '실험실에서 더 큰 규모의 공개 배차 문제를 optimaru나 직접 만든 솔버로 풀어 보세요.',
     },
     label: { en: 'Open the Lab', ko: '실험실 열기' },
     path: 'lab/',

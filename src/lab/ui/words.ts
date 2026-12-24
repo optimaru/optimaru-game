@@ -33,18 +33,17 @@ const en = {
   bestIs: (outcome: string) => `best known ${outcome}`,
   boardName: 'A board of Dispatch',
   boardObjective: 'least driving, in minutes',
-  boardStory:
-    'The board you came from, with the same numbers. It is small enough to try a first program on. “Practice” is the same puzzle, full size.',
+  boardStory: 'Try your code on the same data you used in Dispatch. Choose Practice for a larger problem.',
   size: 'Number of customers',
   another: 'Another one',
   download: 'Download file',
   close: 'Close the list',
   find: 'Find an instance',
   tableLink: 'Live table on CVRPLIB',
-  snapshotOf: (date: string) => `Best-known values: our snapshot of ${date}.`,
+  snapshotOf: (date: string) => `Best known results as of ${date}.`,
 
   xtwStory: (n: XtwNews) =>
-    `Published on ${n.since}, and still moving: in ${n.days} days the best-known answers were improved ${n.times} times, on ${n.improved} of the ${n.all} instances, most recently on ${n.latest}. ${n.proven} are marked as proven optimal.`,
+    `Since ${n.since}, best known values have improved ${n.times} times across ${n.improved} of ${n.all} instances in ${n.days} days. The latest change was on ${n.latest}. CVRPLIB lists ${n.proven} solutions as proven optimal.`,
   xtwHow:
     'CVRPLIB publishes these files and lets no other site read them. So pick an instance: your browser downloads its file, and you drop it anywhere on this page. It stays in this browser, so once is enough.',
   xtwAll: 'All 100 in one archive (.7z)',
@@ -88,7 +87,7 @@ const en = {
   more: (count: string) => `and ${count} more`,
   unknownAddress: (name: string) =>
     `The address asks for “${name}”, which the Lab does not know. This is a practice instance instead.`,
-  elsewhere: (file: string, name: string) => `${file} is named after ${name}, not after the instance that is open.`,
+  elsewhere: (file: string, name: string) => `${file} belongs to ${name}. Open that instance to check it.`,
   followSolution: (name: string) => `Open ${name} and check it there`,
   waits: (file: string, name: string) => `${file} will be checked as soon as ${name} is open.`,
   waitMany: (count: string) =>
@@ -148,7 +147,7 @@ const en = {
 
   // ---- the race ----
   race: 'The race',
-  raceEmpty: 'Every better answer of a run draws a step here.',
+  raceEmpty: 'The graph updates each time the solver finds a better solution.',
   raceEngine: 'optimaru',
   raceCode: 'Your code',
   raceBest: 'Best known',
@@ -170,7 +169,7 @@ const en = {
   tabFile: 'A solution file',
   time: 'Time',
   seed: 'Seed',
-  seedHint: 'The same seed makes the same choices. How far a run gets depends on your device.',
+  seedHint: 'The seed controls random choices. Faster devices can try more moves in the same time.',
   start: 'Start from',
   startNothing: 'a simple first plan',
   startNothingCode: 'nothing',
@@ -179,11 +178,11 @@ const en = {
   engineHow: 'The optimaru engine, compiled for the browser, runs on this device.',
   /** What our own runs showed. The numbers are measured: docs/lab-engine.md, "What the page may say". */
   engineTruth: {
-    xtw: 'The best-known XTW answers come from long computations. In ten seconds in a browser, optimaru usually ends within two routes of them: a sparring partner today, not the one to beat.',
+    xtw: 'After ten seconds in the browser, optimaru usually finishes within two routes of the best known XTW solution.',
     solomon:
-      'With 100 customers a second goes a long way. When we ran optimaru for one second on each of the 56 instances, its answers were 1.5% longer than the best known on average, and 16 of them equalled it.',
+      'We gave optimaru one second per instance. Across 56 instances, distances averaged 1.5% above the best known values and matched them in 16 cases.',
     homberger:
-      'With 200 to 1,000 customers ten seconds are not enough. When we ran optimaru that long on ten of these instances, its answers were 6% longer than the best known on average: at most 3% with 200 customers, up to 15% with 1,000.',
+      'In ten seconds per instance across ten instances, distances averaged 6% above the best known values. The gap was at most 3% for 200 customers and reached 15% for 1,000.',
   } satisfies Record<SetId, string>,
   steps: 'Steps',
   perSecond: 'Steps per second',
@@ -202,10 +201,10 @@ const en = {
   editor: (language: string) => `Your ${language} program`,
   editorKeys: 'Tab indents. To leave the editor with the keyboard, press Esc, then Tab.',
   sandbox: 'Runs in your browser, without a network, and stops at the time limit. The text stays in this browser.',
-  pythonSize: (size: string) => `Python is a download of about ${size}, once. It starts with your first run.`,
+  pythonSize: (size: string) => `Your first Python run downloads about ${size}.`,
   raceButton: 'Race optimaru',
   raceYours: 'Race it against your code',
-  raceHow: 'In a race both start at the same moment, from the same answer, with the same time.',
+  raceHow: 'Both solvers start together with the same initial solution and time limit.',
   raceStarter: (name: string) =>
     `“Your code” is the program on the next tab, right now the starter “${name}”. Change it and race again.`,
   output: 'Output',
@@ -249,7 +248,7 @@ const en = {
 
   // ---- the scoreboard ----
   board: 'Scoreboard',
-  boardHow: 'Every answer of this visit, best first, checked by this page.',
+  boardHow: 'Verified solutions from this session, ranked by score.',
   colPlace: 'Place',
   colAnswer: 'Answer',
   colRoutes: 'Routes',
@@ -284,7 +283,7 @@ const en = {
   betterCheck: 'Have it checked at CVRPLIB',
   wrongTitle: 'This cannot be right',
   wrongText: (then: string) =>
-    `The answer is below ${then}, a value marked as proven optimal. So there is a mistake somewhere, most likely ours. Please send us the solution and the instance.`,
+    `This result conflicts with the proven optimum (${then}). Please include the solution and instance files in your report.`,
   wrongReport: 'Report it on GitHub',
 
   // ---- the rules of a file ----
@@ -304,7 +303,7 @@ const en = {
 
   // ---- the page itself ----
   brokenTitle: 'The Lab stopped working',
-  brokenText: 'That is our mistake. What you wrote in the editor and the files you added are still in this browser.',
+  brokenText: 'Your code and files are still saved in this browser.',
   reload: 'Load the page again',
 };
 
@@ -325,18 +324,17 @@ const ko: Words = {
   bestIs: (outcome) => `알려진 최선 ${outcome}`,
   boardName: '배차 게임의 문제',
   boardObjective: '운전 시간이 짧을수록 좋음 (분)',
-  boardStory:
-    '조금 전 게임에서 본 문제를 같은 숫자로 옮겼습니다. 첫 프로그램을 시험해 보기에 알맞은 크기입니다. ‘연습’을 누르면 같은 퍼즐이 실제 크기로 열립니다.',
+  boardStory: '배차 게임에서 풀었던 문제로 코드를 시험해 보세요. ‘연습’을 누르면 더 큰 문제를 풀 수 있습니다.',
   size: '고객 수',
   another: '다른 문제',
   download: '파일 내려받기',
   close: '목록 닫기',
   find: '인스턴스 찾기',
   tableLink: 'CVRPLIB의 실시간 표',
-  snapshotOf: (date) => `알려진 최선의 값은 ${date} 스냅샷입니다.`,
+  snapshotOf: (date) => `${date} 기준으로 알려진 최선값입니다.`,
 
   xtwStory: (n) =>
-    `${n.since}에 공개된 뒤로 계속 바뀌고 있습니다. 인스턴스 ${n.all}개 가운데 ${n.improved}개에서 지금까지 알려진 가장 좋은 답이 ${n.days}일 동안 ${n.times}번 개선되었고, 마지막 개선은 ${n.latest}입니다. ${n.proven}개는 최적으로 증명된 값으로 표시되어 있습니다.`,
+    `${n.since}부터 ${n.days}일 동안 전체 ${n.all}개 문제 중 ${n.improved}개에서 최선값이 총 ${n.times}번 바뀌었습니다. 마지막 변경일은 ${n.latest}입니다. CVRPLIB에서 최적해로 확인된 문제는 ${n.proven}개입니다.`,
   xtwHow:
     '파일은 CVRPLIB가 공개하며 다른 사이트가 직접 읽을 수 없습니다. 인스턴스를 고르면 브라우저가 파일을 내려받습니다. 그 파일을 이 페이지 아무 곳에나 놓으세요. 이 브라우저에 보관되므로 한 번이면 됩니다.',
   xtwAll: '100개를 묶은 압축 파일 (.7z)',
@@ -379,7 +377,7 @@ const ko: Words = {
   more: (count) => `외 ${count}개`,
   unknownAddress: (name) =>
     `주소에 적힌 이름(“${name}”)은 실험실이 모르는 인스턴스입니다. 대신 연습 문제를 열었습니다.`,
-  elsewhere: (file, name) => `${file} 파일은 지금 열린 인스턴스가 아니라 ${name}의 이름을 달고 있습니다.`,
+  elsewhere: (file, name) => `${file} 파일은 ${name}의 결과입니다. 해당 문제를 열어 확인하세요.`,
   followSolution: (name) => `${name} 열어서 검사하기`,
   waits: (file, name) => `${file} 파일은 ${name} 인스턴스가 열리는 대로 검사합니다.`,
   waitMany: (count) => `답 파일 ${count}개는 다른 인스턴스의 답입니다. 그 인스턴스를 열면 바로 검사합니다.`,
@@ -434,7 +432,7 @@ const ko: Words = {
     route === null ? `${customer}번 고객, 경로 없음` : `${customer}번 고객, ${route}번 경로`,
 
   race: '경주',
-  raceEmpty: '실행하면 더 좋은 답이 나올 때마다 여기에 계단이 그려집니다.',
+  raceEmpty: '솔버가 더 좋은 답을 찾을 때마다 그래프가 바뀝니다.',
   raceEngine: 'optimaru',
   raceCode: '내 코드',
   raceBest: '알려진 최선',
@@ -455,7 +453,7 @@ const ko: Words = {
   tabFile: '답 파일',
   time: '시간',
   seed: '시드',
-  seedHint: '시드가 같으면 같은 선택을 합니다. 얼마나 멀리 가는지는 기기 속도에 달려 있습니다.',
+  seedHint: '시드가 같으면 난수도 같은 순서로 나옵니다. 기기가 빠를수록 같은 시간에 더 많이 탐색할 수 있습니다.',
   start: '출발점',
   startNothing: '간단한 첫 계획',
   startNothingCode: '없음',
@@ -463,11 +461,10 @@ const ko: Words = {
   stop: '정지',
   engineHow: '브라우저용으로 컴파일한 optimaru 엔진이 이\u00a0기기에서 실행됩니다.',
   engineTruth: {
-    xtw: 'XTW에서 알려진 최선의 답은 오랜 계산으로 얻은 것입니다. 브라우저에서 optimaru를 10초 동안 실행하면 경로 수 차이는 대개 두 개 이내입니다. 아직은 넘어야 할 상대라기보다 연습 상대입니다.',
-    solomon:
-      '고객이 100명이면 1초로도 꽤 가까이 갑니다. 56개 인스턴스에서 optimaru를 1초씩 실행했을 때, 거리는 알려진 최선보다 평균 1.5% 길었고 16개는 같았습니다.',
+    xtw: '브라우저에서 optimaru로 XTW 문제를 10초 동안 풀면 기존 최선값과 경로 수 차이가 보통 두 개 이내입니다.',
+    solomon: '56개 문제를 1초씩 풀었을 때 이동 거리는 기존 최선값보다 평균 1.5% 길었고, 16개 문제에서는 같았습니다.',
     homberger:
-      '고객이 200~1,000명이면 10초로는 부족합니다. 인스턴스 10개에서 optimaru를 10초씩 실행했을 때, 거리는 알려진 최선보다 평균 6% 길었습니다. 고객 200명에서는 3% 이내였고, 1,000명에서는 15%까지 벌어졌습니다.',
+      '10개 문제를 10초씩 풀었을 때 이동 거리는 기존 최선값보다 평균 6% 길었습니다. 고객이 200명일 때는 차이가 3% 이내였고 1,000명일 때는 최대 15%였습니다.',
   },
   steps: '스텝',
   perSecond: '초당 스텝',
@@ -487,10 +484,10 @@ const ko: Words = {
   editorKeys: 'Tab은 들여쓰기입니다. 키보드로 편집기를 벗어나려면 Esc를 누른 다음 Tab을 누르세요.',
   sandbox:
     '브라우저 안에서 네트워크 없이 실행되고 제한 시간이 되면 멈춥니다. 작성한 코드는 이 브라우저에만 저장됩니다.',
-  pythonSize: (size) => `파이썬은 처음 한 번 약 ${size}를 내려받습니다. 처음 실행할 때 시작합니다.`,
+  pythonSize: (size) => `Python을 처음 실행할 때 약 ${size}를 내려받습니다.`,
   raceButton: 'optimaru와 경주',
   raceYours: '내 코드와 경주',
-  raceHow: '경주는 같은 순간에, 같은 답에서, 같은 시간으로 출발합니다.',
+  raceHow: '두 솔버가 같은 초기 해와 제한 시간으로 동시에 시작합니다.',
   raceStarter: (name) =>
     `‘내 코드’는 옆 탭에 있는 프로그램입니다. 지금은 시작 프로그램 ‘${name}’이 들어 있습니다. 고친 다음 다시 경주해 보세요.`,
   output: '출력',
@@ -532,7 +529,7 @@ const ko: Words = {
   moreViolations: (count) => `외 ${count}건`,
 
   board: '점수판',
-  boardHow: '이번 방문에서 나온 모든 답입니다. 이 페이지가 직접 검사했고, 좋은 순서로 놓았습니다.',
+  boardHow: '이번에 검증한 결과를 성적순으로 표시합니다.',
   colPlace: '순위',
   colAnswer: '답',
   colRoutes: '경로',
@@ -566,13 +563,13 @@ const ko: Words = {
   betterCheck: 'CVRPLIB에서 검사받기',
   wrongTitle: '있을 수 없는 결과입니다',
   wrongText: (then) =>
-    `최적으로 증명된 값(${then})보다 좋은 답이 나왔습니다. 어딘가 잘못된 것이고, 아마 저희 쪽 실수입니다. 답 파일과 인스턴스를 보내 주세요.`,
+    `결과가 검증된 최적값(${then})보다 좋게 나왔습니다. 오류를 확인할 수 있도록 문제 파일과 결과 파일을 함께 보내 주세요.`,
   wrongReport: 'GitHub에 알리기',
 
   rules: '채점 규칙',
   rulesOf: {
     xtw: 'XTW 규칙: 거리는 반올림, 경로 수가 먼저',
-    tenths: '솔로몬 규칙: 거리는 소수 첫째 자리까지 버림, 거리만 비교',
+    tenths: '솔로몬 규칙: 거리는 소수 둘째 자리부터 버림, 거리만 비교',
   },
   rulesWhy: {
     'fleet-stated': '솔로몬 파일처럼 차량 수가 적혀 있어 이 규칙을 골랐습니다.',
@@ -584,7 +581,7 @@ const ko: Words = {
   },
 
   brokenTitle: '실험실이 멈췄습니다',
-  brokenText: '저희 쪽 실수입니다. 편집기에 쓴 내용과 추가한 파일은 이 브라우저에 그대로 있습니다.',
+  brokenText: '작성한 코드와 추가한 파일은 이 브라우저에 그대로 남아 있습니다.',
   reload: '페이지 다시 열기',
 };
 

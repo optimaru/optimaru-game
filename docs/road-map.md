@@ -1,6 +1,6 @@
 # The roads of Gangnam Run
 
-Gangnam Run asks two things of a road network: how long the drive from one place to another takes, and which streets it follows. Both answers come from [OSRM](https://github.com/Project-OSRM/osrm-backend), an open-source route planner, compiled to WebAssembly and running in the page on a map of Gangnam. No server is asked.
+Gangnam Run uses [OSRM](https://github.com/Project-OSRM/osrm-backend) to estimate driving times and draw routes between stops. The WebAssembly build runs in the browser using a local map of Gangnam.
 
 | File | What it is | Bytes | With gzip |
 | --- | --- | --- | --- |

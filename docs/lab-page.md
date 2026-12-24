@@ -1,11 +1,11 @@
 # The Lab's page
 
-`/<lang>/lab/` lets people run the optimaru engine, or a solver of their own, on public VRPTW instances and see where the answers stand. This page is about the page itself: how it is put together, what it sends and keeps, where its settings are, and what it must never claim. The numbers under it are in [lab-data.md](lab-data.md) (files, rules, checker, best-known values), the way it spends the engine's time is in [lab-engine.md](lab-engine.md), the sandbox a visitor's program runs in is in [lab-code-runner.md](lab-code-runner.md), and the engine modules are in [engine.md](engine.md).
+At `/<lang>/lab/`, visitors can compare optimaru with their own solvers on public VRPTW problems. The page combines the [benchmark data and checker](lab-data.md), [search driver](lab-engine.md), [sandbox](lab-code-runner.md) and [WebAssembly modules](engine.md).
 
-It has two visitors, and every change is judged by both:
+Keep both workflows usable when changing the page.
 
-- **somebody who comes from Dispatch** and has never seen a benchmark. The page opens ready to run on a practice instance, one press of Run draws routes, and no term stands before the first picture.
-- **somebody who writes VRPTW solvers** and decides within a minute whether the page is serious. Every number is exact to the unit, says what it is compared with and how long it took, and every answer can leave the page as a `.sol` file.
+- **First run.** Load a practice problem by default. A visitor coming from Dispatch should be able to select Run and see routes immediately.
+- **Solver comparison.** Show the exact score, reference value and elapsed time for each run. Let users export every solution as a `.sol` file.
 
 ## The parts
 
