@@ -1,0 +1,430 @@
+/* Carry-On's board (Board.tsx): a line of words, the bag, and the table of cards. Every place and size comes from
+ * layoutBoard (layout.ts); this file has the looks. The steps of type under [data-scale] are the ones the layout
+ * reckons with. */
+
+.carry {
+  --carry-name: var(--text-2xs);
+  --carry-value: var(--text-body);
+  --carry-weight: var(--text-xs);
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  /* A long press selects nothing and opens no menu. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.carry[data-scale='slim'] {
+  --carry-value: var(--text-title);
+  --carry-weight: var(--text-caption);
+}
+
+.carry[data-scale='m'] {
+  --carry-name: var(--text-caption);
+  --carry-value: var(--text-title);
+  --carry-weight: var(--text-caption);
+}
+
+.carry[data-scale='l'] {
+  --carry-name: var(--text-ui);
+  --carry-value: var(--text-heading);
+  --carry-weight: var(--text-ui);
+}
+
+/* ── the line over the bag ─────────────────────────────────────────────── */
+
+.carry-read {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0 var(--space-2);
+  font-size: var(--text-caption);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.carry[data-density='roomy'] .carry-read {
+  font-size: var(--text-ui);
+}
+
+/* What the bag weighs stands at the left as long as there is room for it beside the words; without, it goes. */
+.carry-read--bag {
+  flex-flow: row-reverse wrap;
+  overflow: hidden;
+}
+
+.carry-load {
+  color: var(--ink-2);
+}
+
+.carry-room {
+  font-size: var(--text-body);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.carry[data-density='tiny'] .carry-room {
+  font-size: var(--text-small);
+}
+
+.carry[data-density='roomy'] .carry-room {
+  font-size: var(--text-title);
+}
+
+/* The bag is packed: said where the room left is read, for as long as it is so. */
+.carry-packed {
+  margin-right: var(--space-8);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.carry[data-density='roomy'] .carry-packed {
+  margin-right: var(--space-10);
+  font-size: var(--text-ui);
+}
+
+/* A narrow box: the home page's on the smallest phones, and beside its own text on a small desktop. */
+@container (width < 300px) {
+  .carry-read,
+  .carry-packed {
+    font-size: var(--text-xs);
+    letter-spacing: -0.02em;
+  }
+}
+
+.carry[data-over] .carry-room {
+  color: var(--danger);
+}
+
+.carry-side {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.carry-side b {
+  font-weight: 650;
+}
+
+.carry-side--mine {
+  color: var(--gs-mine);
+}
+
+.carry-side--rival {
+  color: var(--go-ink);
+}
+
+/* ── the bag ───────────────────────────────────────────────────────────── */
+
+.carry-bag {
+  position: absolute;
+}
+
+/* The walls lie over what is inside, so the right one still shows where the limit is when things stick out. */
+.carry-shell {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 0;
+  border: 2px solid var(--ink);
+  border-radius: var(--board-radius);
+  transition:
+    width 0.2s,
+    border-color 0.2s;
+  pointer-events: none;
+}
+
+/* It lies flat while the bag is being packed, and stands up when nothing else fits. */
+.carry-handle {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: var(--space-56);
+  height: calc(0.45 * var(--carry-handle));
+  border: 2px solid var(--ink);
+  border-bottom: 0;
+  border-radius: var(--board-radius) var(--board-radius) 0 0;
+  transform: translateX(-50%);
+  transition:
+    height 0.2s 0.1s,
+    border-color 0.2s;
+}
+
+.carry[data-packed] .carry-handle {
+  height: var(--carry-handle);
+}
+
+.carry[data-over] :is(.carry-shell, .carry-handle) {
+  border-color: var(--danger);
+}
+
+.carry-kilo {
+  position: absolute;
+  top: var(--space-4);
+  bottom: var(--space-4);
+  width: 1px;
+  background: var(--board-grid);
+}
+
+.carry-block {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--gs-mine);
+  color: var(--surface);
+  transform-origin: left;
+  transition:
+    left 0.2s,
+    top 0.2s,
+    width 0.2s,
+    height 0.2s,
+    background 0.2s;
+  animation: carry-grow 0.2s ease-out backwards;
+}
+
+.carry-block .carry-glyph {
+  animation: carry-land 0.1s 0.17s backwards;
+}
+
+.carry-block[data-owner='both'] {
+  background: var(--ink-2);
+}
+
+.carry-block[data-owner='rival'],
+.carry[data-tie] .carry-block {
+  background: var(--go-ink);
+}
+
+/* What lies beyond the limit: struck out, over whatever it is. */
+.carry-excess {
+  position: absolute;
+  top: var(--space-4);
+  bottom: var(--space-4);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: repeating-linear-gradient(-45deg, var(--danger) 0 3px, var(--board) 3px 6px);
+  transition:
+    left 0.2s,
+    width 0.2s;
+  pointer-events: none;
+}
+
+@keyframes carry-grow {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+}
+
+@keyframes carry-land {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ── the cards ─────────────────────────────────────────────────────────── */
+
+.carry-card {
+  position: absolute;
+}
+
+.carry-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--board);
+  transition:
+    border-color 0.18s,
+    background 0.18s,
+    color 0.18s;
+}
+
+/* The drawing, the name, the numbers: one under the other, or the drawing beside the numbers. */
+.carry-card[data-kind='tall'] .carry-body {
+  display: contents;
+}
+
+.carry-card[data-kind='tall'] .carry-glyph {
+  order: -1;
+}
+
+.carry-card[data-kind='wide'] .carry-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.carry-glyph {
+  flex: none;
+}
+
+.carry-name {
+  color: var(--ink-2);
+  font-size: var(--carry-name);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition: color 0.18s;
+}
+
+.carry-numbers {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.carry-card[data-kind='wide'] .carry-numbers {
+  align-items: flex-start;
+}
+
+.carry-value {
+  font-size: var(--carry-value);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.carry-unit {
+  margin-left: var(--space-2);
+  font-size: var(--carry-name);
+  font-weight: 550;
+  letter-spacing: 0;
+}
+
+.carry-weight {
+  color: var(--ink-2);
+  font-size: var(--carry-weight);
+  transition: color 0.18s;
+}
+
+/* Too heavy for the room left, or left on the table in the end: it steps back, and stays readable. */
+.carry-card:is([data-state='heavy'], [data-state='out']) .carry-face {
+  border-color: var(--line);
+  background: var(--paper);
+  color: var(--muted);
+}
+
+.carry-card:is([data-state='heavy'], [data-state='out']) :is(.carry-name, .carry-weight) {
+  color: var(--muted);
+}
+
+.carry-card:is([data-state='heavy'], [data-state='out']) .carry-glyph {
+  color: var(--idle);
+}
+
+.carry-card:is([data-state='in'], [data-state='mine']) .carry-face {
+  border-color: var(--gs-mine);
+  background: var(--gs-mine);
+  color: var(--surface);
+}
+
+.carry-card:is([data-state='rival']) .carry-face,
+.carry[data-tie] .carry-card[data-state='both'] .carry-face {
+  border-color: var(--go-ink);
+  background: var(--go-ink);
+  color: var(--surface);
+}
+
+.carry-card:is([data-state='in'], [data-state='mine'], [data-state='rival']) :is(.carry-name, .carry-weight),
+.carry[data-tie] .carry-card[data-state='both'] :is(.carry-name, .carry-weight) {
+  color: inherit;
+}
+
+.carry-card[data-state='both'] .carry-face {
+  border-color: var(--ink-2);
+}
+
+.carry-name[data-owner] {
+  font-weight: 700;
+}
+
+/* Who took it: in the corners of a card, and before the words over the bag. */
+.carry-tick {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.carry-dot {
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.carry-face > :is(.carry-tick, .carry-dot) {
+  position: absolute;
+}
+
+/* The button lies over its card and takes half of the space around it: the nearest card gets the tap. */
+.carry-tap {
+  position: absolute;
+  inset: calc(-0.5 * var(--carry-gap));
+  padding: 0;
+  border: 0;
+  border-radius: var(--board-radius);
+  background: none;
+  cursor: pointer;
+}
+
+.carry-tap:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .carry-card:not([data-state='in']):has(.carry-tap:hover) .carry-face {
+    border-color: var(--ink);
+  }
+
+  .carry-card[data-state='in']:has(.carry-tap:hover) .carry-face {
+    border-color: var(--ink);
+  }
+}
+
+.carry-card:has(.carry-tap:active) .carry-face {
+  transform: scale(0.97);
+}
+
+/* ── a drawing on its way ──────────────────────────────────────────────── */
+
+.carry-sky {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  color: var(--gs-mine);
+  pointer-events: none;
+}
+
+.carry-flyer {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carry *,
+  .carry *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

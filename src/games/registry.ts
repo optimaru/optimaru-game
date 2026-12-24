@@ -6,6 +6,13 @@ import type { GameId } from './catalog';
 
 export const games: Partial<Record<GameId, () => Promise<{ default: AnyGame }>>> = {
   'round-trip': () => import('./round-trip'),
+  dispatch: () => import('./dispatch'),
+  'pick-sides': () => import('./pick-sides'),
+  'carry-on': () => import('./carry-on'),
+  'load-up': () => import('./load-up'),
+  'shop-floor': () => import('./shop-floor'),
+  'seat-plan': () => import('./seat-plan'),
+  'whole-works': () => import('./whole-works'),
 };
 
 /** Loads a game; rejects when the catalog names a game that is not registered here. */

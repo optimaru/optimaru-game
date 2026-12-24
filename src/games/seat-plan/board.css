@@ -1,0 +1,292 @@
+/* Seat Plan's board (Board.tsx). Sizes that depend on the board's own size come from geometry.ts as custom properties;
+ * the colours are tokens. --gs-mine is the game's colour (GameShell.tsx). */
+
+.sp {
+  --sp-team: var(--gs-mine);
+  --sp-team-ink: var(--gs-mine);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  color: var(--ink);
+  font-size: var(--sp-font);
+  line-height: 1;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.sp[data-whose='theirs'],
+.sp [data-by='theirs'] {
+  --sp-team: var(--go);
+  --sp-team-ink: var(--go-ink);
+}
+
+.sp[data-held] * {
+  cursor: grabbing;
+}
+
+/* ── the floor ─────────────────────────────────────────────────────────── */
+
+.sp-floor,
+.sp-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sp-floor line {
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+.sp-room {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+
+.sp-room[aria-disabled] {
+  cursor: default;
+}
+
+.sp-room[data-over],
+.sp-room[data-free]:active {
+  background: color-mix(in srgb, var(--sp-team) 12%, transparent);
+}
+
+.sp-room:focus-visible {
+  outline-offset: -4px;
+}
+
+@media (hover: hover) {
+  .sp:not([data-held]) .sp-room[data-free]:hover {
+    background: color-mix(in srgb, var(--sp-team) 6%, transparent);
+  }
+}
+
+/* ── the strip on top ──────────────────────────────────────────────────── */
+
+.sp-strip {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--sp-head);
+  padding: 0 var(--space-10);
+  color: var(--muted);
+  font-size: var(--sp-small);
+  line-height: 1.3;
+  pointer-events: none;
+}
+
+.sp-next,
+.sp-later {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+}
+
+.sp-next {
+  right: calc(50% + var(--sp-tile-w) / 2 + var(--space-8));
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.sp-later {
+  right: var(--space-8);
+  left: calc(50% + var(--sp-tile-w) / 2 + var(--space-8));
+}
+
+.sp-says {
+  color: var(--ink-2);
+  font-weight: 600;
+  text-align: center;
+}
+
+.sp-widths,
+.sp-widths span {
+  display: inline-flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.sp-widths {
+  gap: var(--space-10);
+}
+
+.sp-widths i {
+  display: block;
+  width: 18px;
+  border-radius: var(--radius-pill);
+  background: var(--idle);
+}
+
+/* Where a team can go. */
+.sp-slot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--sp-tile-w);
+  height: var(--sp-tile-h);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--button-radius);
+  pointer-events: none;
+}
+
+/* ── who walks to whom ─────────────────────────────────────────────────── */
+
+.sp-line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--sp-team) var(--sp-strain), var(--idle));
+  stroke-linecap: round;
+  transition:
+    stroke 200ms,
+    opacity 200ms;
+}
+
+.sp-line[data-open] {
+  stroke: var(--ink-2);
+}
+
+.sp-line[data-tone='faint'] {
+  opacity: 0.22;
+}
+
+.sp-note {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.18em 0.42em;
+  border: 1.5px solid var(--board);
+  border-radius: var(--radius-pill);
+  background: var(--sp-team-ink);
+  color: var(--paper);
+  font-size: var(--sp-small);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  pointer-events: none;
+  white-space: nowrap;
+  animation: sp-appear 160ms 140ms both;
+}
+
+.sp-note[data-tone='front'] {
+  background: var(--ink-2);
+}
+
+@keyframes sp-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ── the teams ─────────────────────────────────────────────────────────── */
+
+.sp-tile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 0.3em;
+  place-content: center;
+  place-items: center;
+  width: var(--sp-tile-w);
+  height: var(--sp-tile-h);
+  border: 1.5px solid var(--sp-team);
+  border-radius: var(--button-radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    color 150ms;
+}
+
+.sp[data-phase='polishing'] .sp-tile,
+.sp-tile[data-waiting] {
+  cursor: grab;
+  touch-action: none;
+}
+
+.sp[data-phase='building'] .sp-tile:not([data-waiting]) {
+  cursor: default;
+}
+
+.sp-tile[data-look='front'] {
+  z-index: 2;
+  background: var(--sp-team-ink);
+  border-color: var(--sp-team-ink);
+  color: var(--paper);
+}
+
+/* Under the mouse and not picked up: its lines come forward, and that is all. */
+.sp-tile[data-pointed] {
+  background: var(--surface);
+  color: var(--sp-team-ink);
+}
+
+.sp-tile[data-look='near'] {
+  background: color-mix(in srgb, var(--sp-team) 14%, var(--surface));
+}
+
+.sp-tile[data-look='far'] {
+  border-color: var(--line-strong);
+  color: var(--muted);
+}
+
+.sp-tile[data-look='theirs'] {
+  background: var(--go-ink);
+  border-color: var(--go-ink);
+  color: var(--paper);
+}
+
+/* In the hand, or the last team that stays when optimaru seats the rest. */
+.sp-tile[data-held],
+.sp-tile[data-last] {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--sp-team) 25%, transparent);
+}
+
+/* What a swap with the team in hand would change. */
+.sp-change {
+  color: var(--muted);
+  font-size: var(--sp-small);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.sp-change[data-good] {
+  color: var(--go-ink);
+}
+
+/* Whom the player had in a room where optimaru has somebody else. */
+.sp-before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.22em 0.5em;
+  border: 1.5px dashed var(--gs-mine);
+  border-radius: var(--button-radius);
+  background: var(--board);
+  color: var(--gs-mine);
+  font-size: var(--sp-small);
+  font-weight: 600;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

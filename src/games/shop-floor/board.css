@@ -1,0 +1,552 @@
+/* Shop Floor's board (Board.tsx, Chart.tsx, Jobs.tsx).
+ *
+ * The board fills whatever box it gets and lays itself out by that box: the chart on top with a row for every machine,
+ * the jobs under it. Both have a column on the left (the machine, the letter of the job) and share one scale of time
+ * right of it, so a step is as long in its job as it will be in the chart. When every step has its place the jobs fold
+ * away and the chart takes the whole box; at the end it makes room for a second chart. */
+
+.sf {
+  width: 100%;
+  height: 100%;
+  container: shop-floor / size;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.sf-in {
+  --sf-label: 54px;
+  --sf-side: 10px;
+  --sf-axis: 22px;
+  /* A job's button, and how many of them stand one above the other. */
+  --sf-button: 46px;
+  --sf-stack: var(--sf-jobs);
+  --sf-gap: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  touch-action: manipulation;
+}
+
+/* ── the chart ─────────────────────────────────────────────────────────── */
+
+.sf-chart {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: 1 1 0;
+  grid-template: var(--sf-axis) minmax(0, 1fr) / var(--sf-label) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.sf-corner,
+.sf-hour {
+  color: var(--muted);
+  font-size: var(--text-2xs);
+  line-height: var(--sf-axis);
+}
+
+.sf-corner {
+  padding-right: var(--space-6);
+  text-align: right;
+}
+
+/* Lines across run to the edge of the box; time ends a little before it. */
+.sf-axis,
+.sf-plot {
+  position: relative;
+  min-width: 0;
+  margin-right: var(--sf-side);
+}
+
+.sf-axis::after {
+  position: absolute;
+  inset: auto calc(-1 * var(--sf-side)) 0 0;
+  height: 1px;
+  background: var(--line-strong);
+  content: '';
+}
+
+.sf-hour {
+  position: absolute;
+  transform: translateX(-50%);
+  transition:
+    left 220ms ease,
+    opacity 150ms ease;
+}
+
+.sf-hour[data-covered] {
+  opacity: 0;
+}
+
+.sf-caption {
+  position: absolute;
+  left: var(--space-2);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  font-weight: 650;
+  line-height: var(--sf-axis);
+}
+
+.sf-machines {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+}
+
+/* A cell knows its height: a low one has the sign alone. */
+.sf-machine {
+  container-type: size;
+  border-right: 1px solid var(--line-strong);
+}
+
+.sf-machine > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--ink-2);
+  font-size: var(--text-2xs);
+  font-weight: 550;
+  line-height: 1.2;
+}
+
+@container (max-height: 31px) {
+  .sf-machine-name {
+    display: none;
+  }
+}
+
+.sf-machine + .sf-machine {
+  border-top: 1px solid var(--line);
+}
+
+.sf-sign {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: currentcolor;
+}
+
+/* Every hour, and between the machines. */
+.sf-line {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--board-grid);
+  transition: left 220ms ease;
+}
+
+.sf-row {
+  position: absolute;
+  inset-inline: 0 calc(-1 * var(--sf-side));
+  height: 1px;
+  background: var(--board-grid);
+}
+
+/* ── the blocks ────────────────────────────────────────────────────────── */
+
+.sf-block,
+.sf-ghost {
+  position: absolute;
+  display: block;
+  padding: 3px 1px;
+  border: 0;
+  background: none;
+  color: inherit;
+  container-type: inline-size;
+  transition:
+    left 220ms ease,
+    width 220ms ease;
+}
+
+.sf-block {
+  z-index: 1;
+  cursor: pointer;
+}
+
+.sf-block:disabled {
+  cursor: default;
+}
+
+/* What is pressed is the button: its face may still be on the way from the jobs, over other jobs, when the next tap comes. */
+.sf-face {
+  pointer-events: none;
+  display: flex;
+  gap: 3px;
+  align-items: baseline;
+  height: 100%;
+  padding: var(--space-4) 3px 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--sf-job);
+  color: var(--surface);
+  line-height: 1.2;
+}
+
+.sf-letter {
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.sf-minutes {
+  font-size: var(--text-2xs);
+}
+
+/* Without room for it the length is only the length, and a sliver of a block has a small letter in its middle. */
+@container (max-width: 34px) {
+  .sf-minutes {
+    display: none;
+  }
+}
+
+@container (max-width: 16px) {
+  .sf-face {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .sf-letter {
+    font-size: var(--text-2xs);
+  }
+}
+
+.sf-block[data-look='pale'] > .sf-face {
+  background: color-mix(in srgb, var(--sf-job) 24%, var(--board));
+  color: var(--ink);
+}
+
+.sf-block[data-look='chain'] > .sf-face,
+.sf-block[data-look='moved'] > .sf-face,
+.sf-block[data-look='latest'] > .sf-face {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+/* What optimaru placed around the player's steps. */
+.sf-block[data-look='added'] > .sf-face {
+  animation: sf-appear 200ms ease-out;
+  outline: 2px solid var(--go-ink);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--sf-job) 24%, var(--board));
+  color: var(--ink);
+}
+
+@keyframes sf-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.sf-block[data-picked] > .sf-face {
+  outline: 3px solid var(--ink);
+  outline-offset: 0;
+}
+
+.sf-block:focus-visible {
+  outline: none;
+}
+
+.sf-block:focus-visible > .sf-face {
+  outline: 2px solid var(--go-ink);
+  outline-offset: 1px;
+}
+
+/* In the player's hand: it follows the finger at once. */
+.sf-block[data-held] {
+  z-index: 3;
+  transition: none;
+}
+
+.sf-in[data-phase='polish'] .sf-block {
+  touch-action: pan-y;
+}
+
+/* Where a step is about to land. */
+.sf-ghost {
+  pointer-events: none;
+}
+
+.sf-ghost > .sf-face {
+  outline: 2px dashed var(--sf-job);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--sf-job) 12%, transparent);
+  color: var(--sf-job);
+}
+
+/* The chain goes on in the same job on another machine. */
+.sf-link {
+  position: absolute;
+  width: 2px;
+  margin: -3px 0 0 -1px;
+  padding-bottom: 6px;
+  box-sizing: content-box;
+  background: var(--ink);
+}
+
+/* ── the finishing line ────────────────────────────────────────────────── */
+
+.sf-end {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--gs-mine);
+  pointer-events: none;
+  transition: left 220ms ease;
+}
+
+.sf-end[data-side='rival'] {
+  background: var(--go);
+}
+
+/* The other plan's line stays behind the blocks. */
+.sf-end[data-other] {
+  z-index: 0;
+  background: none;
+  border-left: 2px dashed var(--gs-mine);
+}
+
+.sf-end[data-other][data-side='rival'] {
+  border-left-color: var(--go);
+}
+
+.sf-flag {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  padding: 0 var(--space-6);
+  background: var(--gs-mine);
+  border-radius: var(--radius) var(--radius) 0 var(--radius);
+  color: var(--surface);
+  font-size: var(--text-xs);
+  font-weight: 650;
+  line-height: calc(var(--sf-axis) - 4px);
+  white-space: nowrap;
+}
+
+.sf-end[data-early] > .sf-flag {
+  right: auto;
+  left: 0;
+  border-radius: var(--radius) var(--radius) var(--radius) 0;
+}
+
+.sf-end[data-side='rival'] > .sf-flag {
+  background: var(--go-ink);
+}
+
+/* What the outlines mean when two plans are on the board. */
+.sf-legend {
+  flex: none;
+  padding: 0 var(--sf-side) 0 calc(var(--sf-label) + var(--space-2));
+  border-top: 1px solid var(--line-strong);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  line-height: 22px;
+}
+
+/* ── the marks ─────────────────────────────────────────────────────────── */
+
+.sf-mark {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: var(--sf-mark);
+  height: var(--sf-mark);
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transform: translate(-50%, calc(-100% - 3px - var(--sf-storey) * (var(--sf-mark) + 1px)));
+}
+
+.sf-mark > svg {
+  width: calc(var(--sf-mark) * 0.64);
+  height: calc(var(--sf-mark) * 0.64);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── the jobs ──────────────────────────────────────────────────────────── */
+
+.sf-jobs {
+  display: grid;
+  flex: none;
+  gap: var(--sf-gap);
+  height: calc(var(--sf-stack) * (var(--sf-button) + var(--sf-gap)) + var(--sf-gap));
+  padding: var(--sf-gap);
+  overflow: hidden;
+  border-top: 1px solid var(--line-strong);
+  background: var(--paper);
+  transition:
+    height 240ms ease,
+    padding 240ms ease,
+    opacity 160ms ease;
+}
+
+.sf-in:not([data-phase='build']) .sf-jobs {
+  height: 0;
+  padding-block: 0;
+  border-top-width: 0;
+  opacity: 0;
+}
+
+.sf-job {
+  display: grid;
+  grid-template-columns: calc(var(--sf-label) - var(--sf-gap) - 1px) minmax(0, 1fr);
+  align-items: center;
+  height: var(--sf-button);
+  padding: 0 calc(var(--sf-side) - var(--sf-gap) - 1px) 0 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--button-radius);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.sf-job[aria-disabled='true'] {
+  border-color: var(--line);
+  background: none;
+  cursor: default;
+}
+
+.sf-badge {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius);
+  background: var(--sf-job);
+  color: var(--surface);
+  font-size: var(--text-body);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sf-train {
+  position: relative;
+  height: 100%;
+}
+
+.sf-chip {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: calc(var(--sf-from) / var(--sf-span) * 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--sf-length) / var(--sf-span) * 100% - 2px);
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--sf-job) 20%, var(--board));
+  color: var(--ink-2);
+  line-height: 1.1;
+  container-type: inline-size;
+  transition: left 220ms ease;
+}
+
+.sf-chip[data-next] {
+  background: var(--sf-job);
+  color: var(--surface);
+}
+
+.sf-chip .sf-sign {
+  width: 14px;
+  height: 14px;
+}
+
+.sf-chip-minutes {
+  font-size: var(--text-2xs);
+}
+
+@container (max-width: 13px) {
+  .sf-chip-minutes {
+    display: none;
+  }
+}
+
+.sf-done {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+@media (hover: hover) {
+  .sf-job:not([aria-disabled='true']):hover {
+    border-color: var(--ink-2);
+  }
+}
+
+/* ── by the size of the box ────────────────────────────────────────────── */
+
+@container shop-floor (min-width: 600px) {
+  .sf-in {
+    --sf-label: 64px;
+    --sf-axis: 26px;
+  }
+
+  .sf-hour,
+  .sf-corner,
+  .sf-minutes,
+  .sf-chip-minutes {
+    font-size: var(--text-xs);
+  }
+
+  .sf-machine > span,
+  .sf-caption,
+  .sf-flag {
+    font-size: var(--text-caption);
+  }
+
+  .sf-letter {
+    font-size: var(--text-body);
+  }
+}
+
+/* Where the jobs would leave too little of the chart (Board.tsx says when) they stand in two columns. Their steps are
+ * then all as wide as each other, and the minutes say how long they take. */
+.sf-in[data-compact] .sf-jobs {
+  --sf-stack: var(--sf-pairs);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.sf-in[data-compact] .sf-job {
+  grid-template-columns: 34px minmax(0, 1fr);
+  padding-right: var(--space-4);
+}
+
+.sf-in[data-compact] .sf-badge {
+  width: 24px;
+  height: 24px;
+  font-size: var(--text-small);
+}
+
+.sf-in[data-compact] .sf-chip {
+  left: calc(var(--sf-nth) * 100% / var(--sf-steps));
+  width: calc(100% / var(--sf-steps) - 2px);
+}
+
+@container shop-floor (max-height: 360px) {
+  .sf-in {
+    --sf-axis: 18px;
+    --sf-button: 44px;
+  }
+
+  .sf-legend {
+    display: none;
+  }
+}

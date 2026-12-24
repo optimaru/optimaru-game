@@ -3,7 +3,8 @@
 import type { Text } from '@/i18n';
 import type { EngineModuleId } from '@/lib/engine/types';
 
-export type GameId = 'round-trip' | 'dispatch' | 'pick-sides' | 'carry-on' | 'load-up' | 'shop-floor' | 'seat-plan';
+export type GameId =
+  'round-trip' | 'dispatch' | 'pick-sides' | 'carry-on' | 'load-up' | 'shop-floor' | 'seat-plan' | 'whole-works';
 
 export interface CatalogEntry {
   /** Also the URL segment: /<lang>/<id>/. */
@@ -39,24 +40,24 @@ export const catalog: readonly CatalogEntry[] = [
     title: { en: 'Dispatch', ko: '배차' },
     pitch: {
       en: 'A few couriers, a day of orders, every one on time. Drive the least.',
-      ko: '기사 몇 명이 하루치 주문을 모두 제시간에 배달합니다. 주행 거리를 줄이세요.',
+      ko: '기사 몇 명이 하루치 주문을 모두 제시간에 배달합니다. 운전 시간이 가장 짧은 계획이 이깁니다.',
     },
     problem: { en: 'Vehicle routing with time windows', ko: '시간 제약이 있는 차량 경로 문제' },
     module: 'routing',
     series: 2,
-    status: 'soon',
+    status: 'live',
   },
   {
     id: 'pick-sides',
     title: { en: 'Pick Sides', ko: '편 가르기' },
     pitch: {
       en: 'Split everyone into two teams and keep the rivals apart.',
-      ko: '모두를 두 팀으로 나누되, 사이가 나쁜 사람들은 서로 다른 팀으로 보냅니다.',
+      ko: '모두를 두 팀으로 나누고, 라이벌끼리는 떼어 놓으세요.',
     },
     problem: { en: 'Maximum cut', ko: '최대 컷 문제' },
     module: 'maxcut',
     series: 4,
-    status: 'soon',
+    status: 'live',
   },
   {
     id: 'carry-on',
@@ -68,43 +69,55 @@ export const catalog: readonly CatalogEntry[] = [
     problem: { en: 'Knapsack problem', ko: '배낭 문제' },
     module: 'knapsack',
     series: 6,
-    status: 'soon',
+    status: 'live',
   },
   {
     id: 'load-up',
     title: { en: 'Load Up', ko: '짐 싣기' },
     pitch: {
-      en: 'More boxes than floor. Fill the truck with the most valuable load.',
-      ko: '바닥보다 상자가 더 많습니다. 가장 값진 짐으로 트럭을 채우세요.',
+      en: 'More boxes than floor. The fullest truck wins.',
+      ko: '바닥보다 상자가 더 많습니다. 가장 꽉 채운 트럭이 이깁니다.',
     },
     problem: { en: 'Container loading (two-dimensional packing)', ko: '컨테이너 적재(2차원 패킹)' },
     module: 'loading',
     series: 3,
-    status: 'soon',
+    status: 'live',
   },
   {
     id: 'shop-floor',
     title: { en: 'Shop Floor', ko: '공장 일정' },
     pitch: {
-      en: 'Every job visits its machines in order. Finish the last one as early as you can.',
-      ko: '작업마다 정해진 순서로 기계를 거칩니다. 마지막 작업을 가장 빨리 끝내세요.',
+      en: 'Every job takes the machines in its own order. Finish the last one as early as you can.',
+      ko: '작업마다 기계를 거치는 순서가 다릅니다. 마지막 작업을 되도록 일찍 끝내세요.',
     },
     problem: { en: 'Job shop scheduling', ko: '잡숍 스케줄링' },
     module: 'jobshop',
     series: 7,
-    status: 'soon',
+    status: 'live',
   },
   {
     id: 'seat-plan',
     title: { en: 'Seat Plan', ko: '자리 배치' },
     pitch: {
-      en: 'Teams that talk a lot should sit close. Swap rooms until the walking is shortest.',
-      ko: '자주 오가는 팀은 가까이 앉아야 합니다. 방을 바꿔 이동 거리를 줄이세요.',
+      en: 'Some teams walk to each other all day. Seat them close.',
+      ko: '하루 종일 서로 오가는 팀이 있습니다. 가까이 앉히세요.',
     },
     problem: { en: 'Quadratic assignment problem', ko: '2차 할당 문제' },
     module: 'qap',
     series: 5,
-    status: 'soon',
+    status: 'live',
+  },
+  {
+    id: 'whole-works',
+    title: { en: 'Whole Works', ko: '통째로' },
+    pitch: {
+      en: 'One line, one store, a few trucks and a week of orders. The cheapest week wins.',
+      ko: '공장 하나의 생산과 배송을 일주일 치 함께 계획합니다. 비용이 가장 적은 쪽이 이깁니다.',
+    },
+    problem: { en: 'Integrated production and distribution planning', ko: '통합 생산·배송 계획' },
+    module: 'works',
+    series: 8,
+    status: 'live',
   },
 ];
 

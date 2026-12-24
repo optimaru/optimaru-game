@@ -1,0 +1,354 @@
+/* Load Up's board (Board.tsx): the truck, the boxes and the places where they wait. Every position comes from
+ * layout.ts; here is how things look and how they move. The player's side is in the game's own colour, optimaru's in
+ * green, and the two are also drawn differently: the player's boxes are tinted, optimaru's are solid. */
+
+.lu {
+  --lu-c: var(--gs-mine, var(--series-3));
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  /* A tap is a tap at once (no wait for a double tap); a swipe beside the boxes still scrolls the page. */
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.lu[data-grab='box'] {
+  cursor: grab;
+}
+
+.lu[data-grab='place'] {
+  cursor: pointer;
+}
+
+.lu[data-grab='holding'] {
+  cursor: grabbing;
+}
+
+/* ── the truck ─────────────────────────────────────────────────────────── */
+
+.lu-truck {
+  position: absolute;
+  overflow: visible;
+  transition: 0.22s ease-out;
+  transition-property: left, top, width, height;
+}
+
+.lu-truck[data-side='rival'] {
+  --lu-c: var(--go-ink);
+}
+
+.lu-cab {
+  fill: var(--lu-c);
+}
+
+.lu-glass {
+  fill: var(--surface);
+  opacity: 0.85;
+}
+
+.lu-name {
+  fill: var(--surface);
+  font: 650 var(--text-2xs) / 1 var(--font-sans);
+  dominant-baseline: central;
+  text-anchor: middle;
+}
+
+.lu-hitch,
+.lu-mirrors,
+.lu-walls,
+.lu-doors {
+  fill: none;
+  stroke: var(--ink-2);
+}
+
+.lu-hitch {
+  stroke-width: 6;
+}
+
+.lu-mirrors {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.lu-walls {
+  stroke-linejoin: round;
+}
+
+.lu-floor {
+  fill: var(--paper);
+}
+
+.lu-grid {
+  fill: none;
+  stroke: var(--board-grid);
+}
+
+.lu-reach {
+  fill: color-mix(in srgb, var(--lu-c) 16%, transparent);
+}
+
+.lu-hatch {
+  fill: none;
+  stroke: var(--wait);
+  stroke-width: 1.75;
+}
+
+/* The doors turn on their hinges, from the open truck's side wall to the closed end. */
+.lu-doors > path {
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: transform 0.35s ease-in-out;
+}
+
+.lu-doors:not([data-closed]) > path:first-child {
+  transform: rotate(90deg);
+}
+
+.lu-doors:not([data-closed]) > path:last-child {
+  transform: rotate(-90deg);
+}
+
+/* ── the boxes ─────────────────────────────────────────────────────────── */
+
+/* Where a loaded box was, and where it goes back to. */
+.lu-slot {
+  position: absolute;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.lu-box {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  padding: 1px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 600 var(--text-caption) / 1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transition: 0.2s ease-out;
+  transition-property: left, top, width, height, opacity, visibility;
+}
+
+.lu-box[data-side='rival'] {
+  --lu-c: var(--go-ink);
+}
+
+.lu-box[data-scale='s'] {
+  font-size: var(--text-2xs);
+}
+
+.lu-box[data-scale='l'] {
+  font-size: var(--text-ui);
+}
+
+.lu-box[data-upward] > .lu-face > span {
+  transform: rotate(-90deg);
+}
+
+.lu-face {
+  display: grid;
+  /* One cell of the box's own size: a size that is longer than the box is narrow then stays in its middle. */
+  grid-template: 100% / 100%;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 1.5px solid var(--lu-c);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--lu-c) 14%, var(--surface));
+  transition: 0.15s ease-out;
+  transition-property: background-color, border-color, opacity;
+}
+
+.lu-box[data-state='loaded'] > .lu-face {
+  background: color-mix(in srgb, var(--lu-c) 30%, var(--surface));
+}
+
+.lu-box[data-over] > .lu-face {
+  background: color-mix(in srgb, var(--lu-c) 40%, var(--surface));
+}
+
+/* It has no place on the floor any more. */
+.lu-box[data-state='useless'] {
+  color: var(--muted);
+}
+
+.lu-box[data-state='useless'] > .lu-face {
+  border: 1px dashed var(--idle);
+  background: var(--surface);
+}
+
+.lu-box[data-state='held'],
+.lu-box[data-state='dragged'] {
+  z-index: 3;
+}
+
+.lu-box[data-state='held'] > .lu-face,
+.lu-box[data-state='dragged'] > .lu-face {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+  background: color-mix(in srgb, var(--lu-c) 40%, var(--surface));
+}
+
+/* The dragged box is where the pointer is; only its size runs, from the size it waited in to the truck's. Its frame is
+ * thin, because the thick one shows where it lands. */
+.lu-box[data-state='dragged'] {
+  opacity: 0.88;
+  transition-property: width, height, opacity;
+  transition-duration: 0.12s;
+}
+
+.lu-box[data-state='dragged'] > .lu-face {
+  outline: 0;
+}
+
+/* Over the floor, and nothing there takes it. */
+.lu-box[data-lost] {
+  opacity: 0.65;
+}
+
+.lu-box[data-lost] > .lu-face {
+  border: 1.5px dashed var(--ink);
+}
+
+/* It would come off, because the box in hand is about to take its place. */
+.lu-box[data-leaving] {
+  color: var(--muted);
+}
+
+.lu-box[data-leaving] > .lu-face {
+  border-style: dashed;
+  background: var(--surface);
+  opacity: 0.7;
+}
+
+.lu-box[data-hidden] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.lu-box:focus-visible {
+  outline: 0;
+}
+
+.lu-box:focus-visible > .lu-face {
+  outline: 2px solid var(--go-ink);
+  outline-offset: 1px;
+}
+
+/* Where the box in hand lands. */
+.lu-landing {
+  position: absolute;
+  z-index: 2;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--lu-c) 35%, transparent);
+  pointer-events: none;
+}
+
+.lu-landing[data-fits='false'] {
+  border: 2px dashed var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+/* ── the comparison ────────────────────────────────────────────────────── */
+
+.lu-box[data-side='rival'] > .lu-face {
+  border-color: var(--surface);
+  background: var(--lu-c);
+  color: var(--surface);
+}
+
+/* The last of the boxes that stay while optimaru decides the rest: the one the slider under the board has come to. */
+.lu-box[data-last] > .lu-face {
+  outline: 2px solid var(--ink);
+  outline-offset: -1px;
+}
+
+/* optimaru's boxes come in through the doors, one after the other in the order it loads them. */
+.lu-box[data-fresh] {
+  animation: lu-in 0.24s ease-out var(--lu-delay, 0s) backwards;
+}
+
+@keyframes lu-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+.lu-truck[data-side='rival'][data-fresh] .lu-doors > path {
+  animation: lu-close 0.35s ease-in-out var(--lu-after, 0s) backwards;
+}
+
+.lu-truck[data-side='rival'][data-fresh] .lu-hole {
+  animation: lu-show 0.2s ease-out var(--lu-after, 0s) backwards;
+}
+
+@keyframes lu-close {
+  from {
+    transform: rotate(var(--lu-open));
+  }
+}
+
+@keyframes lu-show {
+  from {
+    opacity: 0;
+  }
+}
+
+.lu-doors > path {
+  --lu-open: 90deg;
+}
+
+.lu-doors > path:last-child {
+  --lu-open: -90deg;
+}
+
+.lu-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.lu-box[data-only] > .lu-face::before {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentcolor;
+  content: '';
+}
+
+.lu-key {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  line-height: 1;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lu *,
+  .lu-box {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,419 @@
+/* Dispatch's board (Board.tsx): the map, and under it a row for every courier's day. */
+
+.dsp {
+  --dsp-row: var(--tap);
+  --dsp-strip: 16px;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dsp-map {
+  position: relative;
+  min-height: 0;
+}
+
+/* On a phone the board is as wide as the screen, and its height is what is in it: a map of 5 : 4 and a row for every
+ * courier. The ratio the shell knows (index.ts) is that of three couriers; with two or five the map keeps its size all
+ * the same. */
+@media (max-width: 899px) {
+  .gs[data-variant='page'] .gs-board:has(> .dsp) {
+    aspect-ratio: auto;
+  }
+
+  .gs[data-variant='page'] .dsp-map {
+    aspect-ratio: 5 / 4;
+  }
+}
+
+/* ── the doors ─────────────────────────────────────────────────────────── */
+
+.dsp-doors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* An order the next tap cannot use: everything about it steps back. */
+.dsp-label[data-faint],
+.dsp-door[data-faint] > :not(.dsp-veil) {
+  opacity: 0.38;
+}
+
+.dsp-ring {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2.5;
+}
+
+.dsp-arc {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 2.5;
+}
+
+.dsp-tick {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.dsp-parcel {
+  fill: var(--ink-2);
+}
+
+.dsp-veil {
+  fill: var(--board);
+  opacity: 0.6;
+}
+
+.dsp-label {
+  fill: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: var(--board);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.dsp-door[data-late] :is(.dsp-arc, .dsp-tick) {
+  stroke: var(--danger);
+}
+
+.dsp-label[data-late] {
+  fill: var(--danger);
+  font-weight: 700;
+}
+
+.dsp-label[data-moved] {
+  fill: var(--go-ink);
+  font-weight: 700;
+}
+
+.dsp-scale > path {
+  fill: none;
+  stroke: var(--muted);
+}
+
+.dsp-scale > text {
+  fill: var(--muted);
+  font-size: 10px;
+}
+
+.dsp-note {
+  position: absolute;
+  top: var(--space-8);
+  left: var(--space-8);
+  padding: var(--space-2) var(--space-6);
+  border-left: 3px solid var(--wait);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-xs);
+}
+
+/* ── the couriers' days ────────────────────────────────────────────────── */
+
+.dsp-days {
+  --dsp-who: 44px;
+  --dsp-sum: 60px;
+  position: relative;
+  display: grid;
+  grid-auto-rows: var(--dsp-row);
+  padding-top: var(--dsp-strip);
+  border-top: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+
+/* The hours: words in a strip of their own, lines through all rows. */
+.dsp-hours {
+  position: absolute;
+  inset: 0 calc(var(--dsp-sum) + 6px) 0 calc(var(--dsp-who) + 4px);
+  pointer-events: none;
+}
+
+.dsp-hours > span {
+  position: absolute;
+  top: 0;
+  color: var(--muted);
+  font-size: 0.625rem;
+  line-height: var(--dsp-strip);
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+}
+
+.dsp-hours > span::after {
+  content: '';
+  position: absolute;
+  top: var(--dsp-strip);
+  left: 50%;
+  height: 100vh;
+  border-left: 1px solid var(--line);
+}
+
+.dsp-day {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--dsp-who) minmax(0, 1fr) var(--dsp-sum);
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: 600 var(--text-xs) / 1 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dsp-day:disabled {
+  cursor: default;
+}
+
+.dsp-day[aria-pressed='true'],
+.dsp-day[data-target] {
+  background: color-mix(in srgb, var(--dsp-color) 11%, transparent);
+}
+
+.dsp-day[aria-pressed='true'] {
+  box-shadow: inset 4px 0 var(--dsp-color);
+}
+
+.dsp-day:focus-visible {
+  outline-offset: -3px;
+}
+
+.dsp-who {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding-left: 4px;
+}
+
+.dsp-who > b {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 18px;
+  border-radius: var(--radius);
+  background: var(--dsp-color);
+  color: var(--surface);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.dsp-crate {
+  display: grid;
+  gap: 1px;
+}
+
+.dsp-crate > i {
+  width: 5px;
+  height: 5px;
+  background: var(--line-strong);
+}
+
+.dsp-crate > i[data-on] {
+  background: var(--dsp-color);
+}
+
+.dsp-crate > i[data-over] {
+  background: var(--danger);
+}
+
+.dsp-track {
+  position: relative;
+  height: 100%;
+  margin-inline: 4px 6px;
+}
+
+.dsp-lane {
+  --y: 23px;
+  --color: var(--go-ink);
+  position: absolute;
+  inset: 0;
+}
+
+.dsp-lane[data-own] {
+  --color: var(--dsp-color);
+}
+
+/* Two plans, one above the other. */
+.dsp-lane:first-child:not(:last-child) {
+  --y: 14px;
+}
+
+.dsp-lane:last-child:not(:first-child) {
+  --y: 30px;
+}
+
+.dsp-lane i {
+  position: absolute;
+  font-style: normal;
+  transition:
+    left 0.2s,
+    width 0.2s;
+}
+
+/* "Optimize from here": what optimaru adds to the day. */
+.dsp-lane i[data-added] {
+  --color: var(--go-ink);
+}
+
+.dsp-leg {
+  top: calc(var(--y) - 1.5px);
+  height: 3px;
+  background: var(--color);
+}
+
+.dsp-home {
+  opacity: 0.5;
+}
+
+.dsp-wait {
+  top: calc(var(--y) - 1px);
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--idle) 0 2px, transparent 2px 5px);
+}
+
+.dsp-stop {
+  top: calc(var(--y) - 6px);
+  min-width: 5px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--color);
+}
+
+.dsp-lane:not(:only-child) .dsp-stop {
+  top: calc(var(--y) - 4.5px);
+  height: 9px;
+}
+
+.dsp-stop > b {
+  position: absolute;
+  bottom: 13px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.625rem;
+  font-weight: 700;
+}
+
+.dsp-stop[data-mark] {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.dsp-stop[data-late] {
+  background: var(--danger);
+}
+
+.dsp-stop[data-late] > b {
+  color: var(--danger);
+}
+
+/* How long a door still has: from the delivery to the end of its promise, or back to it when it came too late. */
+.dsp-due {
+  top: 32px;
+  height: 4px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1px 0;
+}
+
+.dsp-due[data-lane='1'] {
+  top: 35px;
+}
+
+.dsp-due[data-lane='2'] {
+  top: 38px;
+}
+
+.dsp-due[data-late] {
+  border-color: var(--danger);
+  border-width: 0 0 2px 1.5px;
+}
+
+.dsp-sum {
+  display: grid;
+  gap: 5px;
+  justify-items: end;
+  padding-right: 8px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dsp-sum > b {
+  font-weight: 700;
+}
+
+.dsp-sum > b:not([data-own]):not(:only-of-type) {
+  color: var(--go-ink);
+}
+
+.dsp-back {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.625rem;
+  font-weight: 500;
+}
+
+.dsp-back > svg {
+  width: 9px;
+  height: 9px;
+  fill: currentcolor;
+}
+
+.dsp-sum[data-late] .dsp-back {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.dsp-offer {
+  font-weight: 700;
+}
+
+.dsp-offer[data-tone='good'] {
+  color: var(--go-ink);
+}
+
+.dsp-offer[data-tone='bad'] {
+  color: var(--danger);
+}
+
+/* The home page's box can be low: there the couriers stand side by side, without their clocks, and the map keeps the
+ * room. */
+.gs[data-variant='home'] .dsp {
+  container-type: size;
+}
+
+@container (max-height: 380px) {
+  .dsp-days {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    padding-top: 0;
+  }
+
+  .dsp-hours,
+  .dsp-track {
+    display: none;
+  }
+
+  .dsp-day {
+    grid-template-columns: var(--dsp-who) minmax(0, 1fr);
+    border-top: 0;
+  }
+
+  .dsp-day + .dsp-day {
+    border-left: 1px solid var(--line);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsp-lane i {
+    transition: none;
+  }
+}

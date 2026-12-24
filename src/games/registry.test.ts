@@ -17,6 +17,7 @@ describe('the registry', () => {
       expect(game.model.module).toBe(catalogEntry(id).module);
       expect(game.Board).toBeTypeOf('function');
       expect(game.aspect ?? 1).toBeGreaterThan(0);
+      expect(game.wideAspect ?? 1).toBeGreaterThan(0);
     });
   }
 

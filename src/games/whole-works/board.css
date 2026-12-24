@@ -1,0 +1,486 @@
+/* Whole Works' board (Board.tsx). It fills whatever box it gets: the switches share the height that the titles, the
+ * store and the books leave. --ww-paint is the colour of a paint, --ww-who that of whoever set a switch. */
+
+.ww {
+  width: 100%;
+  height: 100%;
+  container: whole-works / size;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.ww-in {
+  --ww-label: 48px;
+  --ww-store: 44px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: var(--ink);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  touch-action: manipulation;
+}
+
+.ww-row {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: var(--ww-label) repeat(5, minmax(0, 1fr));
+  min-height: 0;
+}
+
+.ww-days {
+  flex: none;
+  height: 22px;
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--ink-2);
+  font-weight: 600;
+  line-height: 22px;
+  text-align: center;
+}
+
+.ww-title {
+  flex: none;
+  overflow: hidden;
+  height: 20px;
+  margin: 0;
+  padding: 0 var(--space-6);
+  background: var(--paper);
+  color: var(--muted);
+  font-size: var(--text-2xs);
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ww-title b {
+  margin-right: var(--space-4);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.ww-table {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ww-table .ww-row + .ww-row {
+  border-top: 1px solid var(--line);
+}
+
+.ww-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: var(--text-2xs);
+  white-space: nowrap;
+}
+
+.ww-label b {
+  color: var(--ink);
+  font-size: var(--text-caption);
+  font-weight: 650;
+}
+
+.ww-swatch {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius);
+  background: var(--ww-paint);
+  color: var(--surface);
+  font-size: var(--text-caption);
+  font-weight: 700;
+}
+
+.ww-cell {
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+}
+
+/* ── a switch ──────────────────────────────────────────────────────────── */
+
+.ww-switch {
+  --ww-who: var(--gs-mine);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 3px;
+  border: 0;
+  background: transparent;
+  background-clip: content-box;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ww-switch::before {
+  position: absolute;
+  inset: 3px;
+  border-radius: var(--button-radius);
+  content: '';
+}
+
+.ww-switch > * {
+  position: relative;
+}
+
+.ww-in[data-locked] .ww-switch,
+.ww-switch[data-full] {
+  cursor: default;
+}
+
+.ww-switch[data-full]::before {
+  background: repeating-linear-gradient(-45deg, var(--line) 0 1px, transparent 1px 7px);
+}
+
+.ww-switch[data-by='theirs'] {
+  --ww-who: var(--go);
+}
+
+.ww-switch[data-by='both'],
+.ww-switch[data-by='none'] {
+  --ww-who: var(--idle);
+}
+
+.ww-switch[data-on][data-kind='runs']::before {
+  background: var(--ww-paint);
+}
+
+.ww-switch[data-on][data-kind='trips']::before {
+  background: color-mix(in srgb, var(--ww-who) 16%, var(--board));
+  box-shadow: inset 0 0 0 2px var(--ww-who);
+}
+
+.ww-switch[data-on][data-kind='runs'][data-by='theirs']::before {
+  box-shadow:
+    inset 0 0 0 3px var(--go),
+    inset 0 0 0 4.5px var(--board);
+}
+
+.ww-switch[data-by='gone']::before {
+  border: 2px dashed var(--gs-mine);
+}
+
+.ww-switch:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  .ww-in:not([data-locked]) .ww-switch:not([data-on], [data-full]):hover::before {
+    background: var(--paper);
+  }
+}
+
+.ww-made {
+  color: var(--surface);
+  font-size: var(--text-ui);
+  font-weight: 700;
+}
+
+/* The boxes of a colour that are due on a day. */
+.ww-dots {
+  display: flex;
+  gap: 3px;
+}
+
+.ww-switch > .ww-made + .ww-dots {
+  position: absolute;
+  bottom: 6px;
+}
+
+.ww-dots i {
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--ww-paint);
+  border-radius: 1px;
+}
+
+.ww-switch[data-on] .ww-dots i {
+  width: 5px;
+  height: 5px;
+  border: 0;
+  background: var(--surface);
+}
+
+/* ── the store ─────────────────────────────────────────────────────────── */
+
+.ww-store {
+  flex: 0 0 var(--ww-store);
+}
+
+.ww-nights {
+  position: relative;
+  grid-column: 2 / -1;
+}
+
+.ww-night {
+  position: absolute;
+  inset-block: 3px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 34px;
+  border-bottom: 2px solid var(--line-strong);
+  transform: translateX(-50%);
+}
+
+.ww-night b {
+  flex: none;
+  font-size: var(--text-2xs);
+  font-weight: 650;
+}
+
+.ww-night span {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  width: 24px;
+  min-height: 0;
+}
+
+.ww-night i {
+  flex: 0 1 5px;
+  height: 5px;
+  min-height: 1px;
+  border-top: 1px solid var(--board);
+  background: var(--ww-paint);
+}
+
+/* ── the orders ────────────────────────────────────────────────────────── */
+
+.ww-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  align-content: center;
+  justify-content: center;
+  max-width: 100%;
+}
+
+.ww-chip {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  padding: 2px 3px;
+  border: 1.5px solid var(--ww-paint);
+  border-radius: var(--radius);
+  background: var(--ww-paint);
+  color: var(--surface);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ww-chip[data-look='open'] {
+  border-style: dashed;
+  background: var(--board);
+  color: var(--ink-2);
+}
+
+.ww-chip[data-look='made'] {
+  background: color-mix(in srgb, var(--ww-paint) 22%, var(--board));
+  color: var(--ink);
+}
+
+/* Its truck comes on another day. */
+.ww-chip[data-look='due'] {
+  border-color: var(--line-strong);
+  border-style: dotted;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.ww-chip em {
+  margin: -2px -3px -2px 1px;
+  padding: 2px;
+  background: var(--danger);
+  color: var(--surface);
+  font-style: normal;
+}
+
+/* ── the books ─────────────────────────────────────────────────────────── */
+
+.ww-books {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: 50px;
+  margin: 0;
+  border-top: 1px solid var(--line-strong);
+}
+
+.ww-books > div {
+  position: relative;
+  min-width: 0;
+  padding: var(--space-6) var(--space-8);
+}
+
+.ww-books > div + div {
+  border-left: 1px solid var(--line);
+}
+
+.ww-books dt {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-2xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ww-books dd {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 650;
+}
+
+.ww-books em {
+  margin-left: var(--space-6);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-style: normal;
+}
+
+.ww-books em[data-good] {
+  color: var(--go-ink);
+}
+
+.ww-books > div > i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: var(--idle);
+  transition: width 200ms;
+}
+
+.ww-books > div[data-late] > i {
+  background: var(--danger);
+}
+
+/* ── the end ───────────────────────────────────────────────────────────── */
+
+.ww-end {
+  flex: none;
+  padding: var(--space-6) var(--space-8);
+  border-top: 1px solid var(--line-strong);
+}
+
+.ww-end p {
+  display: grid;
+  align-items: center;
+  min-height: 2.8em;
+  margin: 0;
+  color: var(--ink-2);
+  line-height: 1.4;
+}
+
+.ww-weeks {
+  display: flex;
+  min-height: 40px;
+  gap: var(--space-8);
+  margin-bottom: var(--space-4);
+}
+
+.ww-weeks button {
+  flex: 1 1 0;
+  min-height: 40px;
+  padding: 0 var(--space-6);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--button-radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ww-weeks button[aria-pressed='true'] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+@container whole-works (min-width: 520px) {
+  .ww-in {
+    --ww-label: 72px;
+    --ww-store: 56px;
+    font-size: var(--text-caption);
+  }
+
+  .ww-title,
+  .ww-label,
+  .ww-books dt {
+    font-size: var(--text-xs);
+  }
+}
+
+@container whole-works (min-width: 520px) and (min-height: 641px) {
+  .ww-chip {
+    padding: 3px 5px;
+    font-size: var(--text-xs);
+  }
+
+  .ww-chip em {
+    margin: -3px -5px -3px 2px;
+    padding: 3px;
+  }
+}
+
+@container whole-works (max-height: 640px) {
+  .ww-chip {
+    padding: 1px 2px;
+  }
+
+  .ww-chip em {
+    margin: -1px -2px -1px 0;
+    padding: 1px;
+  }
+}
+
+/* Little room: on a phone, and on a low window. */
+@container whole-works (max-width: 519px) or (max-height: 640px) {
+  .ww-chips[data-many] {
+    gap: 1px;
+  }
+
+  .ww-chips[data-many] .ww-chip {
+    height: 11px;
+    padding: 0 1px;
+    border-width: 0;
+    font-size: calc(var(--text-2xs) * 0.9);
+  }
+
+  .ww-chips[data-many] .ww-chip:is([data-look='open'], [data-look='made']) {
+    border-width: 1px;
+  }
+
+  .ww-chips[data-many] .ww-chip em {
+    margin: 0 -1px 0 0;
+    padding: 0.5px 1px;
+  }
+
+  .ww-chips[data-many='pairs'] .ww-chip em {
+    display: none;
+  }
+
+  .ww-chips[data-many='pairs'] .ww-chip[data-late] {
+    box-shadow: inset 0 -2px var(--danger);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ww * {
+    transition: none !important;
+  }
+}
