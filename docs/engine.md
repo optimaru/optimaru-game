@@ -2,7 +2,7 @@
 
 Each game runs the [optimaru](https://github.com/optimaru/optimaru) C++ engine in a Web Worker. This guide covers the WebAssembly build, its API and the settings that make results reproducible.
 
-Each module exposes a solver through a C++ wrapper. For example, `routing` handles vehicle routing and `maxcut` handles maximum cut. Whole Works uses a custom model, `works`, built on the generic solver. We commit three files per module in `public/engine/` so you can build and test the site without a C++ compiler.
+A module is one solver behind a C++ wrapper: `routing` for vehicle routing, `maxcut` for maximum cut, and so on. `works` is a model of our own on the generic solver, for Whole Works. Three files per module are committed in `public/engine/`, so the site builds without a C++ compiler:
 
 - `<module>.wasm`: the engine, the use case and the wrapper, compiled;
 - `<module>.mjs`: the loader script the compiler writes for it;
@@ -35,7 +35,7 @@ const handle = getEngine().solve(
 const { solution, score, reproducible } = await handle.result;
 ```
 
-`score(module, problem, solution)` is the engine's own score of any answer, without a search. `preload(module)` downloads a module ahead of its first solve. `types.ts` documents every field; this is what it takes to use them well.
+`score(module, problem, solution)` is the engine's own score of any answer, without a search. `preload(module)` downloads a module ahead of its first solve. `types.ts` documents every field.
 
 ### Limits
 
@@ -46,13 +46,13 @@ const { solution, score, reproducible } = await handle.result;
 | above 0 | 0 or absent | when the time is up | false |
 
 - **A par needs a step limit**, with a time limit far above what the solve takes (the samples use 60 seconds). The answer is then the same for everyone. On a device so slow that the time limit ends the solve after all, `reproducible` is false and the answer is not the par.
-- **The construction comes first and reports nothing** until it is done: next to nothing for a puzzle, seconds for a thousand customers (see [Size and speed](#size-and-speed)). With a step limit it always runs to its end, whatever the time limit. Without one the time limit covers it too and may cut it short: a second may not be enough for a thousand customers, and routing then leaves out those it did not get to.
+- **The construction comes first and reports nothing** until it is done: next to nothing for a puzzle, seconds for a thousand customers (see [Size and speed](#size-and-speed)). With a step limit it always runs to its end. Without one the time limit covers it too: a second may not be enough for a thousand customers, and routing then leaves out those it did not get to.
 - **A solve may end before its limits**, when nothing is left to search for: the loading module stops once every item is on the floor, and routing with `lateUnitsPerLeftOut` at its first plan that keeps every rule (how the Lab uses that, solve after solve, is in [lab-engine.md](lab-engine.md)).
 - **`cancel()`** ends the solve at once, wherever it is. The promise resolves with the best so far and `cancelled: true`, or rejects when there is none yet.
 
 ### A part that is settled
 
-Every module can be told what is decided already, and then decides only the rest. That is what "Optimize from here" is made of. The answer is always a whole one, with the settled part in it.
+Every module can be told what is decided already, and then decides only the rest. "Optimize from here" uses this. The answer is always a whole one, with the settled part in it.
 
 | Module | Field of the problem | What it settles |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ Every module can be told what is decided already, and then decides only the rest
 | `qap` | `fixed` | per facility its location, -1 for an open one |
 | `works` | `keptRuns`, `keptTrips` | the switches that stay on (1); every other one (0) is open |
 
-A problem without the field is solved exactly as before. With it, two modules search differently, because little is left to move: `routing` kicks harder (after the default ones a search with few open customers never got out of its first valley), and `loading` uses a model of its own on the generic solver, as the engine's use case has no items that stay put. The comments at the top of the wrappers have the reasons.
+With the field, two modules search differently because little is left to move: `routing` kicks harder, and `loading` uses a model of its own on the generic solver, as the engine's use case has no items that stay put. The comments at the top of the wrappers have the reasons.
 
 ### Errors
 
@@ -79,7 +79,12 @@ A callback that throws ends the solve too, and the promise rejects with what it 
 
 ### Workers
 
-Every solve runs in a worker, so the page never blocks and several solves can run side by side. There are at most as many workers as the device has cores less one, but at least one and never more than four; a call beyond them waits its turn, `score` and `preload` included. A free worker is used again, preferably one that has the module already, and two are kept when there is nothing to do. `cancel()` terminates the worker, which cannot hear anything while it solves; nothing is lost, as the page has every best already. A module instance that grew beyond 64 MiB is let go after its solve, because WebAssembly memory never shrinks.
+Every solve runs in a worker, so the page never blocks and several solves can run side by side.
+
+- There are as many workers as the device has cores less one, at least one and at most four. Further calls wait their turn, `score` and `preload` included.
+- A free worker is used again, preferably one that has the module already. Two are kept when there is nothing to do.
+- `cancel()` terminates the worker. Nothing is lost, as the page has every best already.
+- A module instance that grew beyond 64 MiB is dropped after its solve, because WebAssembly memory never shrinks.
 
 ### Under Node
 
@@ -95,18 +100,18 @@ A solve blocks the thread here, so `cancel()` works from inside a callback only.
 
 ## The same answer everywhere
 
-The same module, problem, seed and step limit give the same answer, new best by new best, in every browser and under Node, as long as `reproducible` is true. That is what makes a par a par. It rests on four things:
+The same module, problem, seed and step limit give the same answer, new best by new best, in every browser and under Node, as long as `reproducible` is true. It rests on four things:
 
 - **Integers.** Problems and scores are whole numbers that a double holds exactly. A wrapper refuses anything else, and anything so large that a score could leave that range.
 - **Nothing from the browser.** The random numbers come from the engine's own generator and the seed. `exp`, `log` and `pow` are compiled into the module, and WebAssembly arithmetic is the same on every device.
 - **One thread.** A module runs one search and never starts a thread.
-- **No clock.** The engine steers a search by the share of its budget that is used up, by time or by steps, whichever is further. With a step limit a wrapper takes the time out of that: it tells the engine that its time starts far in the future, and looks at the time limit itself, between two steps, where all it can do is end the solve (`play::Solve` in `common.hpp`).
+- **No clock.** The engine steers a search by the share of its budget that is used up, by time or by steps, whichever is further. With a step limit the wrapper tells the engine that its time starts far in the future and checks the time limit itself between two steps, where all it can do is end the solve (`play::Solve` in `common.hpp`).
 
-Two tests stand behind it. Each module's own test solves again and again with one seed, on a used and on a new instance, and compares everything but the times. `tests/e2e/engine.spec.ts` solves every sample in the browser and compares a hash over every new best (step, score, solution) with the one Node computes. It runs in Chromium; when this page was written it was also run in Playwright's builds of Firefox 162 and WebKit 27.2, for all seven modules, with the same answers.
+Two tests check it. Each module's own test solves repeatedly with one seed, on a used and on a new instance, and compares everything but the times. `tests/e2e/engine.spec.ts` solves every sample in Chromium and compares a hash over every new best (step, score, solution) with the one from Node. All seven modules also gave the same answers in Playwright's builds of Firefox 162 and WebKit 27.2.
 
 So a par changes only when the build does. A new optimaru release changes the answers; a new Emscripten release may, as it brings its own `exp`, `log` and `pow`. `routing.test.ts` pins the whole course of one solve and fails on either.
 
-The costs a game computes must be the same everywhere too. Whole numbers, `+ - * /`, `Math.sqrt` and rounding are; `Math.hypot`, `Math.pow`, `**` and the trigonometric functions may differ in the last digit from one browser to the next.
+The costs a game computes must be the same everywhere too. Use whole numbers, `+ - * /`, `Math.sqrt` and rounding. `Math.hypot`, `Math.pow`, `**` and the trigonometric functions may differ in the last digit between browsers.
 
 ## The build
 
@@ -121,7 +126,7 @@ The top of `engine/build.mjs` lists the other options.
 
 A build needs the Emscripten release that `engine/engine.json` names, and accepts no other: `emsdk install <version> && emsdk activate <version>`. It looks for it in `$EMSDK`, on `PATH` and in `~/.cache/emsdk`. The engine's source is cloned at the pinned tag into `.cache/optimaru` the first time. A checkout at another commit, or with a changed or added file, is refused: the modules are built from unmodified sources, as `NOTICE` says.
 
-Each `<module>.json` holds an **input hash** over everything in this repository that determines the two other files: the wrapper, `common.hpp`, the step hook, the module's description, the flags and the pins. `--check` computes it again and compares, which needs no Emscripten. So a wrapper that was edited and not rebuilt fails `npm test`. The hash is also compiled into both files, which is how a loader and a `.wasm` of different builds are told apart. The files are the same bytes wherever the repository is checked out.
+Each `<module>.json` holds an **input hash** over everything in this repository that determines the two other files: the wrapper, `common.hpp`, the step hook, the module's description, the flags and the pins. `--check` computes it again, without Emscripten, so a wrapper that was edited and not rebuilt fails `npm test`. The hash is also compiled into both files, which tells a loader and a `.wasm` of different builds apart.
 
 ### Flags
 
@@ -146,19 +151,19 @@ Each `<module>.json` holds an **input hash** over everything in this repository 
 | `-sDYNAMIC_EXECUTION=0` | No `eval`: the modules run under a content security policy that allows `'wasm-unsafe-eval'` but not `'unsafe-eval'` |
 | `-sINCOMING_MODULE_JS_API`, `-sEXPORTED_RUNTIME_METHODS` | The loader takes the few options that are used, and shows nothing but the wrapper's three functions |
 
-The modules run in Chrome 95, Firefox 114, Safari 15.4 and later (exceptions, workers that are ES modules, the loader script). That asks no more of a browser than the site's other scripts do, which are built for Chrome 111, Firefox 114 and Safari 16.4.
+The modules run in Chrome 95, Firefox 114, Safari 15.4 and later (exceptions, workers that are ES modules, the loader script). The site's other scripts are built for Chrome 111, Firefox 114 and Safari 16.4.
 
 There are no threads, so no `SharedArrayBuffer` and no special response headers: any static host will do, as long as it sends `.mjs` with a JavaScript type. A host that sends `.wasm` without its type (`application/wasm`) works too, only a little slower.
 
 ### The step hook
 
-The engine has an extension point for a build's own hooks: it includes `optimaru/ext/run.hpp` when that is on the include path (`docs/extending.md` in its repository). Ours is `engine/src/ext/optimaru/ext/run.hpp`. At the head of every step it counts the step, which is where `steps` comes from, and about once a millisecond it lets the wrapper look at the clock, for `onProgress` and for the time limit of a step-limited solve. It never hands anything to the search, which takes the same steps with it and without it.
+The engine has an extension point for a build's own hooks: it includes `optimaru/ext/run.hpp` when that is on the include path (`docs/extending.md` in its repository). Ours is `engine/src/ext/optimaru/ext/run.hpp`. At the head of every step it counts the step, which is where `steps` comes from, and about once a millisecond it lets the wrapper look at the clock, for `onProgress` and for the time limit of a step-limited solve. It does not affect the search.
 
 ### Loading, and old files in caches
 
-The bundler never sees a module: `getEngine()` fetches it from `public/engine/` at run time. The page compiles the `.wasm`, once for all workers, and hands it to them; a worker imports the `.mjs` by its URL. Both URLs carry the first digits of the input hash (`routing.wasm?v=e58e69d13b24`), so a new build of a module has new addresses. If a cache still answers with an old file, the hash inside it gives it away, and the page fetches both files once more past every cache before it gives up.
+The bundler never sees a module: `getEngine()` fetches it from `public/engine/` at run time. The page compiles the `.wasm`, once for all workers, and hands it to them; a worker imports the `.mjs` by its URL. Both URLs carry the first digits of the input hash (`routing.wasm?v=e58e69d13b24`), so a new build of a module has new addresses. If a cache still returns an old file, the page notices it by the hash inside and fetches both files once more past every cache before it gives up.
 
-The only thing bundled is each module's input hash, read out of `public/engine/<module>.json`. The dev server remarks on that once per module ("Assets in public directory cannot be imported from JavaScript"), which is harmless.
+Only each module's input hash is bundled, read from `public/engine/<module>.json`. The dev server warns about that once per module ("Assets in public directory cannot be imported from JavaScript"), which is harmless.
 
 ## Inside a wrapper
 
@@ -205,7 +210,7 @@ On the JavaScript side `module.ts` calls these functions, for the worker and for
 
 ## Adding a module
 
-Apart from its types there is no list to add it to: the build, the tests and the check page find a module by its files.
+The build, the tests and the check page find a module by its files.
 
 1. **The contract.** In `src/lib/engine/types.ts`, describe its problem and its solution and enter both in `EngineModules`, and the use case in `moduleUseCase` (null for a model of the site's own, such as `works`). Say what each score level counts.
 2. **The description**, `engine/src/<module>.json`. The sources are those of the use case's `CMakeLists.txt` in `.cache/optimaru/optimaru/<use case>/cpp/`, without its demo and its bindings; the linker names what is missing.
@@ -237,7 +242,7 @@ Commit the sources and the three files in `public/engine/` together.
 
 - `npm test` runs every module under Node (`<module>.test.ts`), compares the committed files with the sources (`build.test.ts`), and drives the site's client with its real worker (`client.test.ts`: reuse, waiting, cancelling, failures, old files).
 - `npm run test:e2e` opens `/engine-check/` and compares the browser's answers with Node's (`engine.spec.ts`).
-- `/engine-check/` is a page of the site that is linked from nowhere. It solves every sample in the browser it is opened in, tries the client's promises (solves side by side, progress, cancelling, refusals) and says what works. Open it first when somebody reports that the engine does not run.
+- `/engine-check/` is a page of the site that is linked from nowhere. It solves every sample in the browser it is opened in, tries solves side by side, progress, cancelling and refusals, and says what works. Open it first when somebody reports that the engine does not run.
 
 ## Size and speed
 
@@ -252,7 +257,7 @@ From a local server a module is ready to solve in about 10 ms, and the first one
 | 400 customers, 100 vehicles | 0.11 s | 6,900 |
 | 1,000 customers, 250 vehicles | 0.74 s | 2,500 |
 
-This is Chromium 161 on a laptop without a fan (arm64, 8 cores) that was hot and busy with other work. In a better moment the same laptop did 34,000 steps per second with 100 customers and 14,600 with 400 (Node 26). So a device can be more than two times slower than itself: choose a step limit with that in mind, and with phones. Listening to a solve (`onBest`, `onProgress`) costs nothing that can be measured.
+Measured in Chromium 161 on a laptop without a fan (arm64, 8 cores) that was hot and busy with other work. When it was cooler, the same laptop did 34,000 steps per second with 100 customers and 14,600 with 400 (Node 26). So one device can vary by more than a factor of two: choose a step limit with that in mind, and with phones. Listening to a solve (`onBest`, `onProgress`) costs nothing that can be measured.
 
 ## Runtime libraries inside a module
 

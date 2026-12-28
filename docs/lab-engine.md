@@ -1,6 +1,6 @@
 # How the Lab runs the engine
 
-The Lab passes a time limit to `src/lab/drive/` and receives updates whenever the solver improves its solution. The driver divides the available time among searches according to the benchmark set. See [engine modules](engine.md) for the solver interface and [benchmark data](lab-data.md) for scoring and validation.
+`src/lab/drive/` runs the engine for the Lab: it gets a time limit, divides it among several solves according to the benchmark set, and reports every better answer. See [engine modules](engine.md) for the solver interface and [benchmark data](lab-data.md) for scoring and validation.
 
 ```ts
 import { driveEngine } from '@/lab/drive';
@@ -16,13 +16,13 @@ stopButton.onclick = run.stop;
 const { status, answer, steps, startRefused, error } = await run.result; // never rejects
 ```
 
-`types.ts` documents every field. Every answer has been through the Lab's checker before the page hears of it, and is better than the one before by the rules of the set. `start` takes an answer to improve, such as a solution file the visitor dropped.
+`types.ts` documents every field. The Lab's checker has accepted every answer the page gets, and each is better than the one before by the rules of the set. `start` takes an answer to improve, such as a solution file the visitor dropped.
 
 ## Why not one solve
 
-On XTW fewer routes come first, whatever the distance. The plain way to say that to the engine is a fixed cost per vehicle that outweighs any distance (`toEngineProblem` does it), and it does not work well: a route goes only when every one of its customers fits in somewhere else, on time, at every step of the way, and the search hardly ever gets there.
+On XTW fewer routes come first, whatever the distance. One solve with a fixed cost per vehicle that outweighs any distance (`toEngineProblem`) says that to the engine but works badly: a route goes only when every one of its customers fits in somewhere else on time, at every step of the way.
 
-What works is to take a route away and to let vehicles be late while the engine looks for room. So a run is a chain of solves:
+It works better to take a route away and let vehicles be late while the engine looks for room. So a run is a chain of solves:
 
 1. **Start.** The baseline's plan is handed over at once. Then an insertion heuristic (`insertion.ts`) makes a better one, in a twentieth of a second for a thousand customers, and the search begins there. A start that is given replaces both.
 2. **Routes**, only where fewer routes count. The routes with the fewest customers are taken out of the best plan, and the engine looks for a plan with that many vehicles less. Lateness is counted but not forbidden (`lateUnitsPerLeftOut`), and the solve ends at its first plan with nobody late and nobody left out. That plan is the next best, and so on until the capacity allows no fewer routes, or the time for this part is over.
@@ -44,7 +44,7 @@ They are the constants at the top of `drive.ts`, the two pull factors in `#first
 | Time for fewer routes | 60 %, or 40 % without success | 50 % was no better. Of 941 plans with fewer routes that turned up in these experiments, 13 had taken more than 40 % of the budget |
 | Search for distance | more iterated local search, neighbours by time windows as well, no moves that only empty routes | 1.1 points of distance nearer to the best known after 5 s from the same plan, better in 10 of 12 pairs |
 
-The first three and the last one matter. The others are insurance: on ten instances at ten seconds, one seed each, a run without any one of them ends within a tenth of a route of a run with it.
+The first three and the last one matter. Leaving out any other one changed the result by less than a tenth of a route (ten instances, ten seconds, one seed each).
 
 The control group are 15 XTW instances (n106, n153, n162, n195, n237, n256, n289, n344, n367, n449, n524, n548, n655, n819, n876) that no setting was tried on.
 
@@ -72,7 +72,7 @@ The control group are 15 XTW instances (n106, n153, n162, n195, n237, n256, n289
 
 ## What was measured
 
-All of this on 24 December 2026 with optimaru 0.20.0 in real browsers (Chromium 161, WebKit 27.2) on a laptop without a fan (arm64, 8 cores), with `measure.mjs` (below) and seed 1. The laptop was busy with other work, and a run got about half of the steps that the same time holds in a quiet hour: a visitor with a similar machine should see these answers or better ones. Best known is our snapshot of the same day.
+All of this on 24 December 2026 with optimaru 0.20.0 in real browsers (Chromium 161, WebKit 27.2) on a laptop without a fan (arm64, 8 cores), with `measure.mjs` (below) and seed 1. The laptop was busy with other work, and a run got about half of the steps it gets when the machine is idle, so a visitor with a similar machine should see these answers or better ones. Best known is our snapshot of the same day.
 
 ### XTW: a run against one solve
 
@@ -148,11 +148,15 @@ And what it may not say:
 
 ## Measuring again
 
-After another engine release, or a change to `drive.ts` or to `configureForDistance`, measure again, and correct this page and the sentences on the Lab's page. `src/lab/drive/measure.mjs` runs the program in a real browser, against a dev server, and prints every answer next to the best known. The instance files are not part of this repository; `src/lab/tools/corpus.mjs` fetches them.
+Measure again after another engine release or a change to `drive.ts` or `configureForDistance`, and correct this page and the sentences on the Lab's page. `src/lab/drive/measure.mjs` runs the program in a real browser against a dev server and prints every answer next to the best known. Fetch the instance files with `src/lab/tools/corpus.mjs` first.
 
 ```
 npx astro dev
 node src/lab/drive/measure.mjs http://127.0.0.1:4321 --inst XTW-n101,XTW-n401,R101 --ms 1000,10000 --one-solve
 ```
 
-`--one-solve` sets the plain way beside it. A single run says little: another seed moves the answer by a route or by a percent. Compare two versions on the same instances and seeds, a dozen at least, and leave the control group for the end. On a busy machine compare the steps as well: they say how much of it each run got.
+`--one-solve` adds the single solve for comparison. To compare two versions:
+
+- Use the same instances and seeds, a dozen at least. Another seed alone moves the answer by a route or by a percent.
+- Leave the control group for the end.
+- On a busy machine compare the steps as well, which show how much of it each run got.

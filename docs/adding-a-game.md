@@ -19,12 +19,12 @@ Implement the interfaces in [`src/lib/game.ts`](../src/lib/game.ts) for the mode
 
 ## The way, in order
 
-1. **The catalog entry** in `src/games/catalog.ts`: the id (it is also the address), title, pitch, textbook name, engine module and a series colour no other game has, with `status: 'soon'`.
-2. **The model and its tests**, the generator first: a game is as good as its boards.
-3. **The board**, then the line in `src/games/registry.ts`. From then on `npm run dev` serves the game at `/en/<id>/`, and the built site still does not.
-4. **Par**, measured.
-5. **The end-to-end test.**
-6. **`status: 'live'`**, last. It builds the game's pages, opens its card on the home page and puts it among the games that take turns there.
+1. Add the entry in `src/games/catalog.ts` with `status: 'soon'`: the id (also the address), title, pitch, textbook name, engine module and a series colour no other game has.
+2. Write the model and its tests, the generator first.
+3. Write the board and add the line in `src/games/registry.ts`. `npm run dev` now serves the game at `/en/<id>/`; the built site does not yet.
+4. Measure par.
+5. Write the end-to-end test.
+6. Set `status: 'live'`. This builds the pages and puts the game on the home page.
 
 | File in `src/games/<id>/` | What is in it |
 | --- | --- |
@@ -47,7 +47,7 @@ export default game;
 
 ## The model
 
-`Instance` is the puzzle and `Answer` what the player has decided so far. Both are plain JSON (answers are stored) and never change: every move makes a new answer. An answer holds decisions only, and everything that follows from them is worked out: Round Trip's is the order of the stops, not the length or the legs.
+`Instance` is the puzzle and `Answer` what the player has decided so far. Both are plain JSON and never change: every move makes a new answer. An answer holds decisions only. Round Trip stores the order of the stops, not the length or the legs.
 
 ```ts src/games/round-trip/model.ts
 export const model: GameModel<RoundTripInstance, RoundTripAnswer, 'routing', RoundTripLevel> = {
@@ -106,7 +106,7 @@ The contract test ([below](#unit-tests)) holds a model to this table on random b
 
 Every random draw comes from `createRng(seed)` in `src/lib/rng.ts`, and whatever decides the puzzle is integer arithmetic: `rng.int(lo, hi)` includes both ends, and distances come from `isqrt` in `src/lib/geometry.ts`. No `Math.random`, no date, and no `Math.sin`, `Math.pow` or `Math.exp`, whose last digit is up to the browser.
 
-Most random boards are dull, so a generator draws, measures and draws again. In Round Trip two plans come to mind, going to the nearest stop every time and going around the outline with the rest taken in on the way, and both have to miss:
+Most random boards are dull, so a generator draws, measures and draws again. Round Trip rejects a board when one of two obvious plans is good enough: going to the nearest stop every time, or following the outline.
 
 ```ts src/games/round-trip/model.ts
 function generate(seed: string, level: RoundTripLevel): RoundTripInstance {
@@ -129,11 +129,16 @@ function generate(seed: string, level: RoundTripLevel): RoundTripInstance {
 }
 ```
 
-Decide what to measure by playing, then check it on a few hundred seeds of every size: how far behind the best answer the obvious way to play ends, how often it ties, how many moves lie between the two. The obvious way should end clearly behind par and within sight of it. Look for a second obvious way: with the rule about the nearest stop alone, the outline was the shortest loop on 25 of 104 daily boards, and a careful player was done at first sight. The number of tries is fixed, and something is returned whatever happens. All of this runs on the visitor's device before the board can be shown: Round Trip's boards take less than a millisecond as a rule and 30 at worst (CPU time under Node).
+Decide what to measure by playing, then check it on a few hundred seeds of every size.
 
-**A puzzle that needs more than code.** `generate` is synchronous. A game whose boards are made of something that has to be downloaded gives `prepare()` in its `index.ts`; the page waits for it before the first board and says so when it fails. Gangnam Run loads its roads there ([road-map.md](road-map.md)). Such a game gets `download: true` in the catalog, which keeps it off the home page's board. Avoid it if you can: every other game shows its board at once.
+- The obvious way to play should end clearly behind par, but within sight of it.
+- Look for a second obvious way. With the nearest-stop rule alone, the outline was the shortest loop on 25 of 104 daily boards.
+- Fix the number of tries and always return something.
+- Keep it fast, because it runs before the board can be shown. Round Trip takes under a millisecond as a rule and 30 at worst (CPU time under Node).
 
-**Pin the boards.** Once a generator has shipped, a seed makes the same puzzle for good; otherwise old links open other boards. A test holds it to that, with the values written out, because a snapshot can be updated without a look:
+**A puzzle that needs a download.** `generate` is synchronous. A game that has to download something first gives `prepare()` in its `index.ts`; the page waits for it and says so when it fails. Set `download: true` in the catalog, which keeps the game off the home page. Gangnam Run does this ([road-map.md](road-map.md)); avoid it if you can.
+
+**Pin the boards.** Once a generator has shipped, a seed must make the same puzzle for good, or old links open other boards. Write the values out in a test, because a snapshot is too easy to update:
 
 ```ts src/games/round-trip/model.test.ts
 const hashes = model.levels.map((level) => hash32(JSON.stringify(model.generate(`pin/${level.id}`, level))));
@@ -155,43 +160,43 @@ Write at least one board out in full as well, so that a failure shows what moved
 
 The result is about the best answer of the attempt, not about the last one.
 
-`complete` ends the blind first try, so it has to be something the player decides. Where every state is a possible answer, a bag with anything in it, say, the answer itself says that it is finished: a `closed: true` that a button sets, and that `fromSolution` always sets.
+`complete` ends the first try, so it has to be something the player decides. Where every state is a possible answer, such as a bag with anything in it, use a `closed: true` that a button sets and that `fromSolution` always sets.
 
 ### The engine's side
 
-The engine optimizes exactly the number the page shows, because `toProblem` gives it the same integers. The core does not take that on trust: a par whose `valueOf` differs from what `evaluate` says of the same answer is not shown at all. Two mistakes to look out for: a number that is rounded for the engine but not for the player, and a maximum turned into a minimum on one side only.
+`toProblem` gives the engine the same integers the page shows. A par whose `valueOf` differs from `evaluate` of the same answer is not shown at all. Two usual mistakes: a number rounded for the engine but not for the player, and a maximum turned into a minimum on one side only.
 
 ### Optimize from here
 
-A model with `decisions` gets the button of that name: everything the player has decided stays, optimaru decides the rest, and the page shows the number and the board that come out. Once an answer is finished, a slider asks the same with only its first decisions kept, and a strip of bars shows what each of them cost.
+A model with `decisions` gets the button of that name: the player's decisions stay and optimaru decides the rest. On a finished answer, a slider keeps only its first decisions, and a strip of bars shows what each one cost.
 
-- `count(instance, answer)` is the number of decisions in an answer. `first(instance, answer, k)` is the answer with the first k of them. The order is one that means something in the game: the stops as they are visited, the deliveries by the clock. No beginning of an answer that breaks no rule may break one.
-- `toProblem(instance, keep)` is the puzzle with everything settled that is decided in `keep`: the module's problem with its field `fixed` ([docs/engine.md](engine.md)). The engine answers with the whole board, so nothing else in the model changes. With nothing decided in `keep`, it is the problem without it.
-- `fromSolution(instance, solution, keep)` is told what stayed. An answer may carry an order that the engine knows nothing of, such as the things in the order they were packed: put the kept ones first then, as they were.
-- `isOpen(instance, answer)`, optional, is for a game whose answers can count as complete with something left to decide, such as a truck that a box was taken off again. A complete answer that is open is filled up like an unfinished one. Without this function no complete answer is open.
+- `count(instance, answer)` is the number of decisions. `first(instance, answer, k)` is the answer with the first k of them, in an order that means something in the game. If the answer breaks no rule, no beginning of it may break one.
+- `toProblem(instance, keep)` is the puzzle with the decisions in `keep` settled, through the module's field `fixed` ([docs/engine.md](engine.md)). The engine answers with the whole board. With nothing in `keep`, it is the plain problem.
+- `fromSolution(instance, solution, keep)` is told what stayed. If an answer has an order the engine does not know, such as the packing order, put the kept things first.
+- `isOpen(instance, answer)`, optional, is for a game whose complete answers can still have something left to decide, such as a truck with a box taken off. Such an answer is filled up like an unfinished one.
 
 ```ts src/lib/loop.ts
 // The loop begins with the stops that are decided already, in their order.
 ...(keep && keep.order.length > 0 && { fixed: [keep.order] }),
 ```
 
-The board then gets `fill` and draws it in the place of the player's answer. The seeds and the step limit are par's, and so are the checks: `valueOf` and `evaluate` have to agree. Asking is help, and the result says so.
+The board then gets `fill` and draws it in the place of the player's answer. Seeds, step limit and checks are those of par. The result says that the player had help.
 
 ## Choosing the par step limit
 
-Par is the engine's best answer from the seeds 0, 1, 2, … (`parSeeds` of them, by default one), each stopped after exactly `parSteps` steps. Steps and not seconds, because the answer is then the same on every device. The numbers are measured:
+Par is the engine's best answer from the seeds 0, 1, 2, … (`parSeeds` of them, by default one), each stopped after exactly `parSteps` steps. A step limit gives the same answer on every device; a time limit does not. Measure both numbers:
 
 ```sh
 MEASURE_PAR=round-trip LEVEL=40 BOARDS=100 STEPS=5000,20000 SEEDS=1,3,5 npx vitest run src/games/measure-par.test.ts
 ```
 
-It solves the boards under Node and writes a table to `.cache/par-round-trip-40.txt`: for each number of seeds and steps, on how many boards the answer was as good as the best that any of the runs found, how far behind it was elsewhere, at which step the last improvement came, and the time.
+It writes a table to `.cache/par-round-trip-40.txt`: for each number of seeds and steps, how many boards were as good as the best of all runs, how far behind the others were, the step of the last improvement, and the time.
 
-- **Compare with the truth where you can.** The best known answer is no proof. Where a size can be solved exactly (enumeration, dynamic programming, branch and bound), do that in the game's tests, as `src/games/round-trip/engine.test.ts` does for ten stops.
-- **Take the smallest round numbers that get there on practically every board**, with a margin.
-- **Stuck is not slow.** When the last improvement comes early and some boards still stay behind, more steps do not help and another seed does. At 40 stops, one seed was as good as the best known answer on 5 of 10 boards, with 5,000 steps as with 50,000.
-- **Mind the time.** All solves of a daily par together stay below about a second of CPU time under Node. A phone may need four times as long, but runs up to four solves side by side, and nobody waits for them: par stays hidden until the first try anyway.
-- **It may be beatable.** Where a better answer than par exists, somebody will find it, and the card then offers the engine a rematch with ten times the steps. That is fine on a few boards. On many it means that par is too weak.
+- **Compare with the optimum where you can.** Solve a small size exactly (enumeration, dynamic programming, branch and bound) in the game's tests, as `src/games/round-trip/engine.test.ts` does for ten stops.
+- **Take the smallest round numbers** that get there on practically every board, with a margin.
+- **More steps do not help a search that is stuck.** When the last improvement comes early and some boards stay behind, add a seed. At 40 stops, one seed was as good as the best known answer on 5 of 10 boards, with 5,000 steps as with 50,000.
+- **Stay below about a second** of CPU time under Node for all solves of a daily par together. A phone may need four times as long, but runs up to four solves side by side.
+- **A few beatable boards are fine.** The card then offers a rematch with ten times the steps. If many boards are beatable, par is too weak.
 
 ## The board
 
@@ -209,7 +214,7 @@ The component draws `answer` and turns taps, drags and keys into new answers.
 | `target` | the engine's number, from the moment the page shows it (after the first try), null before: for a board on which the number is a place, such as a finishing line in a chart |
 | `lang` | the language of the page |
 
-Round Trip's board is `src/ui/loopBoard.tsx`, which Gangnam Run uses too; each game's own `Board.tsx` gives it the words, the numbers and the ground. The only state a board has is what is in the player's hand, and that goes whenever the answer changes, because an undo may come at any moment:
+Round Trip's board is `src/ui/loopBoard.tsx`, shared with Gangnam Run; each game's own `Board.tsx` gives it the words, the numbers and the ground. A board keeps no state but what is in the player's hand, and drops that whenever the answer changes, because an undo may come at any moment:
 
 ```tsx src/ui/loopBoard.tsx
 // Whatever was picked up belongs to the answer it was picked up in.
@@ -230,23 +235,37 @@ say(words.saidMove(changeText(words, lang, loopLength(instance, order), loopLeng
 
 ### Its box
 
-`aspect` is the width of the box divided by its height, 1 unless the game says otherwise. `wideAspect` takes its place from 900 px on, where the board stands beside its numbers: a board with rows of a finger's height is taller than wide on a phone and need not be on a desktop. A square board is 358 px wide on a phone of 390 px and 610 px in a window of 1280 x 800. On such a phone the buttons under a square board end at 665 px, and its browser shows about 660 px of the page: a taller board pushes them out of sight.
+`aspect` is the width of the box divided by its height, 1 by default. `wideAspect` replaces it from 900 px on, where the board stands beside its numbers.
 
-The home page has a box of its own, which ignores both: from 306 x 248 px on a small phone to 469 x 492 px on a tablet. A board therefore fits itself into whatever box it gets, in units of the box or measured with a `ResizeObserver`, never in fixed pixels. What sticks out is cut off.
+| Where | Box of a square board |
+| --- | --- |
+| Phone, 390 px wide | 358 px. The buttons under it end at 665 px and the browser shows about 660 px, so a taller board pushes them out of sight |
+| Window of 1280 x 800 | 610 px |
+| Home page, which ignores both settings | from 306 x 248 px (small phone) to 469 x 492 px (tablet) |
+
+Fit the board into whatever box it gets, in units of the box or measured with a `ResizeObserver`, never in fixed pixels. What sticks out is cut off.
 
 ### Colours
 
-`var(--gs-mine)` is the player's colour, the game's own from the catalog. `var(--go)` is optimaru's, and `var(--go-ink)` where it is text or carries text. Red (`--danger`) is a broken rule, amber (`--wait`) something that is not there yet, and neither means anything else. Colour never stands alone: a number, a letter, a shape or the style of a line says the same.
+| Colour | Meaning |
+| --- | --- |
+| `var(--gs-mine)` | the player: the game's own colour from the catalog |
+| `var(--go)`, `var(--go-ink)` for text | optimaru |
+| `--danger` (red) | a broken rule |
+| `--wait` (amber) | something that is not there yet |
 
-When `rival` arrives, the board has to show where the two answers differ. Round Trip draws the player's loop thin and faint and optimaru's over it; when they are the same loop, it is drawn once.
+Never use colour alone: add a number, a letter, a shape or a line style.
+
+When `rival` arrives, show where the two answers differ. Round Trip draws the player's loop thin and faint with optimaru's over it, and draws one loop when they are the same.
 
 ### Fingers, mouse and keyboard
 
 - A target is 44 px, or the nearest one within 22 px takes the tap. Whole rows and cells are targets.
-- `touch-action: manipulation` on the board: a tap acts at once, and a swipe scrolls the page. Only a thing that can be dragged holds the page still (`touch-action: none`). When the browser takes the pointer away (`pointercancel`), the drag is over and nothing has changed. Now and then a phone does not even say that much: a new first finger (`isPrimary`) then ends the press before it, or every later tap is taken for a second finger.
+- Set `touch-action: manipulation` on the board, so that a tap acts at once and a swipe scrolls the page, and `touch-action: none` only on things that can be dragged. On `pointercancel` the drag is over and nothing has changed. Some phones do not send it: let a new first finger (`isPrimary`) end the press before it.
 - Whatever a drag does, taps do too: tap the thing, tap where it goes. That is also how the keyboard does it.
-- Everything that can be pressed is a `<button>` with a name that says what it is and what pressing it does: "Stop 7, not visited yet: visit it next". Many of them are one stop of the Tab key, with the arrow keys to move among them. Escape puts down what was picked up. When a move takes the focused button away, the focus goes to a neighbour. Ctrl+Z is the shell's.
-- What changes takes 150 to 250 ms to do so, so that the eye can follow, and no time with `prefers-reduced-motion: reduce`.
+- Everything that can be pressed is a `<button>` whose name says what it is and what pressing it does: "Stop 7, not visited yet: visit it next".
+- A group of buttons is one stop of the Tab key, with the arrow keys to move among them. Escape puts down what was picked up. When a move removes the focused button, the focus goes to a neighbour. Ctrl+Z is the shell's.
+- Animate changes for 150 to 250 ms, and not at all with `prefers-reduced-motion: reduce`.
 
 ### The route map
 
@@ -260,15 +279,20 @@ When `rival` arrives, the board has to show where the two answers differ. Round 
 | find the nearest mark within 22 px, and the mark a drag is over | say which leg is under the pointer: `distanceToSegment2` in `src/lib/geometry.ts` helps with that |
 | give up to 64 tappable marks to the keyboard and to screen readers | do so for more than 64, where it is for the pointer only |
 
-A map of a thousand nodes and a hundred routes that changed ten times a second kept 60 frames a second in Chromium on a laptop. Set `still` on such a map.
+Set `still` on a large map that changes often. A map of a thousand nodes and a hundred routes that changed ten times a second then kept 60 frames a second in Chromium on a laptop.
 
 ### The picture
 
-`paint(context, box, picture)` draws the finished board into the picture that the result card offers. The box is at most 476 px wide and 410 px high, and the board's ground is already in it. A canvas knows no CSS variables: the colours are in `picture.palette`, and the page's language, for a board with words on it, in `picture.lang`. A board that names the two sides writes `picture.who` over the player's: "Me", or "Together" where optimaru filled in a part of the answer. `picture.rival` is null when there was no engine. Without `paint` the picture shows the numbers alone.
+`paint(context, box, picture)` draws the finished board into the picture that the result card offers. Without it the picture shows the numbers alone.
+
+- The box is at most 476 px wide and 410 px high, and the board's ground is already in it.
+- A canvas knows no CSS variables: take the colours from `picture.palette`, and the language from `picture.lang`.
+- Write `picture.who` over the player's side: "Me", or "Together" where optimaru filled in a part.
+- `picture.rival` is null when there was no engine.
 
 ## The words
 
-`text.ts` holds them in English and Korean, side by side and saying the same; the board keeps its own at the top of `Board.tsx`.
+`text.ts` holds them in English and Korean, side by side; the board keeps its own at the top of `Board.tsx`.
 
 - `build` is all the instruction there is: one sentence or two, on two lines of a phone (about 90 characters in English, 50 in Korean). If a gesture needs more, change the gesture.
 - `polish` says how to improve a finished answer, in the same space.
@@ -300,7 +324,7 @@ The rules for both languages and for what may be claimed are in [AGENTS.md](../A
 
 ## Unit tests
 
-One call holds a model to the contract on the real engine: the levels and the words, one board per seed, answers through storage and back, the engine's score of random answers against `evaluate`, and a par that is the same every time. The game brings a way to make a random finished answer, values that `readAnswer` must refuse and, if it has `decisions`, a look of its own at whether an answer holds them:
+`testGameContract` checks a model against the contract on the real engine: levels and words, one board per seed, answers through storage and back, the engine's score against `evaluate`, and a par that never changes. The game gives it a way to make a random finished answer, values that `readAnswer` must refuse and, if it has `decisions`, a check that an answer holds them:
 
 ```ts src/games/round-trip/engine.test.ts
 testGameContract(model, {
@@ -320,11 +344,11 @@ testGameContract(model, {
 });
 ```
 
-Random answers have to reach every corner of the scorer: if a game has penalties, some of its answers need them. What only the game can know stays in its own tests: the pinned boards, a few answers scored by hand, every broken rule, the moves, and what the generator promises (a few hundred boards per size).
+Random answers have to reach every corner of the scorer, penalties included. The game's own tests cover the rest: the pinned boards, a few answers scored by hand, every broken rule, the moves, and what the generator promises (a few hundred boards per size).
 
 ## The end-to-end test
 
-`tests/e2e/<id>.spec.ts` plays the built site as a visitor does. `src/lib/testing/e2e.ts` has what every game needs: a `test` that knows which day it is and fails on any console error, the parts of the page by name (`openGame`), `press` and `drag` (a finger on the phone project, a mouse on the desktop one), `findMap` for a route map, and `parUnderNode`, the answer the page has to show.
+`tests/e2e/<id>.spec.ts` plays the built site as a visitor does. `src/lib/testing/e2e.ts` has the shared parts: a `test` that knows the day and fails on any console error, `openGame`, `press` and `drag` (a finger on the phone project, a mouse on the desktop one), `findMap` for a route map, and `parUnderNode`, the answer the page has to show.
 
 ```ts tests/e2e/round-trip.spec.ts
 test('a tie ends the board by itself', async ({ page }) => {

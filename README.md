@@ -20,7 +20,9 @@ Play nine optimization games against [optimaru](https://github.com/optimaru/opti
 
 Each game uses the date as the seed for its daily puzzle. Free play generates a new seed and includes it in the share link.
 
-Finish your first attempt to see the difference between your score and the engine’s. You can keep improving your score before you reveal the engine’s solution. Choose **Optimize from here** to keep your choices and let optimaru finish the puzzle. After a game, you can also see which choice cost you the most.
+1. Solve the puzzle. When your first attempt is complete you see how far it is from the engine's score.
+2. Keep improving it, or choose **Optimize from here** to keep your choices and let optimaru finish the puzzle.
+3. Reveal the engine's solution and see which choice cost you the most.
 
 The engine uses a fixed seed and step limit for reproducible scores. Its score is a benchmark. Some games also check the optimum independently. Your results and streaks stay in local storage.
 
@@ -36,7 +38,7 @@ The checker applies the scoring rules for Solomon, Gehring & Homberger or XTW an
 
 ## Run it
 
-Node 22.22 or later.
+Node 22.22 or later, with npm 11 or later. Node 24 and later include it; on Node 22 run `npx npm@11 ci` instead of `npm ci`.
 
 ```sh
 npm ci
@@ -59,7 +61,7 @@ npm run dev                 # http://localhost:4321
 
 ## The engine
 
-The seven WebAssembly modules in `public/engine/` include six standard optimaru solvers and the custom `works` model. We commit the compiled files so contributors can build the site without a C++ compiler. `npm test` checks the files against the source and the release pinned in `engine/engine.json`.
+The compiled modules in `public/engine/` are committed, so the site builds without a C++ compiler. `npm test` checks them against the source and the release pinned in `engine/engine.json`.
 
 Rebuild the modules after changing a wrapper in `engine/src/` or updating the pinned release.
 
@@ -88,13 +90,10 @@ See the [engine guide](docs/engine.md) for the module API, reproducibility setti
 
 More to read:
 
-- [docs/adding-a-game.md](docs/adding-a-game.md): the contract of a game, and a complete example
+- [docs/adding-a-game.md](docs/adding-a-game.md): how to add a game, with a complete example
 - [docs/engine.md](docs/engine.md): the engine in the browser
-- [docs/road-map.md](docs/road-map.md): real roads in the browser, and how the map is made
-- [docs/lab-data.md](docs/lab-data.md): formats, rules and checker of the Lab
-- [docs/lab-engine.md](docs/lab-engine.md): how the Lab drives the engine on large instances
-- [docs/lab-code-runner.md](docs/lab-code-runner.md): how a visitor's code runs, and what keeps it contained
-- [docs/lab-page.md](docs/lab-page.md): the Lab's page
+- [docs/road-map.md](docs/road-map.md): the roads of Gangnam Run
+- The Lab: [data and checker](docs/lab-data.md), [engine driver](docs/lab-engine.md), [code runner](docs/lab-code-runner.md), [page](docs/lab-page.md)
 
 ## Static hosting
 

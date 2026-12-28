@@ -1,6 +1,6 @@
 # The Lab's code runner
 
-`src/lab/run/` takes a JavaScript or Python program, a routing problem and a time limit. It returns routes, output and errors. The browser treats all submitted code as untrusted. A sandbox blocks access to the network, storage and the page, and the runner stops execution when time runs out.
+`src/lab/run/` runs a visitor's JavaScript or Python program on a routing problem within a time limit and returns its routes, output and errors. All submitted code is untrusted: a sandbox keeps it from the network, the storage and the page, and the runner stops it when the time is up.
 
 ```ts
 import { createCodeRunner } from '@/lab/run';
@@ -20,7 +20,7 @@ stopButton.onclick = run.stop;
 const { status, routes, elapsedMs, reports, error } = await run.result; // never rejects
 ```
 
-`types.ts` documents every field and is the contract with the page. Routes come as arrays of whole numbers, and nothing else about them has been checked: the page gives them to the Lab's checker, like any other answer. Only a press of the Run button starts a program, never a link.
+`types.ts` documents every field. The runner only makes sure that routes are arrays of whole numbers; the page gives them to the Lab's checker. Only a press of the Run button starts a program, never a link.
 
 | Where | What |
 | --- | --- |
@@ -53,7 +53,7 @@ A program defines one function, `solve(problem, lab)`, and returns the routes: a
 | `x[i]`, `y[i]` | the coordinates, in the file's units |
 | `name`, `rules`, `unit` | the instance, the rules it is scored by, and how many units make 1 on the page |
 
-Every number is a whole number in one unit (tenths for the two older sets), so adding them up loses nothing.
+Every number is a whole number in one unit (tenths for the two older sets).
 
 | `lab` | in Python | |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ Every number is a whole number in one unit (tenths for the two older sets), so a
 | `random()` | the same | a number from 0 up to 1. The same seed gives the same series, so a run can be repeated |
 | `start` | the same | the answer to start from, or `null` |
 
-In Python the names are the same and `null` is `None`. A program that is stopped at its limit counts with its last report, so a search that reports every better answer loses nothing. After the limit it has half a second to return by itself.
+In Python the names are the same and `null` is `None`. A program that is stopped at its limit counts with its last report, so report every better answer. After the limit it has half a second to return by itself.
 
 ### In JavaScript
 
@@ -124,7 +124,7 @@ function solve(problem, lab) {
 }
 ```
 
-Any way to write the function works: `async`, an arrow function in a `const`, `export default`. `import` and `require` do not, because there is nothing to import from. Up to 2,000 customers the rows of `problem.d` are plain arrays; above that they are typed arrays, which read the same and need no memory of their own. Besides the language there are `console`, timers, `performance`, `crypto`, `structuredClone`, `TextEncoder` and `TextDecoder`, `Blob`, `URL`, `MessageChannel`, `AbortController` and `WebAssembly`. Everything else a worker usually has is taken away before the program is loaded (`KEPT` in `sandbox/program.js`).
+Any way to write the function works: `async`, an arrow function in a `const`, `export default`. `import` and `require` do not. Up to 2,000 customers the rows of `problem.d` are plain arrays; above that they are typed arrays, which read the same and need no memory of their own. Besides the language there are `console`, timers, `performance`, `crypto`, `structuredClone`, `TextEncoder` and `TextDecoder`, `Blob`, `URL`, `MessageChannel`, `AbortController` and `WebAssembly`. Everything else a worker usually has is taken away before the program is loaded (`KEPT` in `sandbox/program.js`).
 
 ### In Python
 
@@ -194,17 +194,25 @@ page (runner.ts)                     checks every message, has a clock of its ow
 | slow the page down | what a program posts arrives on the supervisor's thread. That passes on at most one message every 50 ms, with the latest report, and cuts the output off |
 | leave something for the next run | every run has a worker of its own, in Python an interpreter of its own |
 
-Each line is tried by a program of `/code-check/`, together with the same attempts from outside the sandbox, which do get through (see [Testing](#testing)). The names of the platform (`fetch`, `postMessage`, `Worker` and so on) are also removed from the program's world. That is for clear errors and against accidents: the frame holds without it, and the probes test it without it.
+`/code-check/` tries each line with a program, and makes the same attempts from outside the sandbox, where they do get through (see [Testing](#testing)). The names of the platform (`fetch`, `postMessage`, `Worker` and so on) are also removed from the program's world, for clear errors and against accidents. The frame holds without that, and the probes test it without it.
 
 ### What it does not bound
 
-- **Memory.** No browser lets a page limit it. A program that takes all there is ends its own worker, the process of the frame, or the whole tab, depending on the browser. In Chrome on a desktop a sandboxed frame has a process of its own: the page survives, says after ten seconds that the sandbox stopped answering, and the next run works. In a browser that keeps the frame in the page's process the tab goes down with it, so the page must have saved the visitor's text by then.
+- **Memory.** No browser lets a page limit it. A program that takes all there is ends its own worker, the process of the frame, or the whole tab. In Chrome on a desktop the frame has a process of its own: the page survives, says after ten seconds that the sandbox stopped answering, and the next run works. In a browser that keeps the frame in the page's process the tab goes down too, so the page must have saved the visitor's text by then.
 - **One processor core**, until the time limit.
-- **Wrong answers.** The checker is there for those.
+- **Wrong answers.** The checker finds those.
 
 ### What the host must not do
 
-The site needs no special headers and works below a path. But a frame made from text (`srcdoc`) inherits the policy of the page around it, so a host that adds a Content-Security-Policy to the site has to allow what the frame's own does: `script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:` and `worker-src blob:`. Without the two for blobs nothing starts, and the page says that the sandbox could not be loaded; without `'unsafe-eval'` JavaScript programs end with an error, and Python needs at least `'wasm-unsafe-eval'`. A policy on frames makes no difference.
+The site needs no special headers and works below a path. But a frame made from text (`srcdoc`) inherits the policy of the page around it. A host that adds a Content-Security-Policy to the site has to allow:
+
+| Directive | Without it |
+| --- | --- |
+| `script-src 'unsafe-inline' blob:` and `worker-src blob:` | nothing starts, and the page says that the sandbox could not be loaded |
+| `script-src 'unsafe-eval'` | JavaScript programs end with an error |
+| `script-src 'wasm-unsafe-eval'` (or `'unsafe-eval'`) | Python does not start |
+
+A policy on frames makes no difference.
 
 ## A run, step by step
 
@@ -253,9 +261,12 @@ An error has the message in the language's own words, the line and the column in
 | `crashed` | out of memory, or a frame that fell silent |
 | `not-loaded` | the sandbox or Python could not be loaded. The next run tries again |
 
-A few things are errors on purpose: an exception in a timer or a promise nobody waits for ends a JavaScript run, because the program would otherwise hang until its limit. In Python an exception in a lost `asyncio` task is written to the output and the program goes on, as Python does it. `sys.exit()` is an error like any other exception.
+Two cases differ between the languages:
 
-The clock's first call stands in front of the program's text, on its first line. `sandbox/program.js` takes it off again from the columns there.
+- An exception in a timer or in a promise nobody waits for ends a JavaScript run, because the program would otherwise hang until its limit. In Python an exception in a lost `asyncio` task is written to the output and the program goes on.
+- `sys.exit()` is an error like any other exception.
+
+The clock's first call stands in front of the program's text, on its first line. `sandbox/program.js` corrects the columns there.
 
 ## Python
 
@@ -269,13 +280,13 @@ Python is [Pyodide](https://github.com/pyodide/pyodide): CPython compiled to Web
 | `pyodide.mjs` | 17,758 | 7,082 | 6,389 |
 | all of 314.0.8 | 13,411,459 | 6,316,491 | 5,439,790 |
 
-A visitor who never picks Python never downloads any of it. Compression more than halves the download, so it is worth a look whether the host compresses `.wasm` files too, and not only text.
+Only a visitor who picks Python downloads them. Check that the host compresses `.wasm` files too: compression more than halves the download.
 
 The sandbox has no network, so the page downloads the files (`python-files.ts`), counts the bytes for the progress and hands them in. The supervisor compiles the module once. In the program's worker `sandbox/python.js` starts the interpreter from the bytes: Pyodide's loader asks `fetch` for its files, and while it starts, `fetch` is a stand-in that answers with what is already there. Its package index is empty, so every package is simply missing.
 
-Every run gets a new interpreter: names, imported modules and changed built-ins of one run are not there in the next. The download and the compilation are not repeated, and the next interpreter starts as soon as a run has ended, so it is usually ready when Run is pressed again.
+Every run gets a new interpreter, so nothing of one run is there in the next. The download and the compilation are not repeated, and the next interpreter starts as soon as a run has ended.
 
-Another version of Pyodide:
+To move to another version of Pyodide:
 
 1. Read its change log for the loader's options (`createPyodideModule`, `indexURL`, `lockFileContents`) and what it fetches while it starts. `sandbox/python.js` stands on those.
 2. Open `/code-check/` in all three browser engines.
@@ -283,9 +294,9 @@ Another version of Pyodide:
 
 ## The starter programs
 
-Two in each language, the same two: the nearest neighbour, which is the Lab's baseline line by line, and a local search. They are complete programs of the interface above, meant to be read and changed. Both break no rule on any instance that has an answer within its number of vehicles, as far as we have tried, and where a customer cannot be served at all they serve the others.
+There are two, each in both languages: the nearest neighbour, which is the Lab's baseline line by line, and a local search. In all our tries both kept every rule on any instance that has an answer within its number of vehicles. Where a customer cannot be served at all, they serve the others.
 
-The local search starts from the nearest neighbour or from `lab.start`. Then it makes one of two small changes at random, over and over: two routes swap their ends, or up to three customers in a row move to another place. A change that breaks a rule is dropped. One that makes the plan a little worse is sometimes kept (simulated annealing), often at first and hardly ever at the end. Where the fewest routes come first, a route has a price that depends on how few customers it has, so short routes empty themselves.
+The local search starts from the nearest neighbour or from `lab.start` and makes one of two small changes at random, over and over: two routes swap their ends, or up to three customers in a row move to another place. It drops a change that breaks a rule, and sometimes keeps one that makes the plan a little worse (simulated annealing), often at first and hardly ever at the end. Where the fewest routes come first, routes with few customers cost more, so short routes empty themselves.
 
 What they reach in 10 seconds, against the best known value of our snapshot, measured through this runner in Chromium on a laptop on 24 December 2026:
 
@@ -298,7 +309,7 @@ What they reach in 10 seconds, against the best known value of our snapshot, mea
 | XTW-n200 | 18 routes, 33,012 | 29 routes, 54,975 | 18 routes, 34,089 | 19 routes, 36,121 |
 | XTW-n401 | 34 routes, 82,970 | 45 routes, 106,039 | 39 routes, 85,380 | 42 routes, 93,213 |
 
-In those 10 seconds the JavaScript program tried 8 to 12 million changes and the Python one about a million. On another device the figures are others.
+In those 10 seconds the JavaScript program tried 8 to 12 million changes and the Python one about a million. Other devices give other figures.
 
 ## Differences between browsers
 

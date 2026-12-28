@@ -1,8 +1,8 @@
 # The Lab's data layer
 
-The Lab imports its data layer through `src/lab/index.ts`. It includes file parsers, scoring rules, a solution checker, a benchmark catalog with dated best known values, a baseline solver and an adapter for optimaru. The [engine driver](lab-engine.md), [code runner](lab-code-runner.md) and interface (`src/lab/ui/`) use this layer.
+`src/lab/index.ts` is the Lab's data layer: file parsers, scoring rules, a solution checker, the benchmark catalog with dated best-known values, a baseline solver and an adapter for optimaru. The [engine driver](lab-engine.md), the [code runner](lab-code-runner.md) and the interface (`src/lab/ui/`) use it.
 
-The same code runs in browsers, workers and Node without DOM or Node APIs. Integer arithmetic keeps scores consistent with CVRPLIB. The [acceptance test](#the-real-files) checks all 456 published reference solutions.
+It runs in browsers, workers and Node, and calculates in integers so that its scores equal CVRPLIB's. The [acceptance test](#the-real-files) checks all 456 published reference solutions.
 
 ## In one example
 
@@ -63,9 +63,9 @@ Sources, read on 2026-12-23 and 24:
 - For XTW also <https://galgos.inf.puc-rio.br/cvrplib/en/challenges/vrptw/overview>, "Problem Definition and Conventions", and the document the set was published with, <https://galgos.inf.puc-rio.br/cvrplib/uploads/files/vrptw_challenge/instances.pdf>.
 - For the other two sets also DIMACS, <https://dimacs.rutgers.edu/programs/implementation-challenges/vehicle-routing/implementation-challenge-vehicle-routing/vrp-with-time-windows>: total distance only, distances truncated to one decimal place.
 
-Many papers and sites rank Solomon and Gehring & Homberger results by the number of vehicles first, or use distances that are not truncated. Such results cannot be compared with the values here: 95 of the 300 best-known Gehring & Homberger solutions, for one, are not feasible with untruncated distances.
+Results that rank by the number of vehicles first, or that use distances that are not truncated, cannot be compared with the Solomon and Gehring & Homberger values here. With untruncated distances, 95 of the 300 best-known Gehring & Homberger solutions are not feasible.
 
-Why integers: one-decimal legs added up as floating-point numbers drift by 10⁻¹⁴ or so, which is enough to miss a due time by nothing. Done that way, a checker refuses 6 of the 300 published best-known Gehring & Homberger solutions.
+Use integers only. One-decimal legs added as floating-point numbers drift by about 10⁻¹⁴, and a checker that adds them that way refuses 6 of the 300 published best-known Gehring & Homberger solutions.
 
 ## Instance files
 
@@ -75,17 +75,17 @@ Why integers: one-decimal legs added up as floating-point numbers drift by 10⁻
 - **VRPLIB as the mirror of the two older sets writes it**: a `VEHICLES` header, and one `SERVICE_TIME` header for every customer in place of the section. `TYPE` is `VRPTW` or `CVRPTW`.
 - **The classic Solomon text**, which CVRPLIB serves for the two older sets: the name, `VEHICLE`, `NUMBER CAPACITY`, then a row of seven numbers per node with the depot as number 0.
 
-Accepted without a word: CRLF, LF or CR line ends, tabs, blank lines, leading and trailing blanks, a byte-order mark, keywords in any letter case, `KEY : value` and `KEY: value`, headers in any order before the sections, sections in any order, rows in any order, a missing `EOF`, a depot section without its `-1`, numbers written `40.00` or `+40`.
+Accepted without a warning: CRLF, LF or CR line ends, tabs, blank lines, leading and trailing blanks, a byte-order mark, keywords in any letter case, `KEY : value` and `KEY: value`, headers in any order before the sections, sections in any order, rows in any order, a missing `EOF`, a depot section without its `-1`, numbers written `40.00` or `+40`.
 
-Decisions a visitor may run into:
+What a visitor may run into:
 
-- **A number with a true fraction is refused** (`number-fraction`): the conventions are defined on integer data, and a rounded coordinate would be another instance.
-- **More than one depot is refused** (`depot-count`), and so is a depot that is not the first node (`depot-position`): solution files number the customers 1..n after the depot.
-- **A section must list every node exactly once** (`node-count`, `node-duplicate`, `node-id`): a customer count that does not match `DIMENSION` is an error, never a guess.
-- **A header the Lab does not know is accepted with a warning; a section it does not know is refused**, because a section changes the problem.
-- **A demand above the capacity is accepted with a warning**: the instance is what it is, and the checker will say that the customer cannot be served.
-- **Only the plain VRPTW is read**: one depot, one kind of vehicle, and distances that follow from the coordinates. `EDGE_WEIGHT_TYPE` must be `EUC_2D` or absent.
-- The rounding rule is never read from the file. The mirror's Solomon files say `EUC_2D`, as XTW's do, and are scored in truncated tenths all the same.
+- **A number with a true fraction is refused** (`number-fraction`). A rounded coordinate would be another instance.
+- **More than one depot is refused** (`depot-count`), and so is a depot that is not the first node (`depot-position`).
+- **A section must list every node exactly once** (`node-count`, `node-duplicate`, `node-id`).
+- **An unknown header is accepted with a warning, an unknown section is refused**, because a section changes the problem.
+- **A demand above the capacity is accepted with a warning.** The checker then reports that the customer cannot be served.
+- **Only the plain VRPTW is read**: one depot, one kind of vehicle, distances from the coordinates. `EDGE_WEIGHT_TYPE` must be `EUC_2D` or absent.
+- **The rounding rule is never read from the file.** The mirror's Solomon files say `EUC_2D`, as XTW's do, but are scored in truncated tenths.
 
 Limits: 100,001 nodes (`MAX_NODES`), coordinates up to ±1,000,000 (`COORD_MAX`), times up to 100,000,000 (`TIME_MAX`), demands up to 10⁹ (`DEMAND_MAX`), a capacity up to 10¹⁵ (`CAPACITY_MAX`), a fleet of up to 1,000,000 (`VEHICLES_MAX`). Within them every distance, load and time is an integer that a double holds exactly.
 
@@ -183,11 +183,11 @@ Accepted: `Cost 827.3` and `Cost: 827.3`, or no Cost line; `Route #3:`, `Route 3
 | `cost-duplicate` | | two Cost lines |
 | `cost-bad` | `token` | a Cost line without a plain decimal number |
 
-Whether the customers exist and are visited once is for the checker to say, not the parser: a file with a mistake in it still gets its report.
+The parser does not check whether the customers exist and are visited once; the checker reports that.
 
-`formatSolution(routes, rules, distance)` writes a file in the layout of CVRPLIB's own best-known files, which it reproduces line by line. Pass the distance the checker returned, so a file never states a cost that was not recomputed. Offer it for download as `<instance name>.sol`: CVRPLIB's checker takes the instance from the file name.
+`formatSolution(routes, rules, distance)` writes a file in the layout of CVRPLIB's own best-known files. Pass the distance the checker returned, so that the file states a recomputed cost. Offer it for download as `<instance name>.sol`: CVRPLIB's checker takes the instance from the file name.
 
-`costAgreement(rules, solution.cost, result.distance)` returns `status` `'agrees'`, `'differs'` or `'absent'`. When they differ the computed cost counts, which is CVRPLIB's rule too; say so, since it usually means the solution was made under other rules.
+`costAgreement(rules, solution.cost, result.distance)` returns `status` `'agrees'`, `'differs'` or `'absent'`. When they differ, the computed cost counts, as at CVRPLIB. Tell the visitor: it usually means the solution was made under other rules.
 
 ## The checker
 
@@ -220,17 +220,25 @@ An entry out of range is left out of the replay. A customer visited twice counts
 
 ## Comparing results
 
-`compareOutcomes(rules, a, b)` says how `a` stands against `b`: the best known, the engine's, the visitor's previous best. `verdict` is `better`, `equal`, `worse`, or `infeasible` when `a` is a check result that is not feasible: an answer that breaks a rule has no rank. `routes` and `distance` are `a` minus `b`. `gap` is the distance difference as a fraction of `b`'s, and null where one number would mislead: under the XTW rules when the numbers of routes differ, since a plan with a route less is usually longer and still better. Show the two differences then: "2 routes more".
+`compareOutcomes(rules, a, b)` says how `a` stands against `b`:
+
+- `verdict` is `better`, `equal`, `worse`, or `infeasible` when `a` is a check result that is not feasible.
+- `routes` and `distance` are `a` minus `b`.
+- `gap` is the distance difference as a fraction of `b`'s. It is null under the XTW rules when the numbers of routes differ, because a plan with fewer routes is usually longer and still better. Show the two differences then: "2 routes more".
 
 `bestKnownFor(instance, rules)` is the value to compare a result with. It is null for a file that is not a published instance, and for a published instance scored by rules other than its set's.
 
-The page's ladder (the baseline, the engine at a few time limits, the visitor's answer, the best known) is a list of such outcomes under one rules object: leave out what is not feasible and sort the rest with `rules.compare`.
+To rank several outcomes, leave out those that are not feasible and sort the rest with `rules.compare`.
 
 ## The catalogue and the best-known snapshot
 
 `catalogSets` lists the three sets, each with `instances`; `catalog` is all 456 in one list. An entry has `set`, `name`, `customers`, `cvrplibId` and `fingerprint`. `findInstance(name)` ignores letter case.
 
-`loadInstance(entry, { asset, signal })` downloads and parses a published instance. Pass `asset` from `@/lib/paths`. Solomon and Gehring & Homberger come from the public mirror, pinned to one commit, first through a CDN that allows cross-origin reads, then from the repository itself. **XTW is different: CVRPLIB sends no cross-origin headers and no mirror has the set, so a page cannot fetch it.** The visitor downloads the file (`instanceLinks(entry).download`, a plain link) and drops it on the page. `loadInstance` finds an XTW file only where `scripts/fetch-xtw.mjs` has filled `public/instances/xtw/`, which is for local work. When no address delivers the instance it rejects with the `LabError` `instance-unavailable` (`name`, `set`, `reason`); what arrives is held to the entry's fingerprint, so a host's "not found" page is never taken for an instance. An aborted download rejects with the signal's own reason.
+`loadInstance(entry, { asset, signal })` downloads and parses a published instance. Pass `asset` from `@/lib/paths`.
+
+- **Solomon, Gehring & Homberger** come from the public mirror, pinned to one commit: first through a CDN that allows cross-origin reads, then from the repository itself.
+- **XTW cannot be fetched by a page**: CVRPLIB sends no cross-origin headers and no mirror has the set. The visitor downloads the file (`instanceLinks(entry).download`, a plain link) and drops it on the page. `loadInstance` finds an XTW file only where `scripts/fetch-xtw.mjs` has filled `public/instances/xtw/`, for local work.
+- **Failures**: when no address delivers the instance, it rejects with the `LabError` `instance-unavailable` (`name`, `set`, `reason`). Every file is compared with the entry's fingerprint, so a "not found" page is never taken for an instance. An aborted download rejects with the signal's own reason.
 
 `instanceLinks(entry)` gives every address: `mirror` (`cdn`, `raw`), `local`, `download`, `bestKnownFile`, `history` (the instance's best-known values over time), `plot`. Link to CVRPLIB's; do not fetch them.
 
@@ -240,23 +248,25 @@ The page's ladder (the baseline, the engine at a few time limits, the visitor's 
 
 ## The baseline
 
-`baseline(problem)` is a nearest feasible neighbour: from the depot, keep going to the customer that costs the least distance and time and can still be served, then start the next route. It is deterministic, takes about 10 ms for 1,000 customers, and is feasible on all 456 published instances, their fleet limit included. It is meant to be beaten: on average its distance is 49 % above the best known on XTW, with 1.4 times the routes, 51 % on Solomon and 80 % on Gehring & Homberger.
+`baseline(problem)` is a nearest feasible neighbour: from the depot, keep going to the customer that costs the least distance and time and can still be served, then start the next route. It is deterministic, takes about 10 ms for 1,000 customers, and is feasible on all 456 published instances, their fleet limit included. On average its distance is 49 % above the best known on XTW (with 1.4 times the routes), 51 % on Solomon and 80 % on Gehring & Homberger.
 
 `baselineSource` is the same solver as JavaScript text, a function `solve(problem)` for the editor a visitor starts from. A test runs the text on all published instances and holds it to `baseline`.
 
-`problem` is what `buildProblem(instance, rules)` returns and what every solver gets, a visitor's too: `n`, `matrix` (row-major, `matrix[i * (n + 1) + j]`), `demand`, `ready`, `due`, `service`, `capacity`, `vehicles` (or null for no limit), `objective`, all in the rules' unit, and `x`, `y` in the file's. It is plain data and can be posted to a worker. The matrix takes 4 bytes a pair of nodes, 4 MB at 1,000 customers, and is built for up to 5,001 nodes (`MAX_MATRIX_NODES`); beyond, `buildProblem` throws `matrix-size` (`nodes`, `max`) and the instance can still be checked, not solved. From about 2,000 customers on, build the matrix and run the baseline in a worker: together they can take seconds on a slow device.
+`problem` is what `buildProblem(instance, rules)` returns and what every solver gets, a visitor's too: `n`, `matrix` (row-major, `matrix[i * (n + 1) + j]`), `demand`, `ready`, `due`, `service`, `capacity`, `vehicles` (or null for no limit), `objective`, all in the rules' unit, and `x`, `y` in the file's. It is plain data and can be posted to a worker.
+
+The matrix takes 4 bytes per pair of nodes (4 MB at 1,000 customers) and is built for up to 5,001 nodes (`MAX_MATRIX_NODES`). Beyond that, `buildProblem` throws `matrix-size` (`nodes`, `max`): the instance can still be checked, but not solved. From about 2,000 customers on, build the matrix and run the baseline in a worker, because together they can take seconds on a slow device.
 
 ## The engine
 
 `toEngineProblem(problem)` returns an `EngineInput`: `problem` for `engine.solve('routing', ...)`, and what the page may want to say about it: `vehicles`, `fleet`, `fixedCost`, `distanceBound`. The engine gets the same integer matrix and windows the checker uses, so it optimizes exactly what the rules score. `expectedEngineScore(input, result)` is the score the engine must give an answer the checker has checked, and `engine.parity.test.ts` holds the real engine to it.
 
-This is one solve. How the Lab spends a visitor's time on several of them, and why that is much better where fewer routes come first, is in [lab-engine.md](lab-engine.md); the page runs the engine through `src/lab/drive/` only.
+This is one solve. The page runs the engine through `src/lab/drive/` only, which spends the visitor's time on several solves ([lab-engine.md](lab-engine.md)).
 
 **The objective.** For "fewest routes first" every vehicle used costs `fixedCost`, one more than any plan's distance can be, so a route always outweighs the distance. For "distance alone" it is 0.
 
-**The fleet.** The engine needs a number of vehicles. Where the file states K, it gets K (`fleet.kind: 'limit'`). XTW has no limit (`'free'`), and the number is a choice: too few and customers are left out, too many and the search is slower for nothing. The default is the baseline's route count, which is surely enough (`fleet.enough`), plus a quarter and two. `toEngineProblem(problem, { vehicles })` asks for another number, up to `fleet.max`; the engine's score is exact only below 10⁹, which is where that bound comes from. On the published XTW instances the maximum is more than twice the default.
+**The fleet.** Where the file states K, the engine gets K vehicles (`fleet.kind: 'limit'`). XTW has no limit (`'free'`): too few vehicles leave customers out, too many slow the search down. The default is the baseline's route count, which is enough (`fleet.enough`), plus a quarter and two. `toEngineProblem(problem, { vehicles })` asks for another number, up to `fleet.max`, the bound that keeps the engine's score exact (below 10⁹). On the published XTW instances the maximum is more than twice the default.
 
-**The start.** Pass `start: toEngineSolution(input, baseline(problem))`. The engine places every customer before it searches and its time limit covers that part too: at 1,000 customers it takes about a second, so a one-second solve from nothing ends with customers left out. From the baseline's answer there is a complete plan at once, and the engine never returns a worse one than its start. At equal numbers of steps the two starts end about equally well (one seed on 12 instances at two step limits: the baseline start was better 15 times, worse 7 times and equal twice).
+**The start.** Pass `start: toEngineSolution(input, baseline(problem))`. The engine places every customer before it searches, and its time limit covers that part: at 1,000 customers it takes about a second, so a one-second solve from nothing ends with customers left out. From the baseline's answer there is a complete plan at once, and the engine never returns a worse one than its start. At equal numbers of steps the two starts end about equally well (one seed on 12 instances at two step limits: the baseline start was better 15 times, worse 7 times and equal twice).
 
 `toEngineSolution` refuses routes the engine cannot hold: `engine-fleet` (`routes`, `vehicles`) for more routes than vehicles, `engine-visit` (`customer`) for a customer twice or one that does not exist. The first can happen with the baseline of a visitor's own file whose fleet is tight: solve without a start then, as the example at the top does.
 
@@ -297,9 +307,13 @@ node scripts/update-bks.mjs --history   # also read the 100 XTW history pages ag
 node scripts/update-bks.mjs --offline   # no request: rebuild from the files in .cache/instances/
 ```
 
-It reads CVRPLIB's table, downloads the solution file behind every value that differs from the committed snapshot, replays it with the Lab's checker when the instance file is on this machine, and refuses to write when a file, the table and the checker disagree. It prints what changed and rewrites `src/lab/data/bks.json`, one instance per line, so the diff shows exactly the values that moved. Commit that file alone. Requests go one at a time, 1.5 seconds apart, with a user agent that names nobody.
+What it does:
 
-Refresh it before a release, and whenever the page's date looks old. The date matters more than the frequency: an old snapshot with its date is honest.
+1. Reads CVRPLIB's table and downloads the solution file behind every value that differs from the committed snapshot. Requests go one at a time, 1.5 seconds apart, with a user agent that names nobody.
+2. Replays each solution with the Lab's checker when the instance file is on this machine. It refuses to write when a file, the table and the checker disagree.
+3. Prints what changed and rewrites `src/lab/data/bks.json`, one instance per line.
+
+Commit that file alone. Refresh the snapshot before a release, and whenever the page's date looks old.
 
 ### The XTW files
 
@@ -308,7 +322,7 @@ node scripts/fetch-xtw.mjs                     # all 100 into public/instances/x
 node scripts/fetch-xtw.mjs XTW-n101 XTW-n201   # only these
 ```
 
-Files that are there and sound are skipped; every download is parsed and held to the catalogue before it is written.
+Sound files that are already there are skipped, and every download is checked against the catalogue before it is written.
 
 The folder is git-ignored, but a build copies everything under `public/` into `dist/`. **Delete `dist/instances/` before a build made on such a machine is deployed**: CVRPLIB has given no permission to publish the files elsewhere.
 
@@ -318,7 +332,7 @@ The folder is git-ignored, but a build copies everything under `public/` into `d
 
 ## The real files
 
-The unit tests run on instances written for them (`src/lab/testing/samples.ts`) and need nothing else. Two suites also use the published files, and skip themselves with a message where these are missing:
+The unit tests use their own instances (`src/lab/testing/samples.ts`). Two suites also use the published files, and skip themselves with a message where these are missing:
 
 - `src/lab/realfiles.test.ts` recognises all 456 files, replays all 456 best-known solutions (feasible; routes and cost equal to the file's Cost line and to the snapshot), writes them back, compares the mirror's 356 files with the classic ones, runs the baseline on every instance, times the largest matrix, and holds the snapshot to the saved pages.
 - `src/lab/engine.parity.test.ts` runs the real engine (`public/engine/routing.wasm`) against the checker: its score of every best-known solution and of two damaged copies of each, and what it returns on six instances from its baseline start.
@@ -333,7 +347,7 @@ node src/lab/tools/corpus.mjs --from <folder>    # copy from a folder that has t
 npx vitest run src/lab --reporter=verbose        # the suites, with the numbers they find
 ```
 
-Best-known solutions change. After `--cvrplib` run `node scripts/update-bks.mjs`, which brings the snapshot and the solution files to the same day; a suite that finds them apart says so.
+Best-known solutions change. After `--cvrplib` run `node scripts/update-bks.mjs`, so that the snapshot and the solution files are of the same day.
 
 ## Terms of use
 
