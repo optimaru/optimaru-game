@@ -30,20 +30,22 @@ Pure modules have their test beside them. A disk that ignores case cannot hold `
 
 ### How a run gets on the screen
 
-The visitor presses Run. `session.ts` asks `driveEngine` (`src/lab/drive/`) or the code runner (`src/lab/run/`) for a run and listens. The driver only hands over answers that the Lab's checker accepted; whatever a program or a file says is checked in `session.ts`. A run is worth its best valid answer; one that has none shows an answer that breaks a rule and says so. The author of a program also learns which rules its last bad answer broke, stop by stop ("What is wrong with its answer" in the tab).
+1. The visitor presses Run, and `session.ts` starts the engine driver (`src/lab/drive/`) or the code runner (`src/lab/run/`).
+2. The driver only hands over answers that the Lab's checker accepted. Answers of a program or a file are checked in `session.ts`.
+3. A run counts with its best valid answer. One that has none shows an answer that breaks a rule and says so. The author of a program also sees which rules its last bad answer broke, stop by stop ("What is wrong with its answer" in the tab).
 
-A run can bring hundreds of answers a second. The state changes at once, but the page hears of it at most once a frame, and less often when drawing takes long (`pacer` in `browser.ts` leaves the page three quarters of its time). What is only needed for drawing, like the colours of the routes, is made when something is drawn.
+Rules for changes:
 
-Runs belong to the instance, not to a tab: they go on behind another tab and end when the instance is left. Its answers are kept for the visit and are there when the visitor comes back.
-
-The engine's driver, the code runner, the editor and the Dispatch game are loaded when they are first needed. One that does not arrive gives a sentence (`NotLoaded` in `problems.ts`), and the next press of the button asks for it again. Without CodeMirror the program is written in a plain text field.
+- A run can bring hundreds of answers a second. The state changes at once, but the page is told at most once a frame, and less often when drawing takes long (`pacer` in `browser.ts` leaves the page three quarters of its time). Make what is only needed for drawing, like the colours of the routes, when something is drawn.
+- Runs belong to the instance, not to a tab: they go on behind another tab and end when the instance is left. Its answers are kept for the visit.
+- The driver, the code runner, the editor and the Dispatch game are loaded when they are first needed. When one does not arrive, the page says so (`NotLoaded` in `problems.ts`) and the next press of the button tries again. Without CodeMirror the program is written in a plain text field.
 
 ### What becomes of a dropped file
 
 `kindOf` in `lab.ts` tells instances, solutions and programs apart by what is in them, and by the extension only for programs.
 
 - **One instance** opens. **Several** are stored, and the list they are in opens, with the files that are at hand first.
-- **A solution** is checked on the open instance, unless its name belongs to another one (`XTW-n401.sol`, or `day.sol` that came with `day.vrp`). Then it waits: the page says so, and it is checked as soon as that instance is open. So a folder with instances and solutions can be dropped as it is.
+- **A solution** is checked on the open instance, unless its name belongs to another one (`XTW-n401.sol`, or `day.sol` that came with `day.vrp`). Then the page says so, and checks it as soon as that instance is open. A folder with instances and solutions can be dropped as it is.
 - **A program** goes into the editor and does not run by itself.
 
 ### Addresses
@@ -56,18 +58,18 @@ The engine's driver, the code runner, the editor and the Dispatch game are loade
 | `?file=my-day` | A file of the visitor's own, if this browser has it |
 | `?board=12:dispatch:2026-12-24` | A board of Dispatch, `<level>:<seed>`. The game's result card links here (`next.query` in `src/games/dispatch/text.ts`) |
 
-**An address never starts a download or a run.** It only chooses, so a link cannot make somebody's browser work or fetch anything. An instance that is picked on the page itself is loaded, because then the visitor asked.
+**An address never starts a download or a run**, so a link cannot make somebody's browser work or fetch anything. Picking an instance on the page itself loads it.
 
 ### What leaves the browser, and what stays
 
-- One kind of request goes to another site: the file of a Solomon or a Gehring & Homberger instance, from the public mirror, when the visitor picks one. The page says so beside the list and names the two hosts. Nothing else is asked anywhere, and nothing is sent.
+- One kind of request goes to another site: the file of a Solomon or a Gehring & Homberger instance, from the public mirror, when the visitor picks one. The page says so beside the list and names the two hosts. No other request goes to another site, and nothing is sent.
 - XTW files are published by CVRPLIB, which lets no other site read them, and we have no permission to pass them on. So the page links to the file, and the visitor drops it. All of them at once work too, also as a folder.
 - Instance files stay in IndexedDB (`optimaru-play-lab`), the program of each language in local storage (`optimaru-play:lab`). A browser that refuses to store them keeps them for the visit, and the page says so.
 - A visitor's program runs in the sandbox of `src/lab/run/`: no network, no storage, no way to the page. It starts when Run is pressed and never by itself.
 
 ## The race chart
 
-XTW ranks by the number of routes first and by distance second. The two cannot be folded into one figure without inventing an exchange rate, so the chart does not: its vertical axis has a **lane per number of routes**, fewer routes lower, and inside its lane an answer is placed by its distance. An answer that is better by the set's rules is then always lower, also when it saved a route and got longer, and of two lines the lower one leads. Where distance alone counts there is one scale. The comment on top of `race.ts` has the details, and "Show as a table" gives the same race as numbers.
+XTW ranks by the number of routes first and by distance second, and the two are never combined into one figure. The chart's vertical axis therefore has a **lane per number of routes**, fewer routes lower, and distance places an answer inside its lane. The better answer by the set's rules is always the lower one, even when it saved a route and got longer. Where distance alone counts there is one scale. The comment on top of `race.ts` has the details, and "Show as a table" gives the same race as numbers.
 
 A comparison in words follows the same rule: a difference in routes is said as routes ("2 routes more than the best known"), and there is a percentage only between answers with the same number of routes, or where distance alone counts.
 
@@ -104,7 +106,7 @@ A comparison in words follows the same rule: a difference in routes is said as r
 node scripts/update-bks.mjs
 ```
 
-It rewrites `src/lab/data/bks.json`, and with it every date, count and sentence on the page that speaks of the table: they are made from the file, none is typed in. [lab-data.md](lab-data.md#the-best-known-snapshot) says what the script checks. Do it before a release and whenever the date on the page looks old. Afterwards read the story above the XTW list once: it was written for a set that is still moving.
+It rewrites `src/lab/data/bks.json`, from which every date, count and sentence about the table on the page is made. [lab-data.md](lab-data.md#the-best-known-snapshot) says what the script checks. Run it before a release and whenever the date on the page looks old. Then read the story above the XTW list once: it was written for a set that is still moving.
 
 ## XTW files on your own machine
 
@@ -114,7 +116,7 @@ npm run dev                                     # the Lab opens these without a 
 KEEP_LOCAL_INSTANCES=1 npm run build            # a build that has them too, for this machine only
 ```
 
-`lab.astro` lists the folder while the page is built and tells the island, so the page never asks for a file that is not there. An ordinary build leaves the files out and the page then knows nothing of them.
+`lab.astro` lists the folder while the page is built, so the page never asks for a file that is not there. An ordinary build leaves the files out.
 
 ## Changing it
 
