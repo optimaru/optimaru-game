@@ -242,6 +242,7 @@ for (const lang of locales) {
         );
       }
       await expect(page.locator('link[hreflang="x-default"]')).toHaveCount(1);
+      await expect(meta('robots'), 'every page may be indexed').toHaveCount(0);
       const picture = await request.get(new URL((await meta('og:image').getAttribute('content'))!).pathname);
       expect(picture.status()).toBe(200);
       expect(picture.headers()['content-type']).toBe('image/png');
