@@ -56,7 +56,7 @@ const docs = useCase
   : { href: 'https://github.com/optimaru/optimaru/blob/v0.20.0/docs/extending.md', label: t.ownModel };
 ---
 
-<Base lang={lang} title={entry.title[lang]} description={entry.pitch[lang]} path={id}>
+<Base lang={lang} title={`${entry.title[lang]}: ${entry.problem[lang]}`} description={entry.pitch[lang]} path={id}>
   <div class="game wrap" data-game-page={id}>
     <noscript><p class="tag">{t.noScript}</p></noscript>
     <GamePage client:only="react" {lang} {id} {aspect} {wideAspect} nextIsOpen={next !== undefined}>

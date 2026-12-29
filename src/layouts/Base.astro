@@ -44,8 +44,9 @@ const xDefault = absolute(path === '' ? BASE : page(defaultLocale, path));
 // The menus lead to this page in the other language, or to the home pages where there is no such page.
 const languagePath = perLanguage ? path : '';
 
-// Only the production build is indexed (PUBLIC_SITE_ENV=prod): a preview serves the same pages.
-const indexable = import.meta.env.PUBLIC_SITE_ENV === 'prod' && perLanguage;
+// Every page is indexed unless the build says it is a preview (PUBLIC_SITE_NOINDEX=true): a deploy that forgot to
+// ask for it once kept the whole live site out of search results.
+const indexable = import.meta.env.PUBLIC_SITE_NOINDEX !== 'true' && perLanguage;
 
 // The share image of each language (scripts/og-image.mjs).
 const ogImage = absolute(asset(`og-${lang}.png`));

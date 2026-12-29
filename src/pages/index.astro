@@ -4,12 +4,16 @@
 // without JavaScript it is two plain links.
 import '@/styles/global.css';
 import Logo from '@/components/Logo.astro';
-import { LANG_STORAGE_KEY, SITE_NAME } from '@/components/shell';
+import { LANG_STORAGE_KEY, SITE_NAME, tagline } from '@/components/shell';
 import { defaultLocale, htmlLang, languageName, locales } from '@/i18n';
-import { asset, page } from '@/lib/paths';
+import { asset, BASE, page } from '@/lib/paths';
 
 /** The home page of each language. */
 const homes = Object.fromEntries(locales.map((lang) => [lang, page(lang)]));
+const absolute = (path: string) => new URL(path, Astro.site).href;
+const preview = import.meta.env.PUBLIC_SITE_NOINDEX === 'true';
+const description =
+  'Daily optimization puzzles in your browser: plan routes, pack bags, schedule a factory, and compare your score with the optimaru engine.';
 ---
 
 <!doctype html>
@@ -17,9 +21,15 @@ const homes = Object.fromEntries(locales.map((lang) => [lang, page(lang)]));
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{SITE_NAME}</title>
-    {/* The page only redirects: the language home pages are what a search result should show. */}
-    <meta name="robots" content="noindex" />
+    <title>{`${SITE_NAME} — ${tagline.en}`}</title>
+    <meta name="description" content={description} />
+    {/* The home pages name this one as their x-default, so it names them back. */}
+    <link rel="canonical" href={absolute(BASE)} />
+    {locales.map((lang) => (
+      <link rel="alternate" hreflang={htmlLang[lang]} href={absolute(homes[lang])} />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={absolute(BASE)} />
+    {preview && <meta name="robots" content="noindex" />}
     <link rel="icon" href={asset('favicon.svg')} type="image/svg+xml" />
     {/* The same choice as pickLang in src/i18n.ts: the primary subtag of each preferred language, in order. */}
     <script is:inline define:vars={{ homes, key: LANG_STORAGE_KEY, fallback: defaultLocale }}>
@@ -48,6 +58,7 @@ const homes = Object.fromEntries(locales.map((lang) => [lang, page(lang)]));
   <body>
     <main class="wrap">
       <Logo />
+      <h1 class="h-section">Daily optimization puzzles</h1>
       <ul>
         {locales.map((lang) => <li>
           <a class="btn btn--ghost" href={homes[lang]} lang={htmlLang[lang]} hreflang={htmlLang[lang]}>

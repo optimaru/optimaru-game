@@ -100,6 +100,7 @@ More to read:
 Set these variables as needed before running `npm run build`, then upload `dist/` to your static host.
 
 - `SITE_URL`: the address the site will have, for canonical links and the sitemap (default `https://play.optimaru.com`)
+- `PUBLIC_SITE_NOINDEX`: `true` for a preview, to keep it out of search results (default: every page may be indexed)
 - `SITE_BASE`: the sub-path, when the site does not sit at the root of its host (for example, `/optimaru-game/`)
 
 Serve `.mjs` files with a JavaScript MIME type. The engine uses standard web workers and requires no extra headers.
