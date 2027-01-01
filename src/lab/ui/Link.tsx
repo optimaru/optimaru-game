@@ -2,7 +2,7 @@
 // screen readers.
 import type { ReactNode } from 'react';
 import type { Lang } from '@/i18n';
-import { newWindow } from '@/components/site';
+import { newWindow } from '@/site';
 
 export interface OutLinkProps {
   lang: Lang;

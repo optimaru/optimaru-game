@@ -30,7 +30,8 @@ export interface LoadUpAnswer {
   closed: boolean;
 }
 
-// Par step limits: measured, see engine.test.ts.
+// How the par step limits are chosen: docs/adding-a-game.md, "Choosing the par step limit". engine.test.ts shows that
+// par fills the floor on every level.
 const levels: readonly LoadUpLevel[] = [
   {
     id: '8x5',

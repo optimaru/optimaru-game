@@ -1,19 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import type { Curve } from '@/lib/geometry';
+import { pathOf, pointOn } from '@/lib/geometry';
 import { createRng } from '@/lib/rng';
-import type { Curve } from './geometry';
-import {
-  SIGN_SHAPE,
-  bulgesOf,
-  curveOf,
-  endsOf,
-  layoutBoard,
-  pathOf,
-  placeSigns,
-  placeX,
-  pointOn,
-  rowY,
-  thickness,
-} from './geometry';
+import { SIGN_SHAPE, bulgesOf, curveOf, endsOf, layoutBoard, placeSigns, placeX, rowY, thickness } from './geometry';
 import type { Side } from './model';
 import { LEFT, RIGHT, inOrder, model } from './model';
 import { placeOf, sidesOf } from './scene';

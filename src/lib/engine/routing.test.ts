@@ -218,12 +218,17 @@ const counting: typeof shapes = [
 describe('the routing module', () => {
   it('gives the same answer for the same seed and step limit, on a used and on a new instance', async () => {
     const problem = problemOf(createRng('routing/repeat'), { customers: 60, vehicles: 12, windows: 700, closes: true });
-    const options = { timeLimitMs, stepLimit: 4000, seed: 5 };
-    const first = await engine.solve('routing', problem, options).result;
+    // These steps take several times the 100 ms between two progress reports: there is one at any load.
+    const options = { timeLimitMs, stepLimit: 10_000, seed: 5 };
+    const reports: number[] = [];
+    const first = await engine.solve('routing', problem, options, undefined, ({ steps }) => reports.push(steps)).result;
     const second = await engine.solve('routing', problem, options).result;
     const third = await createNodeEngine().solve('routing', problem, options).result;
-    expect(first.steps).toBe(4000);
+    expect(first.steps).toBe(10_000);
     expect(first.reproducible).toBe(true);
+    expect(reports.length).toBeGreaterThan(0);
+    expect(reports).toEqual([...reports].sort((a, b) => a - b));
+    expect(first.steps).toBeGreaterThanOrEqual(reports.at(-1)!);
     expect(first.bests.length).toBeGreaterThan(3);
     for (const other of [second, third]) {
       expect(other.solution).toEqual(first.solution);
@@ -483,18 +488,12 @@ describe('the routing module', () => {
   it("stops at the time limit, and says that the answer is this device's own", async () => {
     const problem = problemOf(createRng('routing/time'), { customers: 40, vehicles: 9 });
     for (const stepLimit of [0, 1_000_000_000]) {
-      const reports: number[] = [];
-      const options = { timeLimitMs: 350, stepLimit };
-      const result = await engine.solve('routing', problem, options, undefined, ({ steps }) => reports.push(steps))
-        .result;
+      const result = await engine.solve('routing', problem, { timeLimitMs: 350, stepLimit }).result;
       expect(result.elapsedMs).toBeGreaterThanOrEqual(350);
       expect(result.steps).toBeGreaterThan(0);
       expect(result.reproducible).toBe(false);
       expect(result.cancelled).toBe(false);
       expect(await engine.score('routing', problem, result.solution)).toEqual(result.score);
-      expect(reports.length).toBeGreaterThan(0);
-      expect(reports).toEqual([...reports].sort((a, b) => a - b));
-      expect(result.steps).toBeGreaterThanOrEqual(reports.at(-1)!);
     }
   });
 

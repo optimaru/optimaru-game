@@ -9,9 +9,10 @@
 import type { Lang } from '@/i18n';
 import { htmlLang, languageName, locales } from '@/i18n';
 import { page } from '@/lib/paths';
+import { SITE_NAME } from '@/site';
 import LanguageMenu from './LanguageMenu.astro';
 import Logo from './Logo.astro';
-import { navLinks, SITE_NAME } from './shell';
+import { navLinks } from './shell';
 
 interface Props {
   lang: Lang;

@@ -28,7 +28,7 @@ The engine uses a fixed seed and step limit for reproducible scores. Its score i
 
 ## Gangnam Run
 
-Opening Gangnam Run downloads about 4 MB. [OSRM](https://github.com/Project-OSRM/osrm-backend) uses [OpenStreetMap](https://www.openstreetmap.org/copyright) data to estimate driving times in the browser. The car must stop on the correct side of the road, so reversing a route can change the time. Estimates exclude traffic. See [Map preparation](docs/road-map.md).
+Opening Gangnam Run downloads about 4 MB. [OSRM](https://github.com/Project-OSRM/osrm-backend) uses [OpenStreetMap](https://www.openstreetmap.org/copyright) data to estimate driving times in the browser. The car must stop on the correct side of the road, so reversing a route can change the time. Estimates exclude traffic. See [Map preparation](docs/osrm.md).
 
 ## The Lab
 
@@ -57,6 +57,9 @@ npm run dev                 # http://localhost:4321
 | `uv run osrm/map.py <extract.osm.pbf>` | makes the map of Gangnam Run again from an OpenStreetMap extract |
 | `node scripts/fetch-xtw.mjs` | downloads the XTW instances for the Lab on your own computer; never committed, never in a build |
 | `node scripts/update-bks.mjs` | refreshes the snapshot of best known values |
+| `node scripts/corpus.mjs --mirror --cvrplib` | fills `.cache/instances/` with the published benchmark files for the tests that read them; never committed |
+| `node scripts/build-catalog.mjs` | rebuilds the Lab's catalogue of instances from those files |
+| `node scripts/measure-lab-engine.mjs <address>` | measures the Lab's engine runs in a real browser, against a running dev server |
 | `node scripts/og-image.mjs` | draws the preview images for shared links again |
 
 ## The engine
@@ -84,15 +87,20 @@ See the [engine guide](docs/engine.md) for the module API, reproducibility setti
 | `src/lab/` | the Lab: file formats, rules, checker, best known values, code runner, page |
 | `src/lib/` | what games share, without React: seeds, the daily puzzle, scoring, storage, sharing, the engine client |
 | `src/ui/` | the React components games share |
+| `src/site.ts`, `src/i18n.ts` | the site's name and other shared constants, and the languages |
+| `src/layouts/`, `src/components/` | the frame around every page |
 | `src/pages/` | the pages, in English and Korean |
-| `src/styles/` | the design tokens and the shared classes |
+| `src/styles/` | the design tokens, the shared classes and the style sheet of the two diagnostic pages (`check.css`) |
+| `integrations/` | steps of the Astro build: serve Python for the Lab, keep local benchmark files out of `dist/` |
+| `scripts/` | the command-line tools, with their tests |
+| `docs/` | the guides below |
 | `tests/e2e/` | the browser tests |
 
 More to read:
 
 - [docs/adding-a-game.md](docs/adding-a-game.md): how to add a game, with a complete example
 - [docs/engine.md](docs/engine.md): the engine in the browser
-- [docs/road-map.md](docs/road-map.md): the roads of Gangnam Run
+- [docs/osrm.md](docs/osrm.md): the roads of Gangnam Run
 - The Lab: [data and checker](docs/lab-data.md), [engine driver](docs/lab-engine.md), [code runner](docs/lab-code-runner.md), [page](docs/lab-page.md)
 
 ## Static hosting

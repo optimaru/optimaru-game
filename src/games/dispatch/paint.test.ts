@@ -5,7 +5,7 @@ import { createRng } from '@/lib/rng';
 import { lightPalette } from '@/ui/routeMapPaint';
 import { search, sensibleTry } from './generate';
 import { courierName, model } from './model';
-import { paintBoard } from './picture';
+import { paintBoard } from './paint';
 import type { DispatchAnswer, DispatchInstance } from './plan';
 import { roundOf } from './plan';
 import { dealLike } from './view';

@@ -134,9 +134,11 @@ export function discoverModules() {
     }
     const wrapper = spec.wrapper ?? `${name}.cpp`;
     const extra = spec.extra ?? [];
-    if (!isRelativeInside(spec.includeRoot))
+    // A module on the generic solver alone, which is all headers, has neither.
+    const { includeRoot, sources = [] } = spec;
+    if (includeRoot !== undefined && !isRelativeInside(includeRoot))
       fail(`${where}: "includeRoot" is the use case's include root in the engine`);
-    if (!Array.isArray(spec.sources) || spec.sources.length === 0 || !spec.sources.every(isRelativeInside)) {
+    if (!Array.isArray(sources) || !sources.every(isRelativeInside)) {
       fail(`${where}: "sources" lists the engine's .cpp files the module needs, relative to the engine checkout`);
     }
     if (!Array.isArray(extra) || ![wrapper, ...extra].every(isRelativeInside)) {
@@ -146,7 +148,7 @@ export function discoverModules() {
       if (!fs.existsSync(path.join(SRC_DIR, local))) fail(`${where}: engine/src/${local} does not exist`);
       if (SHARED_FILES.includes(local)) fail(`${where}: ${local} is shared by every module already`);
     }
-    modules.push({ name, wrapper, extra, includeRoot: spec.includeRoot, sources: spec.sources });
+    modules.push({ name, wrapper, extra, includeRoot, sources });
   }
   return modules;
 }
@@ -416,7 +418,7 @@ async function build(names, options) {
   ensureCheckout(options.checkout, pins);
   const { compiler, env, revision } = findEmscripten(pins);
   for (const module of selected) {
-    for (const file of [module.includeRoot, ...module.sources]) {
+    for (const file of [module.includeRoot, ...module.sources].filter(Boolean)) {
       if (!fs.existsSync(path.join(options.checkout, file))) {
         fail(`engine/src/${module.name}.json: ${file} does not exist in optimaru ${pins.optimaru.version}`);
       }
@@ -436,11 +438,8 @@ async function build(names, options) {
     const work = path.join(WORK_DIR, module.name);
     fs.rmSync(work, { recursive: true, force: true });
     fs.mkdirSync(work, { recursive: true });
-    const includes = [
-      `-I${path.join(SRC_DIR, 'ext')}`,
-      `-I${path.join(options.checkout, 'core')}`,
-      `-I${path.join(options.checkout, module.includeRoot)}`,
-    ];
+    const includes = [`-I${path.join(SRC_DIR, 'ext')}`, `-I${path.join(options.checkout, 'core')}`];
+    if (module.includeRoot) includes.push(`-I${path.join(options.checkout, module.includeRoot)}`);
     const wrapper = path.join(SRC_DIR, module.wrapper);
     const identity = [
       `-DPLAY_MODULE="${module.name}"`,

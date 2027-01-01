@@ -1,0 +1,55 @@
+/* The two diagnostic pages, /code-check/ and /engine-check/. No other page imports it. */
+
+.page {
+  padding-top: var(--flow-md);
+  padding-bottom: var(--flow-md);
+}
+
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  margin: var(--space-16) 0 var(--space-32);
+  font-weight: 550;
+}
+
+.lines {
+  margin: var(--space-12) 0 var(--space-32);
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--ink);
+}
+
+.line {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  column-gap: var(--space-10);
+  padding: var(--space-12) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Beside the first line of the name. */
+.line .lamp {
+  margin-top: 0.6em;
+}
+
+.line-name {
+  font-weight: 550;
+}
+
+.line-state {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.line-text {
+  grid-column: 2 / -1;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.line-text:empty {
+  display: none;
+}

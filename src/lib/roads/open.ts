@@ -1,5 +1,5 @@
 // OSRM in the page: a road network that answers how long a drive takes and which streets it follows. The module is
-// OSRM's own code compiled to WebAssembly (osrm/), the network one packed file beside it. docs/road-map.md explains both.
+// OSRM's own code compiled to WebAssembly (osrm/), the network one packed file beside it. docs/osrm.md explains both.
 // browser.ts and node.ts bring the files; everything after that is here.
 
 /** Places as longitude, latitude, longitude, ... in millionths of a degree. */

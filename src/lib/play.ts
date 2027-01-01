@@ -7,6 +7,7 @@ import engineInfo from '../../engine/engine.json';
 import type { BoardRef } from '@/lib/board';
 import { boardKey } from '@/lib/board';
 import type { DateKey } from '@/lib/daily';
+import { messageOf } from '@/lib/engine/module';
 import type {
   BestEvent,
   Engine,
@@ -21,7 +22,7 @@ import { bestKeeping, isSettled, nextQuestion } from '@/lib/fill';
 import type { GameModel, Level } from '@/lib/game';
 import { levelOf, parSeedsOf } from '@/lib/game';
 import { thin } from '@/lib/replay';
-import { isEngineFacts } from '@/lib/result';
+import { isEngineFacts, isRecord } from '@/lib/result';
 import { bestIndex, strictlyBetter } from '@/lib/scoring';
 import type { Par, ParFailure, ParFrame, SessionAction, SessionState } from '@/lib/session';
 import { REMATCH_FACTOR, createSession, currentAnswer } from '@/lib/session';
@@ -115,19 +116,11 @@ class ParError extends Error {
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 /** Several solves of one problem, side by side. */
 interface Solves<Solution> {
   /** Their results in the order of the seeds, or null when they were cancelled. Rejects with a ParError. */
   results: Promise<SolveResult<Solution>[] | null>;
   cancel(): void;
-}
-
-function messageOf(problem: unknown): string {
-  return problem instanceof Error ? problem.message : String(problem);
 }
 
 export function startPlay<Instance, Answer, M extends EngineModuleId, L extends Level>(

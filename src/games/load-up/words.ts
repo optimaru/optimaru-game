@@ -1,6 +1,7 @@
 // What the board of Load Up says: names for the keyboard and a screen reader, and the line under the board after a
 // move. English and Korean are changed together.
 import type { Lang } from '@/i18n';
+import { signed } from '@/lib/format';
 import type { Box } from './floor';
 
 /** "4×3": the long side first, also on a box that was turned. */
@@ -10,8 +11,6 @@ export function sizeName(box: Box): string {
 
 const cells = (count: number): string => (count === 1 ? '1 cell' : `${count} cells`);
 const boxes = (count: number): string => (count === 1 ? '1 box' : `${count} boxes`);
-/** "+3", "\u22123", "\u00b10". */
-const signed = (count: number): string => `${count > 0 ? '+' : count < 0 ? '\u2212' : '\u00b1'}${Math.abs(count)}`;
 
 const words = {
   en: {

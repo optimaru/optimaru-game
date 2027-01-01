@@ -4,8 +4,8 @@
 // Three rooms in a row are three points on one line, so a straight line from the first to the third would look like two
 // lines, one to each neighbour. A line therefore goes around the tiles in between: `route` tries a few bends and takes
 // the least bent one that keeps clear of them.
-import type { Point } from '@/lib/geometry';
-import { distanceToSegment2 } from '@/lib/geometry';
+import type { Curve, Point } from '@/lib/geometry';
+import { distanceToSegment2, pointOn } from '@/lib/geometry';
 import { COLUMNS } from './plan';
 
 /** A place a team can be in: a room, or the lobby, where it waits for one. */
@@ -79,9 +79,6 @@ export function roomAt(layout: BoardLayout, x: number, y: number): number | null
 // ---------------------------------------------------------------------------------------------------------
 // Lines
 
-/** The four points of a line as a cubic curve. */
-export type Curve = readonly [Point, Point, Point, Point];
-
 export function curveOf(from: Point, to: Point, bend: Bend): Curve {
   const dx = (to.x - from.x) / 3;
   const dy = (to.y - from.y) / 3;
@@ -91,17 +88,6 @@ export function curveOf(from: Point, to: Point, bend: Bend): Curve {
     { x: to.x - dx + bend[2], y: to.y - dy + bend[3] },
     to,
   ];
-}
-
-export function pointOn([a, b, c, d]: Curve, t: number): Point {
-  const u = 1 - t;
-  const [p, q, r, s] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
-  return { x: p * a.x + q * b.x + r * c.x + s * d.x, y: p * a.y + q * b.y + r * c.y + s * d.y };
-}
-
-export function pathOf([a, b, c, d]: Curve): string {
-  const at = ({ x, y }: Point): string => `${x.toFixed(1)} ${y.toFixed(1)}`;
-  return `M${at(a)}C${at(b)} ${at(c)} ${at(d)}`;
 }
 
 /** How far a line keeps from a tile it has nothing to do with, and from the edge of the floor. */

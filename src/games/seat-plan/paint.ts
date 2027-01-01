@@ -2,13 +2,14 @@
 // from the same scene and the same geometry.
 import { catalogEntry } from '@/games/catalog';
 import type { Point } from '@/lib/geometry';
+import { pathOf } from '@/lib/geometry';
 import type { BoardPicture } from '@/ui/game';
 import type { Place } from './geometry';
-import { centreOf, curveOf, layoutBoard, noteSize, pathOf, placeNotes, routerOf, tagDrop, wallsOf } from './geometry';
+import { centreOf, curveOf, layoutBoard, noteSize, placeNotes, routerOf, tagDrop, wallsOf } from './geometry';
 import { names } from './names';
 import type { SeatPlanAnswer, SeatPlanInstance } from './plan';
 import { endScene, verdictOf } from './scene';
-import { boardText } from './text';
+import { boardText } from './words';
 
 export function paintBoard(
   context: CanvasRenderingContext2D,

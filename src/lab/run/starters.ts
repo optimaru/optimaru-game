@@ -1,11 +1,11 @@
 // The programs a visitor starts from: two for each language, in the order a page offers them.
 //
 // They are whole programs of the runner's interface, feasible on every instance of the three benchmark sets, and
-// meant to be read and changed. Their texts are the files of starters/ (and the baseline's own, ../baseline.ts),
-// so that they are formatted, checked and tested like the rest of the code.
+// meant to be read and changed. Their texts are the files of starters/, so that they are formatted, checked and tested
+// like the rest of the code. nearest.js is the Lab's baseline as well (../baseline.ts).
 import type { Text } from '@/i18n';
-import { baselineSource } from '../baseline.ts';
 import type { CodeLanguage } from './types.ts';
+import nearestJavaScript from './starters/nearest.js?raw';
 import nearestPython from './starters/nearest.py?raw';
 import searchJavaScript from './starters/search.js?raw';
 import searchPython from './starters/search.py?raw';
@@ -38,10 +38,12 @@ const search = {
   },
 } as const;
 
+/** A module in the repository, a plain program for the visitor. */
+const program = (module: string): string => module.replace(/^export /m, '');
+
 export const starters: readonly Starter[] = [
-  { ...nearest, language: 'javascript', source: baselineSource },
-  // A module in the repository, a plain program for the visitor.
-  { ...search, language: 'javascript', source: searchJavaScript.replace(/^export /m, '') },
+  { ...nearest, language: 'javascript', source: program(nearestJavaScript) },
+  { ...search, language: 'javascript', source: program(searchJavaScript) },
   { ...nearest, language: 'python', source: nearestPython },
   { ...search, language: 'python', source: searchPython },
 ];

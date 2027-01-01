@@ -406,7 +406,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------------
 CodeMirror
-  Packages: codemirror, @codemirror/autocomplete, @codemirror/commands,
+  Packages: @codemirror/autocomplete, @codemirror/commands,
             @codemirror/lang-javascript, @codemirror/lang-python,
             @codemirror/language, @codemirror/lint, @codemirror/search,
             @codemirror/state, @codemirror/streamparser, @codemirror/view,
@@ -422,7 +422,7 @@ CodeMirror
 MIT License
 
 Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
-  (codemirror, @codemirror/autocomplete, @codemirror/commands,
+  (@codemirror/autocomplete, @codemirror/commands,
    @codemirror/lang-javascript, @codemirror/lang-python, @codemirror/language,
    @codemirror/lint, @codemirror/search, @codemirror/state,
    @codemirror/streamparser, @codemirror/view)
@@ -467,10 +467,9 @@ THE SOFTWARE.
 
 The WebAssembly modules under /engine/ contain code of the runtime libraries
 named below, which the compiler toolchain links into every module, and the
-toolchain writes a loader script next to each. The entries are kept in
-engine/licenses/ of the repository. The optimaru engine itself is not
-third-party software in this sense: its license and its origin are in LICENSE
-and NOTICE.
+toolchain writes a loader script next to each. The optimaru engine itself is
+not third-party software in this sense: its license and its origin are in
+LICENSE and NOTICE.
 
 ------------------------------------------------------------------------------
 Emscripten

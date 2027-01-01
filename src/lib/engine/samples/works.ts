@@ -22,7 +22,6 @@ const costOf = (boxes: number, due: number): number[] =>
 
 const sample: EngineSample<'works'> = {
   problem: {
-    kind: 'calendars',
     days: DAYS,
     colours: 3,
     regions: 3,

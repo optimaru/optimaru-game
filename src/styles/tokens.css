@@ -1,8 +1,8 @@
 /* Design tokens of the play site.
  *
- * The brand colours are a copy of the brand block of optimaru/design (`dist/tokens.css`, v0.5.0; unchanged in
- * v0.6.0), under the same names as on optimaru.com. That package is the source: a brand colour changes there
- * first and is copied here. They are copied, not imported, so this repository installs without access to it.
+ * The brand colours are a copy of the brand block of optimaru/design (`dist/tokens.css`), under the same names as
+ * on optimaru.com. That package is the source: a brand colour changes there first and is copied here. They are
+ * copied, not imported, so this repository installs without access to it.
  *
  * One accent: "go" green. --go is for lamps, rules and focus rings; --go-ink is green text and the green
  * action button (--go on paper is too light to read). --wait (amber) marks what is not finished or not as

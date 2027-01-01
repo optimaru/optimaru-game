@@ -8,11 +8,20 @@ import type { RoundTripInstance } from '../../src/games/round-trip/model';
 import { locales } from '../../src/i18n';
 import type { BoardRef } from '../../src/lib/board';
 import { dailyBoard, freeBoard, readBoard } from '../../src/lib/board';
-import { addDays, featuredGame } from '../../src/lib/daily';
 import { levelOf } from '../../src/lib/game';
 import { formatGap, gapTo } from '../../src/lib/scoring';
-import type { ShellParts } from '../../src/lib/testing/e2e';
-import { drag, expect, findMap, openGame, parUnderNode, press, restingBox, test } from '../../src/lib/testing/e2e';
+import {
+  drag,
+  expect,
+  featuredDay,
+  findMap,
+  openGame,
+  parUnderNode,
+  press,
+  restingBox,
+  shareLine,
+  test,
+} from '../../src/lib/testing/e2e';
 import type { Page } from '@playwright/test';
 
 const TODAY = '2026-12-26';
@@ -38,10 +47,6 @@ async function visit(page: Page, instance: RoundTripInstance, stops: readonly nu
   const at = await mapOf(page, instance);
   for (const stop of stops) await press(page, at(instance.points[stop]!));
 }
-
-/** The line of the share text that starts with some words. */
-const line = async (shell: ShellParts, start: string): Promise<string | undefined> =>
-  (await shell.shareText.textContent())?.split('\n').find((text) => text.startsWith(start));
 
 const daily = boardOf(dailyBoard(model, TODAY));
 
@@ -169,8 +174,8 @@ test.describe('with less motion', () => {
     const par = await parUnderNode(model, instance, level);
     const gap = (value: readonly number[]) =>
       formatGap(gapTo(loopLength(instance, value), par.value, 'lower').ratio, 'en');
-    expect(await line(shell, 'first try')).toContain(gap(order));
-    expect(await line(shell, '2 fixes')).toContain(gap(moved));
+    expect(await shareLine(shell, 'first try')).toContain(gap(order));
+    expect(await shareLine(shell, '2 fixes')).toContain(gap(moved));
   });
 
   test('a tie ends the board by itself', async ({ page }) => {
@@ -181,7 +186,7 @@ test.describe('with less motion', () => {
     await expect(shell.headline).toHaveText('You tied optimaru.', { timeout: 30_000 });
     await expect(shell.result).toHaveAttribute('data-outcome', 'tie');
     await expect(shell.reveal).toHaveCount(0);
-    expect(await line(shell, 'first try')).toMatch(/0\.0%\s+\u25a0{5}\s+tied optimaru$/);
+    expect(await shareLine(shell, 'first try')).toMatch(/0\.0%\s+\u25a0{5}\s+tied optimaru$/);
 
     // The way on to Dispatch is there as soon as the site has that page, and not before.
     const open = catalog.some((game) => game.id === 'dispatch' && game.status === 'live');
@@ -193,7 +198,7 @@ test.describe('with less motion', () => {
     await expect(shell.sealed).toBeVisible();
     await visit(page, instance, par.answer.order);
     await expect(shell.result).toContainText('not recorded');
-    expect(await line(shell, 'optimaru play')).toBe('optimaru play \u00b7 Round Trip #3 \u00b7 practice');
+    expect(await shareLine(shell, 'optimaru play')).toBe('optimaru play \u00b7 Round Trip #3 \u00b7 practice');
   });
 
   test('optimaru goes on from the stops taken so far, and the board comes back', async ({ page, baseURL }) => {
@@ -242,9 +247,9 @@ test.describe('with less motion', () => {
     await expect(shell.result).toContainText('You asked optimaru once on the way.');
     await expect(shell.result).not.toContainText('streak');
     const gap = formatGap(gapTo(rest.value, par.value, 'lower').ratio, 'en');
-    expect(await line(shell, 'finished together')).toBe(`finished together with optimaru  ${gap}`);
-    expect(await line(shell, 'asked')).toBe('asked optimaru once');
-    expect(await line(shell, 'http')).toBe(new URL(`en/round-trip/?d=${TODAY}`, baseURL).href);
+    expect(await shareLine(shell, 'finished together')).toBe(`finished together with optimaru  ${gap}`);
+    expect(await shareLine(shell, 'asked')).toBe('asked optimaru once');
+    expect(await shareLine(shell, 'http')).toBe(new URL(`en/round-trip/?d=${TODAY}`, baseURL).href);
     await page.goto('en/');
     await expect(page.locator('#games .card').first().locator('.today-badge')).toHaveText('Done with optimaru');
   });
@@ -267,7 +272,7 @@ test.describe('with less motion', () => {
     await shell.reveal.click();
     await expect(shell.result).toHaveAttribute('data-outcome', 'behind');
     await expect(shell.result).toContainText('1-day streak');
-    expect(await line(shell, 'asked')).toBe('asked optimaru twice');
+    expect(await shareLine(shell, 'asked')).toBe('asked optimaru twice');
   });
 
   test('after the end the slider says where the gap opened', async ({ page }) => {
@@ -308,7 +313,7 @@ test.describe('with less motion', () => {
     await page.keyboard.press('Escape');
     await expect(shell.fill.range).toHaveCount(0);
     await expect(shell.where).toBeFocused();
-    expect(await line(shell, 'asked')).toBeUndefined();
+    expect(await shareLine(shell, 'asked')).toBeUndefined();
   });
 
   test('a refresh in the middle restores the board and its undo steps', async ({ page }) => {
@@ -424,11 +429,8 @@ test.describe('with less motion', () => {
   });
 
   test('the board on the home page is the same board', async ({ page, context }) => {
-    // The home page shows another game every weekday once there are more: a day of Round Trip's.
-    const live = catalog.filter((game) => game.status === 'live' && !game.download).map((game) => game.id);
-    let day = TODAY;
-    while (featuredGame(day, live) !== 'round-trip') day = addDays(day, 1);
-    await context.clock.setSystemTime(new Date(`${day}T10:00:00`));
+    const day = featuredDay('round-trip', TODAY);
+    await context.clock.setSystemTime(new Date(`${day}T10:00:00Z`));
     const { instance, order, length } = boardOf(dailyBoard(model, day));
 
     const home = await openGame(page, 'en/');

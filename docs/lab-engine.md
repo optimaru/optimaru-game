@@ -72,7 +72,7 @@ The control group are 15 XTW instances (n106, n153, n162, n195, n237, n256, n289
 
 ## What was measured
 
-All of this on 24 December 2026 with optimaru 0.20.0 in real browsers (Chromium 161, WebKit 27.2) on a laptop without a fan (arm64, 8 cores), with `measure.mjs` (below) and seed 1. The laptop was busy with other work, and a run got about half of the steps it gets when the machine is idle, so a visitor with a similar machine should see these answers or better ones. Best known is our snapshot of the same day.
+All of this on 24 December 2026 with optimaru 0.20.0 in real browsers (Chromium 161, WebKit 27.2) on a laptop without a fan (arm64, 8 cores), with `measure-lab-engine.mjs` (below) and seed 1. The laptop was busy with other work, and a run got about half of the steps it gets when the machine is idle, so a visitor with a similar machine should see these answers or better ones. Best known is our snapshot of the same day.
 
 ### XTW: a run against one solve
 
@@ -129,30 +129,13 @@ The ten are two of each size: C1_2_5, R2_2_3, C2_4_2, RC1_4_7, R1_6_9, RC2_6_4, 
 
 On XTW a percentage is the distance above the best known where the answer has as many routes; otherwise the routes above it. In Chromium the page heard of the progress at least every fifth of a second. Neither browser logged an error.
 
-## What the page may say
-
-These sentences are true for the numbers above and change with them. They speak of our own runs and say so: a number that stands for the engine on the visitor's device comes from that device.
-
-| Set | English | Korean |
-| --- | --- | --- |
-| XTW | The best-known XTW answers come from long computations. In ten seconds in a browser, optimaru usually ends within two routes of them: a sparring partner today, not the one to beat. | XTW에서 알려진 최선의 답은 오랜 계산으로 얻은 것입니다. 브라우저에서 optimaru를 10초 동안 실행하면 경로 수가 보통 그보다 두 개 이내로 많습니다. 아직은 넘어야 할 상대라기보다 연습 상대입니다. |
-| Solomon | With 100 customers a second goes a long way. When we ran optimaru for one second on each of the 56 instances, its answers were 1.5% longer than the best known on average, and 16 of them equalled it. | 고객이 100명이면 1초로도 꽤 가까이 갑니다. 56개 인스턴스에서 optimaru를 1초씩 실행했을 때, 답의 거리는 알려진 최선의 답보다 평균 1.5% 길었고 16개는 그와 같았습니다. |
-| Gehring & Homberger | With 200 to 1,000 customers ten seconds are not enough. When we ran optimaru that long on ten of these instances, its answers were 6% longer than the best known on average: 3% at most with 200 customers, up to 14% with 1,000. | 고객이 200~1,000명이면 10초로는 부족합니다. 인스턴스 10개에서 optimaru를 10초씩 실행했을 때, 답의 거리는 알려진 최선의 답보다 평균 6% 길었습니다. 고객이 200명일 때는 3% 이내였고, 1,000명일 때는 14%까지 벌어졌습니다. |
-
-And what it may not say:
-
-- **Not that the engine reaches, or comes close to, the best known on XTW in general.** Three answers in fifteen had as many routes, and they were longer.
-- **Not one number for routes and distance together.** An answer with a route more may be shorter than the best known. That is not better.
-- **Not "optimal", and not "a record".** [lab-data.md](lab-data.md) says how to speak of a better answer.
-- **No number without its time.**
-
 ## Measuring again
 
-Measure again after another engine release or a change to `drive.ts` or `configureForDistance`, and correct this page and the sentences on the Lab's page. `src/lab/drive/measure.mjs` runs the program in a real browser against a dev server and prints every answer next to the best known. Fetch the instance files with `src/lab/tools/corpus.mjs` first.
+Measure again after another engine release or a change to `drive.ts` or `configureForDistance`, and correct this page and the sentences on the Lab's page (`engineTruth` in `src/lab/ui/words.ts`). `scripts/measure-lab-engine.mjs` runs the program in a real browser against a dev server and prints every answer next to the best known. Fetch the instance files with `scripts/corpus.mjs` first.
 
 ```
 npx astro dev
-node src/lab/drive/measure.mjs http://127.0.0.1:4321 --inst XTW-n101,XTW-n401,R101 --ms 1000,10000 --one-solve
+node scripts/measure-lab-engine.mjs http://127.0.0.1:4321 --inst XTW-n101,XTW-n401,R101 --ms 1000,10000 --one-solve
 ```
 
 `--one-solve` adds the single solve for comparison. To compare two versions:

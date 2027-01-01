@@ -12,10 +12,10 @@ import latinFont from 'wanted-sans/fonts/webfonts/variable/split/woff2/WantedSan
 import tokens from '@/styles/tokens.css?raw';
 import Footer from '@/components/Footer.astro';
 import Header from '@/components/Header.astro';
-import { LANG_STORAGE_KEY, SITE_NAME, tagline } from '@/components/shell';
 import type { Lang } from '@/i18n';
 import { defaultLocale, htmlLang, locales } from '@/i18n';
 import { asset, BASE, page } from '@/lib/paths';
+import { LANG_STORAGE_KEY, SITE_NAME, tagline } from '@/site';
 
 interface Props {
   lang: Lang;
@@ -35,7 +35,7 @@ interface Props {
 const { lang, title, description, path, perLanguage = true } = Astro.props;
 
 const capitalized = (text: string) => text[0].toUpperCase() + text.slice(1);
-const fullTitle = title ? `${title} · ${SITE_NAME}` : `${SITE_NAME} — ${tagline[lang]}`;
+const fullTitle = title ? `${title} · ${SITE_NAME}` : `${SITE_NAME}: ${tagline[lang]}`;
 const absolute = (url: string) => new URL(url, Astro.site).href;
 const canonical = absolute(page(lang, path));
 // The x-default of a page is its English version, except on the home page, where it is "/": the page that

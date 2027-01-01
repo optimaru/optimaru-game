@@ -157,7 +157,7 @@ export default function CodeTab(props: CodeTabProps) {
         </button>
       </div>
       {run && rules && (
-        <Output {...{ lang, rules, run }} onLine={(at, column) => editor.current?.goTo(at, column)} linked={failed}>
+        <Output {...{ lang, run }} onLine={(at, column) => editor.current?.goTo(at, column)} linked={failed}>
           {instance && session && <Flaws {...{ lang, instance, rules, session, run, onRoute }} />}
         </Output>
       )}
@@ -171,14 +171,12 @@ export default function CodeTab(props: CodeTabProps) {
 /** What a run says: how it stands, its error, and what the program printed. */
 function Output({
   lang,
-  rules,
   run,
   linked,
   onLine,
   children,
 }: {
   lang: Lang;
-  rules: Rules;
   run: Answer;
   children: ReactNode;
   /** Whether the program in the editor is still the one that ran, so that a line number means something. */
@@ -199,7 +197,7 @@ function Output({
   const { checked, broken, fellBack, failed, error, loading, log: lines } = code;
   const count = (value: number): string => formatNumber(lang, value);
   const status = [
-    activity(run, rules, lang) ?? t.ended[run.state],
+    activity(run, lang) ?? t.ended[run.state],
     run.elapsedMs > 0 ? momentText(run.elapsedMs, lang) : null,
     checked > 0 ? t.reported(count(checked)) : null,
     broken > 0 ? t.reportedBroken(count(broken)) : null,

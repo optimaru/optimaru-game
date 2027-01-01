@@ -1,20 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Point } from '@/lib/geometry';
+import { pathOf, pointOn } from '@/lib/geometry';
 import { createRng } from '@/lib/rng';
 import type { BoardLayout } from './geometry';
-import {
-  LOBBY,
-  centreOf,
-  curveOf,
-  layoutBoard,
-  noteSize,
-  pathOf,
-  placeNotes,
-  pointOn,
-  roomAt,
-  routerOf,
-  wallsOf,
-} from './geometry';
+import { LOBBY, centreOf, curveOf, layoutBoard, noteSize, placeNotes, roomAt, routerOf, wallsOf } from './geometry';
 import { model } from './model';
 import { COLUMNS } from './plan';
 import { sceneOf } from './scene';

@@ -7,10 +7,11 @@ import notice from '../../NOTICE?raw';
 import { lab } from '@/games/catalog';
 import type { Lang } from '@/i18n';
 import { page } from '@/lib/paths';
+import { siteLine, SITE_NAME } from '@/site';
 import ExternalLink from './ExternalLink.astro';
 import LanguageMenu from './LanguageMenu.astro';
 import Logo from './Logo.astro';
-import { externalLinks, labIsOpen, liveGames, siteLine, SITE_NAME } from './shell';
+import { externalLinks, liveGames } from './shell';
 
 interface Props {
   lang: Lang;
@@ -59,7 +60,7 @@ const columns: { label: string; links: Link[] }[] = [
     links: [
       { href: `${page(lang)}#games`, label: t.allGames },
       ...liveGames.map((game) => ({ href: page(lang, game.id), label: game.title[lang] })),
-      ...(labIsOpen ? [{ href: page(lang, 'lab'), label: lab.title[lang] }] : []),
+      { href: page(lang, 'lab'), label: lab.title[lang] },
     ],
   },
   {

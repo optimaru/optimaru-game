@@ -23,14 +23,22 @@ import { clock } from '../../src/games/dispatch/view';
 import { locales } from '../../src/i18n';
 import type { BoardRef } from '../../src/lib/board';
 import { dailyBoard, freeBoard, readBoard } from '../../src/lib/board';
-import { addDays, featuredGame } from '../../src/lib/daily';
 import { levelOf } from '../../src/lib/game';
 import type { Point } from '../../src/lib/geometry';
 import { distance2, distanceToSegment2 } from '../../src/lib/geometry';
 import { createRng } from '../../src/lib/rng';
 import { formatGap, gapTo } from '../../src/lib/scoring';
-import type { ShellParts } from '../../src/lib/testing/e2e';
-import { drag, expect, findMap, openGame, parUnderNode, press, restingBox, test } from '../../src/lib/testing/e2e';
+import {
+  drag,
+  expect,
+  findMap,
+  openGame,
+  parUnderNode,
+  press,
+  restingBox,
+  shareLine,
+  test,
+} from '../../src/lib/testing/e2e';
 import type { Page } from '@playwright/test';
 
 const TODAY = '2026-12-26';
@@ -107,10 +115,6 @@ const bestHandover = (instance: DispatchInstance, plan: DispatchAnswer): Move =>
       courier === courierOf(plan, order) ? null : bestPlace(instance, plan, order, courier)
     )
   );
-
-/** The line of the share text that starts with some words. */
-const line = async (shell: ShellParts, start: string): Promise<string | undefined> =>
-  (await shell.shareText.textContent())?.split('\n').find((text) => text.startsWith(start));
 
 const daily = boardOf(dailyBoard(model, TODAY));
 
@@ -340,7 +344,7 @@ test.describe('with less motion', () => {
     await expect(shell.headline).toHaveText('You tied optimaru.', { timeout: 30_000 });
     await expect(shell.result).toHaveAttribute('data-outcome', 'tie');
     await expect(shell.reveal).toHaveCount(0);
-    expect(await line(shell, 'first try')).toMatch(/0\.0%\s+\u25a0{5}\s+tied optimaru$/);
+    expect(await shareLine(shell, 'first try')).toMatch(/0\.0%\s+\u25a0{5}\s+tied optimaru$/);
     const link = shell.next.getByRole('link');
     await expect(link).toHaveAttribute('href', /\/en\/lab\/\?board=12%3Adispatch%3A2026-12-26$/);
 
@@ -349,7 +353,7 @@ test.describe('with less motion', () => {
     await expect(shell.sealed).toBeVisible();
     await deal(page, instance, par.answer);
     await expect(shell.result).toContainText('not recorded');
-    expect(await line(shell, 'optimaru play')).toBe('optimaru play \u00b7 Dispatch #3 \u00b7 practice');
+    expect(await shareLine(shell, 'optimaru play')).toBe('optimaru play \u00b7 Dispatch #3 \u00b7 practice');
   });
 
   test('optimaru plans the rest of the day around the deliveries given so far, and the plan comes back', async ({
@@ -546,33 +550,6 @@ test.describe('with less motion', () => {
     await page.keyboard.press('Enter');
     // The button is gone: the focus goes on to the card.
     await expect(shell.headline).toBeFocused();
-  });
-
-  test('the board on the home page is the same board', async ({ page, context }) => {
-    const live = catalog.filter((game) => game.status === 'live' && !game.download).map((game) => game.id);
-    test.skip(!live.includes('dispatch'), 'The game is not live yet.');
-    // The home page shows another game every weekday: a day of this one's.
-    let day = TODAY;
-    while (featuredGame(day, live) !== 'dispatch') day = addDays(day, 1);
-    await context.clock.setSystemTime(new Date(`${day}T10:00:00`));
-    const { instance, plan, time } = boardOf(dailyBoard(model, day));
-    const [route] = plan.routes as [number[]];
-
-    const home = await openGame(page, 'en/');
-    await tap(page, instance, ...route);
-    await expect(home.mine).toHaveText(time({ routes: [route, [], []] }));
-    // What is begun here goes on there, and the other way round.
-    await page.getByRole('link', { name: 'Open the game' }).click();
-    const shell = await openGame(page, 'en/dispatch/');
-    await expect(shell.mine).toHaveText(time({ routes: [route, [], []] }));
-    await deal(page, instance, plan, 1);
-    await expect(shell.gap).toBeVisible({ timeout: 30_000 });
-    await page.goto('en/');
-    await expect(home.gap).toBeVisible();
-    await home.reveal.click();
-    await page.getByRole('link', { name: 'Full result' }).click();
-    await expect(shell.result).toBeVisible();
-    await expect(page.getByTestId('result-mine')).toHaveText(time(plan));
   });
 });
 

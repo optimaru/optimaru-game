@@ -17,7 +17,7 @@ export const HINTS = {
   },
   'no-package': {
     en: 'Only Python’s standard library is available here. Packages such as numpy cannot be installed.',
-    ko: '여기서는 파이썬 표준 라이브러리만 쓸 수 있습니다. numpy 같은 패키지는 설치할 수 없습니다.',
+    ko: '여기서는 Python 표준 라이브러리만 쓸 수 있습니다. numpy 같은 패키지는 설치할 수 없습니다.',
   },
   alone: {
     en: 'A program runs on its own here: it has no network, no page and no modules. Everything it uses has to be in its text.',

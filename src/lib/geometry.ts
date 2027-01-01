@@ -1,4 +1,4 @@
-// Plane geometry for boards drawn on a map: do two legs cross, where, and what is nearest to a point.
+// Plane geometry for the boards: do two legs cross, where, what is nearest to a point, and cubic curves.
 // Coordinates are numbers in the board's own units; with integer coordinates the crossing test is exact.
 
 export interface Point {
@@ -48,10 +48,25 @@ export function distanceToSegment2(p: Point, a: Point, b: Point): number {
   return distance2(p, { x: a.x + s * dx, y: a.y + s * dy });
 }
 
+/** A cubic curve: from, two controls, to. */
+export type Curve = readonly [Point, Point, Point, Point];
+
+/** The point of a curve at t, from 0 (its start) to 1 (its end). */
+export function pointOn([a, b, c, d]: Curve, t: number): Point {
+  const u = 1 - t;
+  const [p, q, r, s] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+  return { x: p * a.x + q * b.x + r * c.x + s * d.x, y: p * a.y + q * b.y + r * c.y + s * d.y };
+}
+
+/** A curve as the `d` of an SVG path. */
+export function pathOf([a, b, c, d]: Curve): string {
+  const at = ({ x, y }: Point): string => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  return `M${at(a)}C${at(b)} ${at(c)} ${at(d)}`;
+}
+
 /**
- * The floor of the square root of a non-negative integer, exact: Math.sqrt is correctly rounded everywhere,
- * and the two loops take back the one unit a rounding can be off by. Distances made with it are the same
- * integers in every browser.
+ * The floor of the square root of a non-negative integer. Math.sqrt gives a first guess; the two loops make it
+ * exact whatever the guess was, so distances made with it are the same integers in every browser.
  */
 export function isqrt(value: number): number {
   let root = Math.floor(Math.sqrt(value));

@@ -22,7 +22,7 @@ export interface CatalogEntry {
   name: string;
   /** The number of customers (the file has one node more: the depot). */
   customers: number;
-  /** CVRPLIB's number of the instance: its download, history and plot pages are addressed by it. */
+  /** CVRPLIB's number of the instance: its download and history pages are addressed by it. */
   cvrplibId: number;
   /** Fingerprint of the published data. */
   fingerprint: string;
@@ -134,8 +134,6 @@ export interface InstanceLinks {
   bestKnownFile: string;
   /** CVRPLIB's page of the instance's best-known values over time. */
   history: string;
-  /** CVRPLIB's plot of the instance. */
-  plot: string;
 }
 
 function mirrorPath(entry: CatalogEntry): string {
@@ -158,7 +156,6 @@ export function instanceLinks(entry: CatalogEntry): InstanceLinks {
     download: `${CVRPLIB_URL}/download/instance/${entry.cvrplibId}`,
     bestKnownFile: `${CVRPLIB_URL}/download/bks/${entry.cvrplibId}`,
     history: `${CVRPLIB_URL}/bounds/${entry.cvrplibId}`,
-    plot: `${CVRPLIB_URL}/plot/${entry.cvrplibId}`,
   };
 }
 

@@ -27,7 +27,6 @@ const texts: Record<string, { read: (text: string) => unknown; make: (n: number)
   'digits of a customer': { read: parseSolution, make: (n) => solution(`Route #2: ${ones(n)}`) },
   'blanks before a header value': { read: parseInstance, make: (n) => vrplib(`CAPACITY :${blanks(n)}x${LS}y`) },
   'blanks in place of a colon': { read: parseInstance, make: (n) => vrplib(`CAPACITY${blanks(n)}x`) },
-  'quotes in a comment': { read: parseInstance, make: (n) => vrplib(`COMMENT : "${'"'.repeat(n)}x`) },
   'a section name without an end': { read: parseInstance, make: (n) => vrplib(`${'A_SECTION'.repeat(n / 9)}x`) },
   'blanks after a section name': { read: parseInstance, make: (n) => vrplib(`DEMAND_SECTION${blanks(n)}x`) },
   'digits of a header': { read: parseInstance, make: (n) => vrplib(`DIMENSION : ${ones(n)}x`) },

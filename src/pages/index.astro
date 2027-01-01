@@ -4,9 +4,9 @@
 // without JavaScript it is two plain links.
 import '@/styles/global.css';
 import Logo from '@/components/Logo.astro';
-import { LANG_STORAGE_KEY, SITE_NAME, tagline } from '@/components/shell';
 import { defaultLocale, htmlLang, languageName, locales } from '@/i18n';
 import { asset, BASE, page } from '@/lib/paths';
+import { LANG_STORAGE_KEY, SITE_NAME, tagline } from '@/site';
 
 /** The home page of each language. */
 const homes = Object.fromEntries(locales.map((lang) => [lang, page(lang)]));
@@ -21,7 +21,7 @@ const description =
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{`${SITE_NAME} — ${tagline.en}`}</title>
+    <title>{`${SITE_NAME}: ${tagline.en}`}</title>
     <meta name="description" content={description} />
     {/* The home pages name this one as their x-default, so it names them back. */}
     <link rel="canonical" href={absolute(BASE)} />

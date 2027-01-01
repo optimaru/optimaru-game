@@ -14,13 +14,11 @@
 //     history/    736.html ... 835.html            the XTW instances' history pages, as saved
 //
 // Usage (from the repository root):
-//   node src/lab/tools/corpus.mjs --status              what is there
-//   node src/lab/tools/corpus.mjs --mirror              download the 356 mirror files (pinned commit)
-//   node src/lab/tools/corpus.mjs --cvrplib             download instances, best-known solutions and pages from
-//                                                       CVRPLIB: about 1,000 requests, one at a time
-//   node src/lab/tools/corpus.mjs --from <folder>       copy from a folder that already has them, laid out as
-//                                                       above, or as the first research download was
-//                                                       (x-xtw-inst/, x-xtw-sol/, x-solomon-inst/, ...)
+//   node scripts/corpus.mjs --status              what is there
+//   node scripts/corpus.mjs --mirror              download the 356 mirror files (pinned commit)
+//   node scripts/corpus.mjs --cvrplib             download instances, best-known solutions and pages from
+//                                                 CVRPLIB: about 1,000 requests, one at a time
+//   node scripts/corpus.mjs --from <folder>       copy from another folder that is laid out as above
 //   --pause <ms>   between requests (default 1500 for CVRPLIB, 150 for the mirror)
 //   --force        fetch again what is already there
 //
@@ -31,10 +29,11 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { catalog, instanceLinks, BEST_KNOWN_TABLE_URL } from '../data/catalog.ts';
+import { parseArgs } from 'node:util';
+import { catalog, instanceLinks, BEST_KNOWN_TABLE_URL } from '../src/lab/data/catalog.ts';
 import { createFetcher } from './polite.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const CORPUS = path.join(ROOT, '.cache', 'instances');
 
 /** The corpus file of an instance: its published file, its best-known solution, or the mirror's copy. */
@@ -42,11 +41,6 @@ export function corpusPath(entry, kind) {
   if (kind === 'mirror') return path.join(CORPUS, 'mirror', `${entry.name}.vrp`);
   const extension = kind === 'solution' ? 'sol' : entry.set === 'xtw' ? 'vrp' : 'txt';
   return path.join(CORPUS, entry.set, `${entry.name}.${extension}`);
-}
-
-function option(name) {
-  const at = process.argv.indexOf(name);
-  return at === -1 ? null : (process.argv[at + 1] ?? '');
 }
 
 async function count(directory, extension) {
@@ -70,16 +64,14 @@ async function status() {
   for (const [what, have, want] of lines) console.log(`  ${what.padEnd(20)} ${String(have).padStart(3)} / ${want}`);
 }
 
-async function copyAll(from, to, rename = (name) => name) {
+async function copyAll(from, to, wanted = () => true) {
   if (!existsSync(from)) return 0;
   await mkdir(to, { recursive: true });
   let copied = 0;
   for (const file of await readdir(from)) {
     const source = path.join(from, file);
-    if (!(await stat(source)).isFile()) continue;
-    const target = rename(file);
-    if (target === null) continue;
-    await copyFile(source, path.join(to, target));
+    if (!wanted(file) || !(await stat(source)).isFile()) continue;
+    await copyFile(source, path.join(to, file));
     copied += 1;
   }
   return copied;
@@ -89,33 +81,13 @@ async function copyFrom(folder) {
   const source = path.resolve(folder);
   if (!existsSync(source)) throw new Error(`${source} does not exist`);
   let copied = 0;
-  // A folder laid out like the corpus itself.
   for (const part of ['xtw', 'solomon', 'homberger', 'mirror']) {
     copied += await copyAll(path.join(source, part), path.join(CORPUS, part));
   }
-  copied += await copyAll(path.join(source, 'pages'), path.join(CORPUS, 'pages'), (name) =>
-    name === 'table.html' ? name : null
-  );
+  copied += await copyAll(path.join(source, 'pages'), path.join(CORPUS, 'pages'), (name) => name === 'table.html');
   copied += await copyAll(path.join(source, 'history'), path.join(CORPUS, 'history'), (name) =>
-    /^\d+\.html$/.test(name) ? name : null
+    /^\d+\.html$/.test(name)
   );
-  // The layout of the first research download.
-  const research = [
-    ['x-xtw-inst', 'xtw'],
-    ['x-xtw-sol', 'xtw'],
-    ['x-solomon-inst', 'solomon'],
-    ['x-solomon-sol', 'solomon'],
-    ['x-hg-inst', 'homberger'],
-    ['x-hg-sol', 'homberger'],
-  ];
-  for (const [from, to] of research) copied += await copyAll(path.join(source, from), path.join(CORPUS, to));
-  copied += await copyAll(path.join(source, 'pages'), path.join(CORPUS, 'pages'), (name) =>
-    name === 'vrptw_instances.html' ? 'table.html' : null
-  );
-  copied += await copyAll(path.join(source, 'bounds'), path.join(CORPUS, 'history'), (name) => {
-    const match = /^b(\d+)\.html$/.exec(name);
-    return match === null ? null : `${match[1]}.html`;
-  });
   console.log(`copied ${copied} files from ${source}`);
 }
 
@@ -150,11 +122,20 @@ const isSolution = (text) => /^Route\s*#?\s*\d+\s*:/im.test(text);
 const isPage = (text) => /<html/i.test(text);
 
 async function main() {
-  const force = process.argv.includes('--force');
-  const pause = option('--pause');
+  const { values } = parseArgs({
+    options: {
+      status: { type: 'boolean' }, // what every run ends with
+      mirror: { type: 'boolean' },
+      cvrplib: { type: 'boolean' },
+      from: { type: 'string' },
+      pause: { type: 'string' },
+      force: { type: 'boolean' },
+    },
+  });
+  const { force, pause } = values;
   let ok = true;
-  if (option('--from') !== null) await copyFrom(option('--from'));
-  if (process.argv.includes('--mirror')) {
+  if (values.from !== undefined) await copyFrom(values.from);
+  if (values.mirror) {
     const jobs = catalog
       .filter((entry) => entry.set !== 'xtw')
       .map((entry) => ({
@@ -162,9 +143,9 @@ async function main() {
         file: corpusPath(entry, 'mirror'),
         accept: isInstance,
       }));
-    ok = (await download(jobs, pause === null ? 150 : Number(pause), force)) && ok;
+    ok = (await download(jobs, Number(pause ?? 150), force)) && ok;
   }
-  if (process.argv.includes('--cvrplib')) {
+  if (values.cvrplib) {
     const jobs = [{ url: BEST_KNOWN_TABLE_URL, file: path.join(CORPUS, 'pages', 'table.html'), accept: isPage }];
     for (const entry of catalog) {
       const links = instanceLinks(entry);
@@ -178,7 +159,7 @@ async function main() {
         });
       }
     }
-    ok = (await download(jobs, pause === null ? 1500 : Number(pause), force)) && ok;
+    ok = (await download(jobs, Number(pause ?? 1500), force)) && ok;
   }
   await status();
   if (!ok) process.exitCode = 1;

@@ -14,7 +14,7 @@
 import type { DateKey } from '@/lib/daily';
 import { addDays, dayIndex, isDateKey } from '@/lib/daily';
 import type { PlayResult } from '@/lib/result';
-import { isPlayResult, isRank } from '@/lib/result';
+import { isPlayResult, isRank, isRecord } from '@/lib/result';
 import type { Rank } from '@/lib/scoring';
 
 export const STORAGE_KEY = 'optimaru-play';
@@ -79,10 +79,6 @@ export function emptyData(): StoreData {
 
 // ---------------------------------------------------------------------------------------------------------
 // Reading what is there
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /** A key that is safe to set on a plain object (stored keys are free text). */
 function safeKey(key: string): boolean {

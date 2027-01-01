@@ -7,7 +7,7 @@
 //   node scripts/update-bks.mjs --history    also read all 100 XTW history pages again; pages saved less than
 //                                            --max-age minutes ago are reused, so an interrupted run resumes
 //   node scripts/update-bks.mjs --offline    no request at all: rebuild from the pages and solution files
-//                                            saved in .cache/instances/ (see src/lab/tools/corpus.mjs)
+//                                            saved in .cache/instances/ (see scripts/corpus.mjs)
 //
 //   --full            do not reuse the committed snapshot: read every solution file and history page
 //   --dry-run         print what would change and write nothing
@@ -15,7 +15,7 @@
 //   --pause <ms>      between two requests (default 1500)
 //   --max-age <min>   with --history: how old a saved history page may be to be reused (default 720)
 //
-// Requests go one at a time with a pause and a plain user agent (src/lab/tools/polite.mjs). Every page and
+// Requests go one at a time with a pause and a plain user agent (scripts/polite.mjs). Every page and
 // solution file that is fetched is also saved in .cache/instances/, so the real-file suite (npm test) keeps
 // comparing the snapshot with the solution files it was made from.
 //
@@ -26,6 +26,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { check } from '../src/lab/check.ts';
 import { BEST_KNOWN_TABLE_URL, catalog, findInstance, instanceLinks } from '../src/lab/data/catalog.ts';
 import { parseHistoryPage, parseInstanceTable } from '../src/lab/data/cvrplib-html.ts';
@@ -33,25 +34,26 @@ import { diffSnapshots, readSnapshot, serializeSnapshot, setOfTableName } from '
 import { parseInstance } from '../src/lab/instance.ts';
 import { rulesForSet } from '../src/lab/rules.ts';
 import { parseSolution } from '../src/lab/solution.ts';
-import { createFetcher } from '../src/lab/tools/polite.mjs';
+import { CORPUS, corpusPath } from './corpus.mjs';
+import { createFetcher } from './polite.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CORPUS = path.join(ROOT, '.cache', 'instances');
 const TARGET = path.join(ROOT, 'src', 'lab', 'data', 'bks.json');
 
-function option(name) {
-  const at = process.argv.indexOf(name);
-  return at === -1 ? null : (process.argv[at + 1] ?? '');
-}
-const flag = (name) => process.argv.includes(name);
-
-const offline = flag('--offline');
-const full = flag('--full');
-const allHistory = flag('--history');
-const dryRun = flag('--dry-run');
-const pauseMs = Number(option('--pause') ?? 1500);
-const maxAgeMs = Number(option('--max-age') ?? 720) * 60_000;
-const fetcher = createFetcher({ pauseMs });
+const { values } = parseArgs({
+  options: {
+    history: { type: 'boolean' },
+    offline: { type: 'boolean' },
+    full: { type: 'boolean' },
+    'dry-run': { type: 'boolean' },
+    fetched: { type: 'string' },
+    pause: { type: 'string', default: '1500' },
+    'max-age': { type: 'string', default: '720' },
+  },
+});
+const { offline, full, history: allHistory, 'dry-run': dryRun } = values;
+const maxAgeMs = Number(values['max-age']) * 60_000;
+const fetcher = createFetcher({ pauseMs: Number(values.pause) });
 
 function save(file, text) {
   if (dryRun) return;
@@ -64,17 +66,15 @@ function saved(file, what) {
   return readFileSync(file, 'utf8');
 }
 
-const instanceFile = (entry) => path.join(CORPUS, entry.set, `${entry.name}.${entry.set === 'xtw' ? 'vrp' : 'txt'}`);
-const solutionFile = (entry) => path.join(CORPUS, entry.set, `${entry.name}.sol`);
 const historyFile = (entry) => path.join(CORPUS, 'history', `${entry.cvrplibId}.html`);
 const tableFile = path.join(CORPUS, 'pages', 'table.html');
 
 /** The instance as far as this machine has it: the corpus, the local XTW folder, or the mirror's copy. */
 function localInstance(entry) {
   const candidates = [
-    instanceFile(entry),
+    corpusPath(entry, 'instance'),
     path.join(ROOT, 'public', 'instances', 'xtw', `${entry.name}.vrp`),
-    path.join(CORPUS, 'mirror', `${entry.name}.vrp`),
+    corpusPath(entry, 'mirror'),
   ];
   for (const file of candidates) {
     if (!existsSync(file)) continue;
@@ -93,7 +93,7 @@ async function main() {
   if (offline) {
     tableHtml = saved(tableFile, 'the table page');
     fetched =
-      option('--fetched') ??
+      values.fetched ??
       statSync(tableFile)
         .mtime.toISOString()
         .replace(/\.\d+Z$/, 'Z');
@@ -124,7 +124,7 @@ async function main() {
     }
     const entry = findInstance(row.name);
     if (entry === null || entry.set !== set || entry.cvrplibId !== row.id || entry.customers !== row.customers) {
-      problems.push(`${row.name}: not in the catalogue as the table lists it (node src/lab/tools/build-catalog.mjs)`);
+      problems.push(`${row.name}: not in the catalogue as the table lists it (node scripts/build-catalog.mjs)`);
       continue;
     }
     if (seen.has(entry.name)) problems.push(`${row.name}: listed twice`);
@@ -152,10 +152,10 @@ async function main() {
     if (changed) {
       // The solution file behind the new value: its routes and cost must be the table's.
       let text;
-      if (offline) text = saved(solutionFile(entry), `${entry.name}, best-known solution`);
+      if (offline) text = saved(corpusPath(entry, 'solution'), `${entry.name}, best-known solution`);
       else {
         text = (await fetcher.get(instanceLinks(entry).bestKnownFile)).text;
-        save(solutionFile(entry), text);
+        save(corpusPath(entry, 'solution'), text);
       }
       const solution = parseSolution(text);
       const routes = solution.routes.filter((route) => route.length > 0).length;

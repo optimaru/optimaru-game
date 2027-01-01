@@ -8,35 +8,8 @@
 //   medium  minus the number of customers left out;
 //   soft    minus (total distance + vehicleFixedCost x routes used).
 //
-// "Fewest routes first, then distance" (XTW) needs a vehicleFixedCost F that one route always outweighs any
-// distance. Every customer is entered by exactly one leg, no longer than its longest incoming leg, and at most
-// one leg per customer returns to the depot, so no plan is longer than
-//
-//   D = sum over customers c of (max over i of d(i, c)) + d(c, 0),
-//
-// and F = D + 1 does it: a plan with fewer routes scores better whatever the two distances are.
-//
-// The engine folds its medium level into the soft one as medium x 10^9 + soft, so a soft total of 10^9 or more
-// would outweigh a customer left out. Its module refuses a problem whose worst plan could reach that; it takes
-// the worst plan as (n + R) x L + R x F, with L the longest leg and R = min(vehicles, n). So the fleet of a
-// "fewest routes first" problem is bounded: R x (L + F) < 10^9 - n x L. On the largest XTW instance (1,000
-// customers on a 1,000 x 1,000 square) F is about 1.6 million and the bound about 600 vehicles; every number
-// involved stays far below 2^53, where a double is exact.
-//
-// The fleet. Solomon and Gehring & Homberger state one, and it is the limit. XTW has none, and the engine
-// needs a number: too small and it leaves customers out, too large and every step that looks at the vehicles
-// costs more for nothing. The baseline's answer is feasible, so its route count is a fleet that is surely
-// enough; the default is that count plus a quarter and two, which leaves the construction room without
-// handing the search hundreds of vehicles it will never use. The page can ask for more, up to `fleet.max`.
-//
-// The start. The engine places every customer before it searches, and its time limit cuts that short too: on
-// 1,000 customers the construction alone takes about a second in a browser, so a one-second solve from nothing
-// ends with customers left out. A solve that starts from the baseline's answer
-// (`start: toEngineSolution(input, baseline(problem))`) has a complete answer from the first moment on, and the
-// engine never returns a worse one than its start.
-//
-// All this is about one solve. How the page spends a visitor's time, on several of them, is in drive/ and in
-// docs/lab-engine.md: it takes the mapping from here, without the fixed cost.
+// How the fixed cost, the fleet and the start of a solve are chosen is in docs/lab-data.md, "The engine". The page
+// spends a visitor's time on several solves (drive/); it takes the mapping from here, without the fixed cost.
 import type { EngineScore, RoutingProblem, RoutingSolution } from '@/lib/engine/types';
 import { baseline } from './baseline.ts';
 import type { CheckResult } from './check.ts';
@@ -65,7 +38,7 @@ export interface EngineInput {
   };
   /** vehicleFixedCost: 0 when the objective is distance alone. */
   fixedCost: number;
-  /** D above: no plan's total distance exceeds it. */
+  /** No plan's total distance exceeds it: for each customer the longest leg to it and its leg to the depot. */
   distanceBound: number;
 }
 

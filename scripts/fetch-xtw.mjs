@@ -3,9 +3,8 @@
 //
 // THESE FILES ARE CVRPLIB'S, NOT OURS. Its terms say: "CVRPLib instances, datasets, and challenge materials are
 // provided for research use. Redistribution may be subject to additional terms". So they are neither committed
-// (public/instances/ is git-ignored) nor deployed without CVRPLIB's permission. Mind the second part: a build
-// copies everything under public/ into dist/, so a site built on a machine where this script has run contains
-// the files. Remove dist/instances/ before such a build goes anywhere.
+// (public/instances/ is git-ignored) nor deployed without CVRPLIB's permission: a build leaves them out
+// (integrations/local-instances.mjs), except one made with KEEP_LOCAL_INSTANCES=1, which must not go anywhere.
 //
 //   node scripts/fetch-xtw.mjs                      all 100 instances
 //   node scripts/fetch-xtw.mjs XTW-n101 XTW-n201    only these
@@ -14,7 +13,7 @@
 //   --pause <ms>    between two requests (default 1500)
 //   --to <folder>   another folder than public/instances/xtw/
 //
-// One request at a time, with a pause and a plain user agent (src/lab/tools/polite.mjs). A file that is there and
+// One request at a time, with a pause and a plain user agent (scripts/polite.mjs). A file that is there and
 // sound is skipped, so an interrupted run resumes. Every download is parsed by the Lab's own parser and held to
 // the catalogue's fingerprint of the published data before it is written; anything else is reported, not saved.
 import { existsSync } from 'node:fs';
@@ -22,9 +21,10 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { XTW_LOCAL_DIRECTORY, catalogSet, findInstance, instanceLinks } from '../src/lab/data/catalog.ts';
 import { parseInstance } from '../src/lab/instance.ts';
-import { createFetcher } from '../src/lab/tools/polite.mjs';
+import { createFetcher } from './polite.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -95,26 +95,17 @@ export async function fetchInstances({ entries, directory, get, force = false, l
   return summary;
 }
 
-function parseArguments(args) {
-  const options = { force: false, pauseMs: 1500, directory: path.join(ROOT, 'public', XTW_LOCAL_DIRECTORY), names: [] };
-  for (let i = 0; i < args.length; i++) {
-    const argument = args[i];
-    if (argument === '--force') options.force = true;
-    else if (argument === '--pause') {
-      options.pauseMs = Number(args[++i]);
-      if (!Number.isFinite(options.pauseMs) || options.pauseMs < 0) throw new Error('--pause takes milliseconds');
-    } else if (argument === '--to') {
-      const folder = args[++i];
-      if (!folder) throw new Error('--to takes a folder');
-      options.directory = path.resolve(folder);
-    } else if (argument.startsWith('-')) throw new Error(`unknown option ${argument}`);
-    else options.names.push(argument);
-  }
-  return options;
-}
-
 async function main() {
-  const { names, directory, force, pauseMs } = parseArguments(process.argv.slice(2));
+  const { values, positionals: names } = parseArgs({
+    allowPositionals: true,
+    options: {
+      force: { type: 'boolean' },
+      pause: { type: 'string', default: '1500' },
+      to: { type: 'string', default: path.join(ROOT, 'public', XTW_LOCAL_DIRECTORY) },
+    },
+  });
+  if (values.to === '') throw new Error('--to takes a folder');
+  const directory = path.resolve(values.to);
   const entries =
     names.length === 0
       ? catalogSet('xtw').instances
@@ -123,12 +114,12 @@ async function main() {
           if (entry?.set !== 'xtw') throw new Error(`${name} is no XTW instance`);
           return entry;
         });
-  const fetcher = createFetcher({ pauseMs });
+  const fetcher = createFetcher({ pauseMs: Number(values.pause) });
   const { fetched, present, failed, notTried, bytes } = await fetchInstances({
     entries,
     directory,
     get: (url) => fetcher.get(url),
-    force,
+    force: values.force,
     log: (line) => console.log(`  ${line}`),
   });
   console.log(`${path.relative(process.cwd(), directory) || '.'}: ${entries.length} instances asked for`);

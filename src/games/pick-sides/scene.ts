@@ -2,9 +2,10 @@
 // rivalries are drawn and how. Board.tsx turns it into elements and paint.ts into a picture; both take the positions
 // from geometry.ts.
 import type { Lang } from '@/i18n';
+import { signed } from '@/lib/format';
 import type { PickSidesInstance, Rivalry, Side } from './model';
 import { LEFT, RIGHT, WAITING, isPeak, mostPoints, pointsApart, pointsOf, pointsWithin, turnedTowards } from './model';
-import { boardText, change } from './text';
+import { boardText } from './words';
 
 /**
  * 'apart' scores, 'clash' is lost; 'open' leads from the person who is asked to a rival who has a team, 'later' to one
@@ -173,5 +174,5 @@ export function stripOf(
     return { lost, middle: best ? t.most(points, all) : t.kept(points, all) };
   if (others === 0) return { lost, middle: best ? t.sameAndBest : t.same };
   if (more === 0) return { lost, middle: t.otherSplit };
-  return { lost, middle: t.moved(others, change(more), isPeak(instance, mine)) };
+  return { lost, middle: t.moved(others, signed(more), isPeak(instance, mine)) };
 }

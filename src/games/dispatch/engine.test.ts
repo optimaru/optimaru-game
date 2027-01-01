@@ -1,6 +1,5 @@
 // Dispatch against the real engine module: the shared contract, what the engine says of plans that break a rule, and how
 // good its par is.
-// How the step limits were chosen is in model.ts, beside them.
 import { describe, expect, it } from 'vitest';
 import { createNodeEngine } from '@/lib/engine/node';
 import type { Rng } from '@/lib/rng';

@@ -7,8 +7,8 @@ import { compare } from './compare';
 import { courierName } from './model';
 import type { DispatchAnswer, DispatchInstance, Round } from './plan';
 import { FIELD, roundOf } from './plan';
-import { boardText } from './text';
 import { courierColor, share } from './view';
+import { boardText } from './words';
 
 /** What stands left and right of a courier's day, and how high its row is at most and at least, in pixels. */
 const NAME = 38;

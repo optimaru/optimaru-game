@@ -308,35 +308,16 @@ export function nearestFirst(instance: DispatchInstance, how: 'one by one' | 'si
 const ceilTo = (value: number, step: number): number => Math.ceil(value / step) * step;
 const floorTo = (value: number, step: number): number => Math.floor(value / step) * step;
 
-export interface Tuning {
-  /** Out of 100 orders: how many get "by", "from" and "between"; the rest is promised nothing. */
-  by: number;
-  from: number;
-  between: number;
-  /** Minutes a "by" lies behind the hidden plan's arrival, at most (before rounding up to ten minutes). */
-  slack: number;
-  /** By how many percent the hidden plan is longer than the shortest without promises, at least and at most. */
-  stretch: [number, number];
-  rounds: number;
-}
-
-export const defaultTuning: Tuning = {
-  by: 65,
-  from: 10,
-  between: 13,
-  slack: 5,
-  stretch: [25, 45],
-  rounds: 250,
-};
-
-/** The same day without a promise: everybody may be served at any time. */
-export function relaxed(instance: DispatchInstance): DispatchInstance {
-  return {
-    ...instance,
-    ready: instance.ready.map(() => instance.open),
-    due: instance.due.map(() => instance.close),
-  };
-}
+/** Out of 100 orders: how many get "by", "from" and "between"; the rest is promised nothing. */
+const BY = 65;
+const FROM = 10;
+const BETWEEN = 13;
+/** Minutes a "by" lies behind the hidden plan's arrival, at most (before rounding up to ten minutes). */
+const SLACK = 5;
+/** By how many percent the hidden plan is longer than the shortest without promises, at least and at most. */
+const STRETCH = [25, 45] as const;
+/** How many rounds the quick search gets, without promises and with them. */
+const ROUNDS = 250;
 
 /** A plan that is a little longer than it has to be: single orders moved to another place at random. */
 function detour(instance: DispatchInstance, short: Found, rng: Rng, percent: number): Routes {
@@ -368,7 +349,7 @@ export interface Draft {
 }
 
 /** One draft of a board; null when the layout did not work out. */
-export function draft(rng: Rng, shape: Shape, tuning: Tuning = defaultTuning): Draft | null {
+export function draft(rng: Rng, shape: Shape): Draft | null {
   const points = layout(rng, shape);
   if (points === null) return null;
   const { orders, couriers } = shape;
@@ -392,10 +373,10 @@ export function draft(rng: Rng, shape: Shape, tuning: Tuning = defaultTuning): D
     day,
     Array.from({ length: couriers }, () => []),
     rng,
-    tuning.rounds
+    ROUNDS
   );
   if (short.left.length > 0) return null;
-  const hidden = detour(day, short, rng, rng.int(tuning.stretch[0], tuning.stretch[1]));
+  const hidden = detour(day, short, rng, rng.int(STRETCH[0], STRETCH[1]));
 
   // The hidden plan's day decides what can be promised.
   const ready = [...day.ready];
@@ -407,11 +388,11 @@ export function draft(rng: Rng, shape: Shape, tuning: Tuning = defaultTuning): D
     for (const order of route) {
       const arrive = time + (day.matrix[at * (orders + 1) + order] as number);
       const kind = rng.int(0, 99);
-      if (kind < tuning.by) {
-        due[order] = ceilTo(arrive + rng.int(0, tuning.slack), 10);
-      } else if (kind < tuning.by + tuning.from) {
+      if (kind < BY) {
+        due[order] = ceilTo(arrive + rng.int(0, SLACK), 10);
+      } else if (kind < BY + FROM) {
         ready[order] = Math.max(OPEN, floorTo(arrive + rng.int(0, 15), 10));
-      } else if (kind < tuning.by + tuning.from + tuning.between) {
+      } else if (kind < BY + FROM + BETWEEN) {
         ready[order] = Math.max(OPEN, floorTo(arrive + rng.int(-15, 10), 10));
         due[order] = (ready[order] as number) + rng.pick([30, 30, 40, 60]);
       }
@@ -430,7 +411,7 @@ export function draft(rng: Rng, shape: Shape, tuning: Tuning = defaultTuning): D
     ready,
     due: due.map((time, node) => (node === 0 || time + SERVICE + 10 >= close ? close : time)),
   };
-  const bound = search(instance, hidden, rng, tuning.rounds);
+  const bound = search(instance, hidden, rng, ROUNDS);
   return { instance, hidden, free: short.drive, bound: bound.drive };
 }
 
@@ -524,12 +505,12 @@ function faults({ instance, free, bound }: Draft, rng: Rng): number {
 }
 
 /** The board of a seed: the first draft that is worth solving, or the best of so many. */
-export function makeBoard(seed: string, shape: Shape, tuning: Tuning = defaultTuning): DispatchInstance {
+export function makeBoard(seed: string, shape: Shape): DispatchInstance {
   let best: Draft | null = null;
   let least = Infinity;
   for (let attempt = 0; attempt < DRAFTS; attempt++) {
     const rng = createRng(`${seed}#${attempt}`);
-    const made = draft(rng, shape, tuning);
+    const made = draft(rng, shape);
     if (made === null) continue;
     const points = faults(made, rng);
     if (points < least) {

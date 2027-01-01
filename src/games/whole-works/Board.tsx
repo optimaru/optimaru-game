@@ -5,6 +5,7 @@
 // what the tap changed in every department, which is what the game is about.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
+import { signed } from '@/lib/format';
 import type { BoardProps } from '@/ui/game';
 import { ExactSolver } from './exact';
 import { model } from './model';
@@ -21,7 +22,6 @@ const paintOf = (colour: number): CSSProperties =>
   ({ '--ww-paint': `var(--series-${paints[colour] as number})` }) as CSSProperties;
 /** Three chips stand one above the other on a phone; more of them stand in pairs, which leaves no room for the days. */
 const manyOf = (chips: number): string | undefined => (chips > 3 ? 'pairs' : chips > 2 ? 'three' : undefined);
-const signed = (change: number): string => (change > 0 ? `+${change}` : `\u2212${-change}`);
 
 export default function Board({
   lang,

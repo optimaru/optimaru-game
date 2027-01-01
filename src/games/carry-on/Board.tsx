@@ -7,15 +7,10 @@
 // optimaru took, and the cards say the same. "Optimize from here" shows one bag of two colours: what stays, and what
 // optimaru added to it.
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type {
-  CSSProperties,
-  KeyboardEvent as ReactKeyboardEvent,
-  MouseEvent as ReactMouseEvent,
-  RefObject,
-} from 'react';
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
 import type { Lang } from '@/i18n';
 import type { BoardProps } from '@/ui/game';
-import { prefersCalm } from '@/ui/hooks';
+import { prefersCalm, useSize } from '@/ui/hooks';
 import type { BoardLayout, CardLayout, Rect } from './layout';
 import { BLOCK_LINE, TICK } from './glyphs';
 import { bagScale, blockGlyph, blockRect, layoutBoard, neighbour } from './layout';
@@ -25,7 +20,7 @@ import ThingGlyph from './ThingGlyph';
 import type { BagView } from './view';
 import { compareBags, filledBag, oneBag, sameBag, twoBags } from './view';
 import { describe, nameOf, tellChange, words } from './words';
-import './carry-on.css';
+import './board.css';
 
 /** How a card looks. In play: in the bag, would fit, too heavy now. In the reveal: who took it. */
 type CardState = 'in' | 'fits' | 'heavy' | 'mine' | 'rival' | 'both' | 'out';
@@ -43,27 +38,6 @@ const REACH = 22;
 
 const place = ({ x, y, width, height }: Rect): CSSProperties => ({ left: x, top: y, width, height });
 
-/** The box's size, in whole pixels, kept up to date. */
-function useBoxSize(box: RefObject<HTMLElement | null>): { width: number; height: number } | null {
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  useLayoutEffect(() => {
-    const element = box.current;
-    if (!element) return;
-    const measure = (): void => {
-      const width = Math.round(element.clientWidth);
-      const height = Math.round(element.clientHeight);
-      if (width > 0 && height > 0) {
-        setSize((old) => (old && old.width === width && old.height === height ? old : { width, height }));
-      }
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [box]);
-  return size;
-}
-
 export default function Board({
   lang,
   instance,
@@ -79,7 +53,7 @@ export default function Board({
   const t = words[lang];
   const box = useRef<HTMLDivElement>(null);
   const sky = useRef<HTMLDivElement>(null);
-  const size = useBoxSize(box);
+  const size = useSize(box);
   const [roving, setRoving] = useState(0);
   const layout = useMemo(
     () => (size ? layoutBoard(instance.things.length, size.width, size.height) : null),

@@ -97,7 +97,6 @@ function readAnswer(instance: WholeWorksInstance, raw: unknown): WholeWorksAnswe
 function toProblem(instance: WholeWorksInstance, keep?: WholeWorksAnswer): WorksProblem {
   const { days, colours, regions } = instance;
   return {
-    kind: 'calendars',
     days,
     colours,
     regions,
@@ -156,8 +155,6 @@ const decisions: Decisions<WholeWorksInstance, WholeWorksAnswer> = {
 const toSolution = (_instance: WholeWorksInstance, answer: WholeWorksAnswer): WorksSolution => ({
   runs: [...answer.runs],
   trips: [...answer.trips],
-  make: [],
-  ship: [],
 });
 
 const fromSolution = (_instance: WholeWorksInstance, solution: WorksSolution): WholeWorksAnswer => ({

@@ -14,7 +14,7 @@ A module is one solver behind a C++ wrapper: `routing` for vehicle routing, `max
 | `engine/build.mjs` | the build |
 | `engine/src/<module>.cpp`, `<module>.json` | a module: its wrapper, and the engine sources it needs |
 | `engine/src/common.hpp`, `engine/src/ext/` | what all wrappers share, and the step hook |
-| `engine/licenses/` | the licenses of the runtime libraries inside a `.wasm` |
+| `THIRD-PARTY-LICENSES`, section 3 | the licenses of the runtime libraries inside a `.wasm` |
 | `src/lib/engine/types.ts` | the contract: every module's problem and solution, the options, the results, the errors |
 | `src/lib/engine/index.ts` | `getEngine()`, the site's way in; `client.ts` is its pool of workers, `worker.ts` the worker |
 | `src/lib/engine/node.ts` | `createNodeEngine()`: the same modules in-process, for tests and scripts |
@@ -227,26 +227,26 @@ The build, the tests and the check page find a module by its files.
    }
    ```
 
-   All paths but `wrapper` are relative to the engine's repository. A header of your own next to the wrapper goes in `"extra"`, so that it is part of the input hash.
+   All paths but `wrapper` are relative to the engine's repository. A module on the generic solver alone, such as `works`, needs no `includeRoot` and no `sources`. A header of your own next to the wrapper goes in `"extra"`, so that it is part of the input hash.
 
 3. **The wrapper**, `engine/src/<module>.cpp`, as above.
 4. **Build it**: `npm run engine:build <module>`. Compiler output stays in `.cache/engine-build/<module>/`.
 5. **A sample**, `src/lib/engine/samples/<module>.ts`, whose default export is an `EngineSample<'<module>'>`: a problem as a game would pose it, a step limit that takes well under a second, and a time limit of a minute.
 6. **A test**, `src/lib/engine/<module>.test.ts`, with the real module under Node (`createNodeEngine()`). `routing.test.ts` is the model. At the least: the same seed gives the same answer; the sample gets the score it is known to get; the score of many random answers, computed by the test itself from the definition in `types.ts`, equals `score()`; a small problem is solved to the best answer that trying everything finds; the bests get strictly better and the last one is the result; a start comes back unchanged with a time limit of 0; bad input is refused with a message that names it, and the module works afterwards.
 7. **Look at it in a browser**: `npm run dev` and `/engine-check/`.
-8. **The notices.** `NOTICE` covers the engine. If the build now links a runtime library without a text in `engine/licenses/`, `npm test` says so.
+8. **The notices.** `NOTICE` covers the engine. If the build now links a runtime library that no entry of `THIRD-PARTY-LICENSES` names, `npm test` says so.
 
 Commit the sources and the three files in `public/engine/` together.
 
 ## Checks
 
-- `npm test` runs every module under Node (`<module>.test.ts`), compares the committed files with the sources (`build.test.ts`), and drives the site's client with its real worker (`client.test.ts`: reuse, waiting, cancelling, failures, old files).
+- `npm test` runs every module under Node (`<module>.test.ts`), compares the committed files with the sources (`engine/build.test.ts`), and drives the site's client with its real worker (`client.test.ts`: reuse, waiting, cancelling, failures, old files).
 - `npm run test:e2e` opens `/engine-check/` and compares the browser's answers with Node's (`engine.spec.ts`).
 - `/engine-check/` is a page of the site that is linked from nowhere. It solves every sample in the browser it is opened in, tries solves side by side, progress, cancelling and refusals, and says what works. Open it first when somebody reports that the engine does not run.
 
 ## Size and speed
 
-The seven modules are 113 to 219 KB each after gzip, and 9 KB for the loader script. Loading is the largest: 588 KB, 219 KB after gzip, 163 KB after Brotli. Every build writes the sizes to `<module>.json`.
+The seven modules are 105 to 219 KB each after gzip, and 9 KB for the loader script. Loading is the largest: 588 KB, 219 KB after gzip, 163 KB after Brotli. Every build writes the sizes to `<module>.json`.
 
 From a local server a module is ready to solve in about 10 ms, and the first one in about 40 ms, as its worker has to start. The routing sample (24 customers, 3,000 steps) takes 110 ms, and 150 ms in a new worker, while the browser is still optimizing the module. Longer solves:
 
@@ -261,22 +261,22 @@ Measured in Chromium 161 on a laptop without a fan (arm64, 8 cores) that was hot
 
 ## Runtime libraries inside a module
 
-A `.wasm` holds more than the engine: the C and C++ libraries that Emscripten links. Their licenses are in `engine/licenses/`, written as entries for the third section of `THIRD-PARTY-LICENSES`, which ships with the site.
+A `.wasm` holds more than the engine: the C and C++ libraries that Emscripten links. Their licenses are in the third section of `THIRD-PARTY-LICENSES`, which ships with the site.
 
-| Library | Archives (`runtimeLibraries` in `<module>.json`) | License | Text |
-| --- | --- | --- | --- |
-| Emscripten 7.0.5: the loader script, embind, support code | `libembind-rtti`, `libemcc`, `libnoexit`, parts of `libc` and `libdlmalloc` | MIT (or University of Illinois/NCSA) | `1-emscripten.txt` |
-| musl 1.2.6, the C library | `libc` | MIT; the maths files carry notices of their own | `2-musl.txt` |
-| LLVM 23.1.3: libc++, libc++abi, libunwind, compiler-rt | `libc++-legacyexcept`, `libc++abi-legacyexcept`, `libunwind-legacyexcept`, `libclang_rt.builtins` | Apache License 2.0 with LLVM Exceptions | `3-llvm.txt` |
-| dlmalloc 2.8.6, the allocator | `libdlmalloc` | public domain (CC0 1.0) | `4-dlmalloc.txt` |
+| Library | Archives (`runtimeLibraries` in `<module>.json`) | License |
+| --- | --- | --- |
+| Emscripten 7.0.5: the loader script, embind, support code | `libembind-rtti`, `libemcc`, `libnoexit`, parts of `libc` and `libdlmalloc` | MIT (or University of Illinois/NCSA) |
+| musl 1.2.6, the C library | `libc` | MIT; the maths files carry notices of their own |
+| LLVM 23.1.3: libc++, libc++abi, libunwind, compiler-rt | `libc++-legacyexcept`, `libc++abi-legacyexcept`, `libunwind-legacyexcept`, `libclang_rt.builtins` | Apache License 2.0 with LLVM Exceptions |
+| dlmalloc 2.8.6, the allocator | `libdlmalloc` | public domain (CC0 1.0) |
 
 ## Moving to another release
 
 An engine release changes every par, so it is a change of its own.
 
-1. Set the version, the tag and the commit in `engine/engine.json`, and check out that tag in `.cache/optimaru` (or delete the folder, and the build clones it).
+1. Set the version, the tag and the commit in `engine/engine.json`, and the version in the comments at the top of the files in `engine/src/`. Check out that tag in `.cache/optimaru` (or delete the folder, and the build clones it).
 2. Read the engine's `CHANGELOG.md` for the use cases here. What a wrapper relies on is in the comment at its top.
 3. `npm run engine:build`, then `npm test`. The answers pinned in the tests change; look at each one before you pin the new one.
-4. Update what names the release: `NOTICE`, this page.
+4. Update what names the release: `NOTICE` and the command in `docs/lab-page.md`.
 
-A new Emscripten release goes the same way. It also brings new runtime libraries: take the texts in `engine/licenses/` and in `THIRD-PARTY-LICENSES` from it again.
+A new Emscripten release goes the same way. It also brings new runtime libraries: copy their texts from it into `THIRD-PARTY-LICENSES` again.

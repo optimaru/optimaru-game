@@ -112,7 +112,7 @@ export interface GameModel<Instance, Answer, M extends EngineModuleId = EngineMo
 
   /**
    * The puzzle of a seed. Every random draw comes from createRng(seed) of src/lib/rng.ts, and all arithmetic
-   * that decides the puzzle is integer arithmetic (or Math.sqrt, which is exact everywhere), so one seed is
+   * that decides the puzzle is integer arithmetic (or Math.sqrt, which every browser rounds alike), so one seed is
    * one puzzle in every browser. Pinned by a test: seed in, exact instance out.
    */
   generate(seed: string, level: L): Instance;

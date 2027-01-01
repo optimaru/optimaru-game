@@ -1,6 +1,6 @@
 // What the site is called and says about itself in one line, and the few names the frame shares with scripts and
 // tests. Plain data with no imports that run, so anything can read it: a page, a React component, a Node script
-// (scripts/og-image.mjs) and the end-to-end tests. What needs the source tree or the catalog is in shell.ts.
+// (scripts/og-image.mjs) and the end-to-end tests. What needs the catalog is in src/components/shell.ts.
 import type { Text } from '@/i18n';
 
 export const SITE_NAME = 'optimaru play';

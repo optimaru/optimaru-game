@@ -1,6 +1,6 @@
 // Whole Works, the week: what the company is, what two calendars cost it, and which way every order takes.
-// Plain integer arithmetic, no React and no engine: the board, the generator, the exact method (exact.ts) and the
-// simulation of five weeks all stand on this file.
+// Plain integer arithmetic, no React and no engine: the board, the generator and the exact method (exact.ts) all stand
+// on this file.
 //
 // The company is a paint works. One line makes the paint, a colour at a time: a RUN is one colour on one day and
 // costs a cleaning. Trucks bring it to the customers: a TRIP is one region on one day and costs the same full or

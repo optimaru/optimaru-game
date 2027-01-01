@@ -285,5 +285,3 @@ export const shellText = {
     failed: '문제를 불러오지 못했습니다. 페이지를 새로 고쳐 다시 시도해 주세요.',
   },
 };
-
-export type ShellText = (typeof shellText)['en'];

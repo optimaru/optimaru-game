@@ -267,7 +267,7 @@ export interface CardLines {
 
 /**
  * Where the parts of a card stand, from its upper edge: everything together in the middle. The page's cards come out
- * the same by the rules of carry-on.css; this is for the picture.
+ * the same by the rules of board.css; this is for the picture.
  */
 export function cardLines({ kind, height, names, glyph, scale }: CardLayout): CardLines {
   const [name, value, weight] = [names ? scale.name[1] : 0, scale.value[1], scale.weight[1]];

@@ -1,7 +1,7 @@
 // The acceptance test of the Lab's data layer: every published best-known solution, replayed.
 //
 // The published files are not part of this repository. This suite reads them from .cache/instances/ (what fills it:
-// src/lab/tools/corpus.mjs; docs/lab-data.md, "The real files") and skips itself where they are missing. It holds the
+// scripts/corpus.mjs; docs/lab-data.md, "The real files") and skips itself where they are missing. It holds the
 // parsers, the rules, the checker, the solution writer, the baseline, the catalogue and the snapshot to the files
 // and pages as they were published, and prints the numbers it finds (vitest run --reporter=verbose shows them).
 import { execFileSync } from 'node:child_process';
@@ -10,7 +10,6 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   baseline,
-  baselineSource,
   bestKnown,
   bestKnownFor,
   bksSnapshot,
@@ -26,7 +25,7 @@ import {
   rulesForSet,
   setActivity,
 } from './index.ts';
-import type { CatalogEntry, Instance, Problem, SetId } from './index.ts';
+import type { CatalogEntry, Instance, SetId } from './index.ts';
 import { parseHistoryPage, parseInstanceTable } from './data/cvrplib-html.ts';
 import { setOfTableName } from './data/snapshot.ts';
 import { CORPUS, entriesOf, hasFiles, missing, readCorpus } from './testing/corpus.ts';
@@ -160,8 +159,7 @@ describe.skipIf(missing(hasFiles(all, 'instance', 'solution'), 'the replay of th
       }
     });
 
-    it('the baseline answers all of them feasibly, and its source text answers the same', () => {
-      const solve = new Function(`${baselineSource}; return solve;`)() as (problem: Problem) => number[][];
+    it('the baseline answers all of them feasibly', () => {
       const sums = perSet(() => ({ gap: 0, worst: 0, extraRoutes: 0, slowest: 0 }));
       const wrong: string[] = [];
       for (const entry of all) {
@@ -173,7 +171,6 @@ describe.skipIf(missing(hasFiles(all, 'instance', 'solution'), 'the replay of th
         const took = performance.now() - started;
         const result = check(instance, rules, routes, { matrix: problem.matrix });
         if (!result.feasible) wrong.push(`${entry.name}: ${JSON.stringify(result.violations[0])}`);
-        if (JSON.stringify(solve(problem)) !== JSON.stringify(routes)) wrong.push(`${entry.name}: the source differs`);
         const best = bestKnown(entry);
         if (best === null) continue;
         const gap = result.distance / best.distance - 1;
@@ -222,7 +219,7 @@ describe.skipIf(missing(hasFiles(classics, 'instance', 'mirror'), 'the compariso
         const classic = published(entry);
         const mirror = parseInstance(readCorpus(entry, 'mirror'));
         // Everything but how the file was written.
-        const strip = ({ format: _format, comment: _comment, ...data }: Instance): string => JSON.stringify(data);
+        const strip = ({ format: _format, ...data }: Instance): string => JSON.stringify(data);
         if (mirror.format !== 'vrplib' || classic.format !== 'solomon-text' || strip(mirror) !== strip(classic)) {
           wrong.push(entry.name);
         }

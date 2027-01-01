@@ -5,6 +5,7 @@
 // real one from the mirror is only tested as far as the address it asks for and the way it fails.
 import { readFileSync } from 'node:fs';
 import type { Download, Page, Locator } from '@playwright/test';
+import engine from '../../engine/engine.json' with { type: 'json' };
 import { locales } from '../../src/i18n';
 import {
   buildProblem,
@@ -419,7 +420,8 @@ test('the text under the Lab is there without JavaScript', async ({ request }) =
     ['ko/lab/', '인스턴스는 누구의 것인가요'],
   ] as const) {
     const html = await (await request.get(address)).text();
-    for (const text of ['function solve(problem, lab)', 'uv run --with optimaru==', last]) expect(html).toContain(text);
+    for (const text of ['function solve(problem, lab)', `uv run --with optimaru==${engine.optimaru.version} `, last])
+      expect(html).toContain(text);
   }
 });
 

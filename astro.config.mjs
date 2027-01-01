@@ -32,8 +32,6 @@ export default defineConfig({
   vite: {
     // The engine is loaded at run time from public/engine/ by URL, never bundled.
     worker: { format: 'es' },
-    // Two dev servers on one checkout (two people, or two agents) each take their own dependency cache.
-    cacheDir: process.env.VITE_CACHE_DIR || 'node_modules/.vite',
     // Builds and scratch copies of the site must not reload the pages of a running dev server.
     server: { watch: { ignored: ['**/.cache/**', '**/dist/**'] } },
   },

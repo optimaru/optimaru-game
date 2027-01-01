@@ -3,12 +3,12 @@
 # dependencies = ["osmium==4.4.0", "osrm-bindings==26.10.0"]
 # ///
 """Makes the map of Gangnam Run from an OpenStreetMap extract: the road network OSRM answers from, the places a
-puzzle picks its stops from, and the shapes the board draws under them. docs/road-map.md explains every step.
+puzzle picks its stops from, and the shapes the board draws under them. docs/osrm.md explains every step.
 
     uv run osrm/map.py <south-korea.osm.pbf> [--work .cache/osrm-map]
 
-Writes public/osrm/gangnam.roads, src/games/gangnam-run/map.json and, for the tests, src/lib/roads/native.json. The extract is OpenStreetMap data (ODbL 1.0,
-https://www.openstreetmap.org/copyright), and so is everything made from it.
+Writes public/osrm/gangnam.roads, src/games/gangnam-run/map.json and, for the tests, src/lib/roads/native.json. The
+extract is OpenStreetMap data (ODbL 1.0, https://www.openstreetmap.org/copyright), and so is everything made from it.
 """
 
 import argparse

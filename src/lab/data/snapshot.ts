@@ -1,5 +1,5 @@
 // How the committed data files are put together and written: bks.json (the best-known snapshot) and
-// catalog.json. Used by scripts/update-bks.mjs and tools/build-catalog.mjs; nothing here runs on the site.
+// catalog.json. Used by scripts/update-bks.mjs and scripts/build-catalog.mjs; nothing here runs on the site.
 import type { SetId } from './catalog.ts';
 
 export interface SnapshotRow {

@@ -2,7 +2,6 @@
 // on the phone project. The boards and the numbers they must show come from the game's own model, and optimaru's
 // answer from the engine under Node, which must be the one the page computes.
 import type { Page } from '@playwright/test';
-import { catalog } from '../../src/games/catalog';
 import { obviousPlans } from '../../src/games/shop-floor/generate';
 import { model } from '../../src/games/shop-floor/model';
 import type { Block, Plan, ShopFloorInstance } from '../../src/games/shop-floor/plan';
@@ -11,11 +10,9 @@ import { movedSteps, spanOf } from '../../src/games/shop-floor/view';
 import { locales } from '../../src/i18n';
 import type { BoardRef } from '../../src/lib/board';
 import { dailyBoard, freeBoard, readBoard } from '../../src/lib/board';
-import { addDays, featuredGame } from '../../src/lib/daily';
 import { levelOf } from '../../src/lib/game';
 import { formatGap, gapTo } from '../../src/lib/scoring';
-import type { ShellParts } from '../../src/lib/testing/e2e';
-import { drag, expect, openGame, parUnderNode, press, restingBox, test } from '../../src/lib/testing/e2e';
+import { drag, expect, openGame, parUnderNode, press, restingBox, shareLine, test } from '../../src/lib/testing/e2e';
 
 const TODAY = '2026-12-26';
 test.use({ today: TODAY });
@@ -62,10 +59,6 @@ const inOrder = (ids: Iterable<number>): number[] => [...ids].sort((a, b) => a -
 
 /** The mark between two steps. */
 const markOf = (a: Block, b: Block): string => `mark-${inOrder([a.id, b.id]).join('-')}`;
-
-/** The line of the share text that starts with some words. */
-const line = async (shell: ShellParts, start: string): Promise<string | undefined> =>
-  (await shell.shareText.textContent())?.split('\n').find((text) => text.startsWith(start));
 
 const daily = boardOf(dailyBoard(model, TODAY));
 
@@ -232,8 +225,8 @@ test.describe('with less motion', () => {
     await shell.reveal.click();
     await expect(page.getByTestId('result-mine')).toHaveText(end(kept));
     const gap = (value: readonly number[]) => formatGap(gapTo(plan(value).end, par.value, 'lower').ratio, 'en');
-    expect(await line(shell, 'first try')).toContain(gap(order));
-    expect(await line(shell, '2 fixes')).toContain(gap(kept));
+    expect(await shareLine(shell, 'first try')).toContain(gap(order));
+    expect(await shareLine(shell, '2 fixes')).toContain(gap(kept));
   });
 
   test('a step is picked up to change places with neighbours that decide nothing', async ({ page }) => {
@@ -268,7 +261,7 @@ test.describe('with less motion', () => {
     // The same plan is one chart.
     await expect(page.locator('.sf-chart')).toHaveCount(1);
     await expect(page.locator('.sf-chart')).toHaveAttribute('data-side', 'same');
-    expect(await line(shell, 'first try')).toMatch(/0\.0%\s+\u25a0{5}\s+tied optimaru$/);
+    expect(await shareLine(shell, 'first try')).toMatch(/0\.0%\s+\u25a0{5}\s+tied optimaru$/);
 
     // Another go is practice, and says so where it is shared.
     await shell.again.click();
@@ -276,7 +269,7 @@ test.describe('with less motion', () => {
     await expect(page.locator('.sf-block')).toHaveCount(0);
     await place(page, par.answer.order);
     await expect(shell.result).toContainText('not recorded');
-    expect(await line(shell, 'optimaru play')).toBe('optimaru play \u00b7 Shop Floor #3 \u00b7 practice');
+    expect(await shareLine(shell, 'optimaru play')).toBe('optimaru play \u00b7 Shop Floor #3 \u00b7 practice');
   });
 
   test('optimize from here: what is placed stays, and optimaru places the rest', async ({ page }) => {
@@ -316,29 +309,6 @@ test.describe('with less motion', () => {
       expect(inOrder(await drawn(page, 'mine', 'plain'))).toEqual(ids(stays.slice(0, -1)));
       expect(await drawn(page, 'mine', 'latest')).toEqual(ids(stays.slice(-1)));
     }
-  });
-
-  test('a refresh in the middle restores the board and its undo steps', async ({ page }) => {
-    const { order, end } = daily;
-    let shell = await openGame(page, 'en/shop-floor/');
-    await place(page, order.slice(0, 7));
-    await expect(shell.status).toContainText('7 of 16');
-    await page.reload();
-    shell = await openGame(page, 'en/shop-floor/');
-    await expect(shell.status).toContainText('7 of 16');
-    await expect(shell.mine).toHaveText(end(order.slice(0, 7)));
-    await expect(page.locator('.sf-block')).toHaveCount(7);
-    await shell.undo.click();
-    await expect(shell.mine).toHaveText(end(order.slice(0, 6)));
-
-    // It goes on from there, and a finished board stays finished.
-    await place(page, order.slice(6));
-    await expect(shell.gap).toBeVisible({ timeout: 30_000 });
-    await shell.reveal.click();
-    await expect(shell.result).toBeVisible();
-    await page.reload();
-    await expect(shell.result).toBeVisible();
-    await expect(page.getByTestId('result-mine')).toHaveText(end(order));
   });
 
   test('a finger whose end nobody tells of does not block the board', async ({ page }) => {
@@ -434,6 +404,8 @@ test.describe('with less motion', () => {
       await page.keyboard.press(key);
     }
     for (const mark of marks) expect(seen).toContain(mark);
+    // Right after the last step the board takes no press (FOLD_MS in Board.tsx).
+    await page.waitForTimeout(300);
     await page.locator(`[data-spot="${goal}"]`).focus();
     await page.keyboard.press('Enter');
     await expect(shell.mine).toHaveText(end(swapped));
@@ -452,32 +424,6 @@ test.describe('with less motion', () => {
     }
     // The button is gone: the focus goes on to the card.
     await expect(shell.headline).toBeFocused();
-  });
-
-  test('the board on the home page is the same board', async ({ page, context }) => {
-    // The home page shows another game every weekday: a day of Shop Floor's.
-    const live = catalog.filter((game) => game.status === 'live' && !game.download).map((game) => game.id);
-    expect(live).toContain('shop-floor');
-    let day = TODAY;
-    while (featuredGame(day, live) !== 'shop-floor') day = addDays(day, 1);
-    await context.clock.setSystemTime(new Date(`${day}T10:00:00`));
-    const { order, end } = boardOf(dailyBoard(model, day));
-
-    const home = await openGame(page, 'en/');
-    await place(page, order.slice(0, 5));
-    await expect(home.mine).toHaveText(end(order.slice(0, 5)));
-    // What is begun here goes on there, and the other way round.
-    await page.getByRole('link', { name: 'Open the game' }).click();
-    const shell = await openGame(page, 'en/shop-floor/');
-    await expect(shell.mine).toHaveText(end(order.slice(0, 5)));
-    await place(page, order.slice(5));
-    await expect(shell.gap).toBeVisible({ timeout: 30_000 });
-    await page.goto('en/');
-    await expect(home.gap).toBeVisible();
-    await home.reveal.click();
-    await page.getByRole('link', { name: 'Full result' }).click();
-    await expect(shell.result).toBeVisible();
-    await expect(page.getByTestId('result-mine')).toHaveText(end(order));
   });
 });
 

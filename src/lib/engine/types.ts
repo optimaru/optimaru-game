@@ -327,7 +327,7 @@ export interface QapSolution {
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// Module: works (the engine's generic solver with the constraints and moves of engine/src/works.cpp)
+// Module: works (the engine's generic solver with the constraints and the move of engine/src/works.hpp)
 
 /** An order: so much of one colour for one region. */
 export interface WorksOrder {
@@ -342,32 +342,6 @@ export interface WorksOrder {
    * settled already, a cost the plan is not to count are all numbers in it. At least one entry is not -1.
    */
   cost: ArrayLike<number>;
-  /**
-   * Kind 'orders' only. What it costs to leave the order out, an integer in 0..1,000,000. Absent: it has to be
-   * served, and leaving it out counts on the medium level.
-   */
-  leftOutCost?: number;
-  /** Kind 'orders' with `time` only, default 0: minutes on the line, and minutes at the customer's door. */
-  makeMinutes?: number;
-  dropMinutes?: number;
-}
-
-/** Working time. All minutes are integers in 0..100,000. */
-export interface WorksTime {
-  /** Per colour: what a run takes on top of its orders (the cleaning before it). */
-  runMinutes: ArrayLike<number>;
-  /** Per region: what a trip takes on top of its orders (the drive there and back). */
-  tripMinutes: ArrayLike<number>;
-  /** Per day: the line's regular minutes, for all its runs together. */
-  lineMinutes: ArrayLike<number>;
-  /** Per day: a truck's regular minutes, for each trip by itself. */
-  truckMinutes: ArrayLike<number>;
-  /** What a minute above the regular ones costs, 0..1,000,000. */
-  lineOvertimeCost: number;
-  truckOvertimeCost: number;
-  /** The longest overtime there may be, a day on the line and a trip: every minute beyond it breaks a rule. */
-  lineOvertimeMax: number;
-  truckOvertimeMax: number;
 }
 
 /**
@@ -375,20 +349,13 @@ export interface WorksTime {
  * a time. A run is one colour on one day, a trip is one region on one day, and an order needs a run of its colour and
  * a trip to its region.
  *
- * Kind 'calendars': the runs and the trips are what the engine decides, and each order takes the cheapest pair of a
- * run and a trip that are switched on. A run or a trip that no order takes costs all the same.
+ * The runs and the trips are what the engine decides, and each order takes the cheapest pair of a run and a trip that
+ * are switched on. A run or a trip that no order takes costs all the same.
  *
- * Kind 'orders': what the engine decides is the two days of each order, or that it is left out; there is a run or a
- * trip wherever an order needs one. It knows working time (`time`), which makes orders compete for a day, so the
- * cheapest pair is no longer every order's own affair.
- *
- * The score: `hard` is minus the runs and trips above `runsPerDay` and `tripsPerDay`, and minus the minutes beyond
- * the longest overtime; `medium` is minus the orders without a way (calendars) or left out though they have no
- * `leftOutCost` (orders); `soft` is minus the whole cost: runs, trips, the orders' own prices, the price of those
- * left out and the overtime. Two plans with the same runs, trips and days have the same score.
+ * The score: `hard` is minus the runs and trips above `runsPerDay` and `tripsPerDay`; `medium` is minus the orders
+ * without a way; `soft` is minus the whole cost: runs, trips and the orders' own prices.
  */
 export interface WorksProblem {
-  kind: 'calendars' | 'orders';
   /** 1..7. */
   days: number;
   /** 1..8 each. */
@@ -402,23 +369,14 @@ export interface WorksProblem {
   tripsPerDay: ArrayLike<number>;
   /** 1..200 orders. */
   orders: readonly WorksOrder[];
-  /** Kind 'orders' only. Absent: nothing takes time. */
-  time?: WorksTime;
   /**
-   * Kind 'calendars' only: a calendar that is settled as a whole, in the layout of WorksSolution. The engine then plans
-   * the other one around it. At most one of the two.
-   */
-  fixedRuns?: ArrayLike<number>;
-  fixedTrips?: ArrayLike<number>;
-  /**
-   * Kind 'calendars' only: decisions that stay, in the layout of WorksSolution. 1 means this switch is on and stays on, 0
-   * that the engine decides. A switch that is kept costs its price whether an order uses it or not. One of the two or
-   * both; not together with the fixed calendar of the same side. Nothing kept is the problem without the field, step by
-   * step of the search.
+   * Decisions that stay, in the layout of WorksSolution. 1 means this switch is on and stays on, 0 that the engine
+   * decides. A switch that is kept costs its price whether an order uses it or not. One of the two or both. Nothing kept
+   * is the problem without the field, step by step of the search.
    *
-   * Refused: a fixed or a kept calendar with more switches on a day than there is room for, and a `start` or an answer to
-   * score() that differs from the fixed calendar or lacks a switch that is kept. When the kept switches leave no week in
-   * which every order has a way, the answer says so: its `medium` is below 0.
+   * Refused: a kept calendar with more switches on a day than there is room for, and a `start` or an answer to score()
+   * that lacks a switch that is kept. When the kept switches leave no week in which every order has a way, the answer
+   * says so: its `medium` is below 0.
    */
   keptRuns?: ArrayLike<number>;
   keptTrips?: ArrayLike<number>;
@@ -429,13 +387,6 @@ export interface WorksSolution {
   runs: number[];
   /** Row-major regions x days: 1 where a truck goes to the region on that day, else 0. */
   trips: number[];
-  /**
-   * Kind 'orders': per order the day it is made and the day it is driven out, -1 and -1 when it is left out. They
-   * alone are the decisions: `runs` and `trips` follow from them, and an answer that is given to the engine (a
-   * start, or one to score) need not have them right. Kind 'calendars': both lists are empty.
-   */
-  make: number[];
-  ship: number[];
 }
 
 // ---------------------------------------------------------------------------------------------------------

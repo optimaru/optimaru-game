@@ -58,14 +58,8 @@ export function daysBetween(from: DateKey, to: DateKey): number {
   return dayIndex(to) - dayIndex(from);
 }
 
-/**
- * The calendar date at an instant: the visitor's local date, or the date in `timeZone` (an IANA name) when
- * one is given. The visitor's own zone is the default, read from the clock of the device.
- */
-export function localDateKey(now: Date, timeZone?: string): DateKey {
-  if (timeZone === undefined) {
-    return `${pad(now.getFullYear(), 4)}-${pad(now.getMonth() + 1, 2)}-${pad(now.getDate(), 2)}`;
-  }
+/** The calendar date at an instant in a time zone (an IANA name). */
+export function localDateKey(now: Date, timeZone: string): DateKey {
   const found: Record<string, string> = {};
   const format = new Intl.DateTimeFormat('en-US', {
     timeZone,
@@ -82,11 +76,6 @@ export function localDateKey(now: Date, timeZone?: string): DateKey {
 /** The number of a day's board: 1 on DAILY_EPOCH, 2 the day after. Zero or less before the first board. */
 export function dailyNumber(date: DateKey): number {
   return daysBetween(DAILY_EPOCH, date) + 1;
-}
-
-/** The date of board #n. */
-export function dateOfDaily(number: number): DateKey {
-  return addDays(DAILY_EPOCH, number - 1);
 }
 
 /** The seed of a game's board of a day. The same for everyone whose calendar shows that date. */

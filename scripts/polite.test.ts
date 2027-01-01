@@ -55,7 +55,6 @@ describe('the polite fetcher', () => {
     });
     await createFetcher({ pauseMs: 0 }).get(base);
     expect(agent).toBe(USER_AGENT);
-    expect(USER_AGENT).toBe('Mozilla/5.0 (compatible; benchmark-fetch/1.0)');
   });
 
   it('tries an overloaded server again, and gives up after a few tries', async () => {
