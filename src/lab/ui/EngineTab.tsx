@@ -70,7 +70,7 @@ export default function EngineTab(props: EngineTabProps) {
           {t.raceYours}
         </button>
       </div>
-      {run && rules && <Progress {...{ lang, rules }} run={run} />}
+      {run && rules && <Progress {...{ lang, run }} />}
       <p className="fineprint">
         {program !== null && t.raceStarter(program)} {t.raceHow}
       </p>
@@ -79,7 +79,7 @@ export default function EngineTab(props: EngineTabProps) {
   );
 }
 
-function Progress({ lang, rules, run }: { lang: Lang; rules: Rules; run: Answer }) {
+function Progress({ lang, run }: { lang: Lang; run: Answer }) {
   const t = words[lang];
   const { engine, elapsedMs, foundMs, source, state } = run;
   if (engine === null || source.kind !== 'engine') return null;
@@ -91,7 +91,7 @@ function Progress({ lang, rules, run }: { lang: Lang; rules: Rules; run: Answer 
       <dl className="lab-facts">
         <div>
           <dt>{t.phase}</dt>
-          <dd>{activity(run, rules, lang) ?? t.ended[state]}</dd>
+          <dd>{activity(run, lang) ?? t.ended[state]}</dd>
         </div>
         <div>
           <dt>{t.found}</dt>

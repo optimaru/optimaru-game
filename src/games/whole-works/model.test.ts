@@ -244,7 +244,6 @@ describe('the engine\u2019s problem', () => {
   it('carries the prices that evaluate adds up', () => {
     const problem = model.toProblem(instance);
     expect(problem).toMatchObject({
-      kind: 'calendars',
       days: 5,
       colours: 3,
       regions: 3,

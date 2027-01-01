@@ -47,7 +47,7 @@ export interface StageProps {
 }
 
 /** What a run is doing, in a few words; null when it is over. */
-export function activity(answer: Answer, rules: Rules, lang: Lang): string | null {
+export function activity(answer: Answer, lang: Lang): string | null {
   if (!isRunning(answer)) return null;
   const t = words[lang];
   if (answer.engine) {
@@ -158,7 +158,7 @@ function Line({
 }) {
   const t = words[lang];
   const running = isRunning(answer);
-  const doing = activity(answer, rules, lang);
+  const doing = activity(answer, lang);
   if (answer.outcome === null) {
     return (
       <p className="lab-status-line">
@@ -262,7 +262,7 @@ function AnswerMap({
           <span className="lab-key" data-kind={answer.source.kind} />
           <span className="lab-map-who">{sourceText(answer, lang).title}</span>
           <strong className="num">
-            {answer.outcome ? outcomeText(rules, answer.outcome, lang) : (activity(answer, rules, lang) ?? t.noAnswer)}
+            {answer.outcome ? outcomeText(rules, answer.outcome, lang) : (activity(answer, lang) ?? t.noAnswer)}
           </strong>
         </figcaption>
       )}

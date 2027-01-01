@@ -6,11 +6,11 @@ import { createNodeEngine } from '@/lib/engine/node';
 import type { Rng } from '@/lib/rng';
 import { createRng } from '@/lib/rng';
 import { testGameContract } from '@/lib/testing/gameContract';
-import { bookPlan } from '@/lib/testing/worksBooks';
 import { ExactSolver } from './exact';
 import { obviousWeek } from './generate';
 import { model } from './model';
 import type { WholeWorksAnswer, WholeWorksInstance } from './week';
+import { bookWeek } from './week';
 
 /** An answer with every switch on by chance: wasteful, over the limits or short of ways, as it comes. */
 function randomAnswer(instance: WholeWorksInstance, rng: Rng, chance: number): WholeWorksAnswer {
@@ -67,17 +67,15 @@ describe('the engine', () => {
         const problem = model.toProblem(instance);
         for (let a = 0; a < 100; a++) {
           const answer = a % 4 === 0 ? randomWeek(instance, rng) : randomAnswer(instance, rng, 0.2 * (a % 4));
-          const solution = model.toSolution(instance, answer);
           const evaluation = model.evaluate(instance, answer);
-          const score = await engine.score('works', problem, solution);
+          const score = await engine.score('works', problem, model.toSolution(instance, answer));
           expect(model.valueOf(score, instance)).toBe(
             evaluation.complete && evaluation.valid ? evaluation.value : null
           );
           // More than the shell asks for: the running cost of an unfinished week, and how far it is from a whole one.
-          expect(score).toEqual(bookPlan(problem, solution).score);
-          expect(0 - score.medium).toBe(evaluation.progress!.total - evaluation.progress!.done);
-          expect(score.hard === 0).toBe(evaluation.valid);
-          if (evaluation.valid) expect(0 - score.soft).toBe(evaluation.value);
+          const { total, missing, runsOver, tripsOver } = bookWeek(instance, answer);
+          const over = [...runsOver, ...tripsOver].reduce((sum, count) => sum + count, 0);
+          expect(score).toEqual({ hard: 0 - over, medium: 0 - missing, soft: 0 - total });
           seen[!evaluation.valid ? 'broken' : evaluation.complete ? 'whole' : 'unfinished'] += 1;
         }
       }

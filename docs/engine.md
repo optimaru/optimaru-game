@@ -246,7 +246,7 @@ Commit the sources and the three files in `public/engine/` together.
 
 ## Size and speed
 
-The seven modules are 113 to 219 KB each after gzip, and 9 KB for the loader script. Loading is the largest: 588 KB, 219 KB after gzip, 163 KB after Brotli. Every build writes the sizes to `<module>.json`.
+The seven modules are 105 to 219 KB each after gzip, and 9 KB for the loader script. Loading is the largest: 588 KB, 219 KB after gzip, 163 KB after Brotli. Every build writes the sizes to `<module>.json`.
 
 From a local server a module is ready to solve in about 10 ms, and the first one in about 40 ms, as its worker has to start. The routing sample (24 customers, 3,000 steps) takes 110 ms, and 150 ms in a new worker, while the browser is still optimizing the module. Longer solves:
 
