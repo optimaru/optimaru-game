@@ -11,7 +11,7 @@ Keep both workflows usable when changing the page.
 
 | Where | What it is |
 | --- | --- |
-| `src/pages/[lang]/lab.astro` | The page: title, the island, and under it the text that is in the HTML without JavaScript (what is solved, the three sets, how to write a solver, the Python program, what the numbers are worth, whose instances these are) |
+| `src/pages/[lang]/lab.astro` | The page: title, the island, and under it the text that is in the HTML without JavaScript (what is solved, the three sets, how to write a solver, the Python program, how results are verified, whose instances these are) |
 | `src/lab/ui/LabApp.tsx` | The island: lays the parts out and wires them |
 | `lab.ts` | Which instance is open and how it got there: the address, offers, dropped files, what this browser keeps. No React, no browser API |
 | `session.ts` | One open instance: its answers and its runs. No React either |
@@ -75,15 +75,17 @@ A comparison in words follows the same rule: a difference in routes is said as r
 
 ## What must never be claimed
 
-`AGENTS.md` ("What the site may claim") and [lab-data.md](lab-data.md#what-the-page-may-say) have the rules. On this page they mean:
+`AGENTS.md` ("What the site may claim") has the rules. On this page they mean:
 
 - **No record.** A value from the table is "best known", with the date of the snapshot and a link to the live table. An answer that beats it is "better than the best known in our snapshot of <date>", followed by what to do: save it, look at the live table, have it checked at CVRPLIB (`News.tsx`).
-- **Nothing is optimal** except a value the table marks as proven, and then the mark is quoted. An answer below such a value means a mistake, probably ours: the page says that and asks for a report.
-- **The engine's strength is what was measured**, with the time it had, and the sentence says that it was our run: `engineTruth` in `words.ts`, one text per set and language. The engine's tab shows the one of the open set, and "What the numbers are worth" under the app shows all three. The numbers are those of [lab-engine.md](lab-engine.md#what-the-page-may-say); when they are measured again, change the texts with them. Never say that the engine reaches the best-known answers of XTW in general, and never fold routes and distance into one figure.
+- **Nothing is optimal** except a value the table marks as proven, and then the mark is quoted ("marked as proven optimal"). An answer that reaches it "equals" that value. An answer below such a value means a mistake, probably ours: the page says that and asks for a report.
+- **The engine's strength is what was measured**, with the time it had, and the sentence says that it was our run: `engineTruth` in `words.ts`, one text per set and language. The engine's tab shows the one of the open set, and "How we verify results" under the app shows all three. The numbers are those of [lab-engine.md](lab-engine.md#what-was-measured); when they are measured again, change the texts with them. Never say that the engine reaches the best-known answers of XTW in general, and never fold routes and distance into one figure.
 - **A time-limited answer carries its time.** The scoreboard and the line above the map name the limit; two runs with the same seed can differ.
 - **An answer that breaks a rule is compared with nothing.** It has no place on the scoreboard, and neither has it a gap.
 - **The baseline is ours**, "a simple baseline", and not the engine's. Where it breaks a rule itself (too few vehicles for it), nothing is measured against it.
-- **Nobody is named** as the holder of a best-known solution.
+- **A file that only carries a published name** (`catalog-name-mismatch`) has no best-known value. The page says that the name is known and the data differ.
+- **Values that move** are said with their numbers and dates: `setActivity('xtw')`, with `bksSnapshot.xtwReleased` and `bksSnapshot.fetched`.
+- **Nobody is named** as the holder of a best-known solution. The snapshot has no such field, and the scripts never read that column.
 
 `say.test.ts` and `words.test.ts` hold the words to the parts of this that a machine can check.
 
@@ -121,7 +123,7 @@ KEEP_LOCAL_INSTANCES=1 npm run build            # a build that has them too, for
 ## Changing it
 
 - **A text** is changed in English and Korean together, in `words.ts`, `say.ts`, `problems.ts` or `lab.astro`. A Korean particle that depends on the word before it is written around, never "을(를)".
-- **A new error, warning or violation code** in the data layer needs its sentence in `problems.ts`; the test there fails until it has one.
+- **A new error, warning or violation code** in the data layer needs its sentence in `problems.ts`; `npm run check` fails until it has one.
 - **A published example** (`first-fit.js`, `solve_vrp.py`) is a file of its own, so that it is formatted and tested. What the page prints is the file.
 - **A new kind of instance** needs a `Choice` in `address.ts` and a case in `lab.ts`; it becomes a `Ready`, and everything after that is the same for all.
 - **Live regions** speak when a run begins and when it ends (`Announcer.tsx`), never for the answers in between.

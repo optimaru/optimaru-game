@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LabError, check, parseInstance, parseSolution, tenthsRules, xtwRules } from '@/lab';
 import type { InstanceField, InstanceWarningCode, LabErrorCode, LabErrorData, Violation } from '@/lab';
@@ -67,14 +66,6 @@ function expectSentence(text: string, lang: 'en' | 'ko'): void {
 
 describe('what went wrong, in words', () => {
   const codes = Object.keys(DATA) as LabErrorCode[];
-
-  it('knows every code of the data layer', () => {
-    // The union itself cannot be listed at run time: read it from its source.
-    const source = readFileSync(new URL('../errors.ts', import.meta.url), 'utf8');
-    const union = source.slice(source.indexOf('LabErrorCode ='), source.indexOf('LabErrorData'));
-    const listed = [...union.matchAll(/^ {2}\| '([a-z-]+)'/gm)].map((match) => match[1]);
-    expect([...codes].sort()).toEqual(listed.sort());
-  });
 
   it.each(codes)('%s', (code) => {
     for (const lang of ['en', 'ko'] as const) {

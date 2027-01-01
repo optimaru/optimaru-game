@@ -89,10 +89,6 @@ export interface Instance {
   capacity: number;
   /** The fleet size the file states, or null when it states none. */
   vehicles: number | null;
-  /** due[0]: the time by which every route is back. */
-  horizon: number;
-  /** The file's COMMENT lines, if any. */
-  comment: string;
   /** 16 hexadecimal digits over every number above; equal fingerprints mean equal data. */
   fingerprint: string;
   /** What was accepted but is worth telling the visitor. */
@@ -162,7 +158,6 @@ interface RawInstance {
   format: InstanceFormat;
   capacity: number;
   vehicles: number | null;
-  comment: string;
   x: number[];
   y: number[];
   demand: number[];
@@ -296,8 +291,6 @@ function finish(raw: RawInstance, options: ParseInstanceOptions): Instance {
     service: raw.service,
     capacity: raw.capacity,
     vehicles: raw.vehicles,
-    horizon: raw.due[0],
-    comment: raw.comment,
     fingerprint,
     warnings,
   };
@@ -321,16 +314,7 @@ const SECTION_FIELDS: Readonly<Record<string, number>> = {
 };
 
 /** Headers that are read, and headers that say nothing the Lab needs (no warning for those). */
-const HEADERS_READ = new Set([
-  'NAME',
-  'COMMENT',
-  'TYPE',
-  'DIMENSION',
-  'EDGE_WEIGHT_TYPE',
-  'CAPACITY',
-  'VEHICLES',
-  'SERVICE_TIME',
-]);
+const HEADERS_READ = new Set(['NAME', 'TYPE', 'DIMENSION', 'EDGE_WEIGHT_TYPE', 'CAPACITY', 'VEHICLES', 'SERVICE_TIME']);
 const HEADERS_HARMLESS = new Set(['NODE_COORD_TYPE', 'DISPLAY_DATA_TYPE']);
 
 interface SectionRows {
@@ -348,7 +332,6 @@ function looksLikeVrplib(lines: readonly string[]): boolean {
 
 function parseVrplib(lines: readonly string[]): RawInstance {
   const headers = new Map<string, { value: string; line: number }>();
-  const comments: string[] = [];
   const sections = new Map<string, SectionRows>();
   const warnings: InstanceWarning[] = [];
   let current: SectionRows | null = null;
@@ -389,9 +372,8 @@ function parseVrplib(lines: readonly string[]): RawInstance {
     }
     const key = header[1].toUpperCase();
     const value = header[2].trim();
-    if (key === 'COMMENT') {
-      comments.push(value.replace(/^"([\s\S]*)"$/, '$1'));
-    } else if (headers.has(key)) {
+    if (key === 'COMMENT') continue; // not used, and may be repeated
+    if (headers.has(key)) {
       fail('header-duplicate', `${clip(key)} is given twice`, { key: clip(key) }, line);
     } else {
       headers.set(key, { value, line });
@@ -571,7 +553,6 @@ function parseVrplib(lines: readonly string[]): RawInstance {
     format: 'vrplib',
     capacity,
     vehicles,
-    comment: comments.join('\n'),
     x: coords.values[0],
     y: coords.values[1],
     demand: demands.values[0],
@@ -717,7 +698,6 @@ function parseClassic(lines: readonly string[]): RawInstance {
     format: 'solomon-text',
     capacity: fleet.capacity,
     vehicles: fleet.vehicles,
-    comment: '',
     x: columns[0],
     y: columns[1],
     demand: columns[2],

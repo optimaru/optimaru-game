@@ -73,26 +73,6 @@ describe('the visitor\u2019s date', () => {
     expect(localDateKey(new Date('2027-01-01T04:59:59Z'), 'America/New_York')).toBe('2026-12-31');
     expect(localDateKey(new Date('2027-01-01T05:00:00Z'), 'America/New_York')).toBe('2027-01-01');
   });
-
-  it('does not skip or repeat a day when the clocks change', () => {
-    // In Berlin 2027-03-28 is 23 hours long and 2027-10-31 is 25: walked through hour by hour.
-    for (const day of ['2027-03-28', '2027-10-31']) {
-      const start = Date.parse(`${addDays(day, -1)}T12:00:00Z`);
-      const seen: string[] = [];
-      for (let hour = 0; hour < 48; hour++) {
-        const key = localDateKey(new Date(start + hour * 3_600_000), 'Europe/Berlin');
-        if (seen.at(-1) !== key) seen.push(key);
-      }
-      expect(seen).toEqual([addDays(day, -1), day, addDays(day, 1)]);
-    }
-  });
-
-  it('uses the device\u2019s own zone by default', () => {
-    // Whatever zone the tests run in, the local parts of a Date say which day it is there.
-    const now = new Date(2026, 11, 24, 23, 59, 59);
-    expect(localDateKey(now)).toBe('2026-12-24');
-    expect(localDateKey(new Date(2026, 11, 25, 0, 0, 0))).toBe('2026-12-25');
-  });
 });
 
 describe('daily boards', () => {

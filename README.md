@@ -90,7 +90,7 @@ See the [engine guide](docs/engine.md) for the module API, reproducibility setti
 | `src/site.ts`, `src/i18n.ts` | the site's name and other shared constants, and the languages |
 | `src/layouts/`, `src/components/` | the frame around every page |
 | `src/pages/` | the pages, in English and Korean |
-| `src/styles/` | the design tokens and the shared classes |
+| `src/styles/` | the design tokens, the shared classes and the style sheet of the two diagnostic pages (`check.css`) |
 | `integrations/` | steps of the Astro build: serve Python for the Lab, keep local benchmark files out of `dist/` |
 | `scripts/` | the command-line tools, with their tests |
 | `docs/` | the guides below |

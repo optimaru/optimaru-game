@@ -176,7 +176,7 @@ const en = {
   run: 'Run',
   stop: 'Stop',
   engineHow: 'The optimaru engine, compiled for the browser, runs on this device.',
-  /** What our own runs showed. The numbers are measured: docs/lab-engine.md, "What the page may say". */
+  /** What our own runs showed. The numbers are measured: docs/lab-engine.md, "What was measured". */
   engineTruth: {
     xtw: 'After ten seconds in the browser, optimaru usually finishes within two routes of the best known XTW solution.',
     solomon:
@@ -408,7 +408,7 @@ const ko: Words = {
   first: '첫 답을 찾고 있습니다…',
   loadingEngine: '엔진을 불러오고 있습니다…',
   loadingCode: '프로그램을 시작하고 있습니다…',
-  loadingPython: (share) => `파이썬을 불러오고 있습니다… ${share}`,
+  loadingPython: (share) => `Python을 불러오고 있습니다… ${share}`,
   phaseRoutes: (aim) => `${aim}짜리 계획을 찾는 중`,
   phaseDistance: '경로를 줄이는 중',
   of: (now, limit) => `${limit} 중 ${now}`,
@@ -524,8 +524,9 @@ const ko: Words = {
   infeasibleHow: (count) => `규칙을 어긴 곳이 ${count}군데 있습니다.`,
   costAgrees: 'Cost 줄의 값과 일치합니다.',
   costDiffers: (stated, counted) =>
-    `Cost 줄에는 ${stated}로 적혀 있지만 경로를 더하면 ${counted}입니다. 더한 값으로 셉니다.`,
-  costOdd: (stated) => `Cost 줄에 적힌 값(${stated})은 이 규칙에서 나올 수 없는 거리입니다. 경로를 더한 값으로 셉니다.`,
+    `Cost 줄에는 ${stated}로 적혀 있지만 경로를 더하면 ${counted}입니다. 더한 값으로 계산합니다.`,
+  costOdd: (stated) =>
+    `Cost 줄에 적힌 값(${stated})은 이 규칙에서 나올 수 없는 거리입니다. 경로를 더한 값으로 계산합니다.`,
   moreViolations: (count) => `외 ${count}건`,
 
   board: '점수판',

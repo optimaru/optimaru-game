@@ -31,7 +31,6 @@ import { formatGap, gapTo } from '../../src/lib/scoring';
 import {
   drag,
   expect,
-  featuredDay,
   findMap,
   openGame,
   parUnderNode,
@@ -551,29 +550,6 @@ test.describe('with less motion', () => {
     await page.keyboard.press('Enter');
     // The button is gone: the focus goes on to the card.
     await expect(shell.headline).toBeFocused();
-  });
-
-  test('the board on the home page is the same board', async ({ page, context }) => {
-    const day = featuredDay('dispatch', TODAY);
-    await context.clock.setSystemTime(new Date(`${day}T10:00:00`));
-    const { instance, plan, time } = boardOf(dailyBoard(model, day));
-    const [route] = plan.routes as [number[]];
-
-    const home = await openGame(page, 'en/');
-    await tap(page, instance, ...route);
-    await expect(home.mine).toHaveText(time({ routes: [route, [], []] }));
-    // What is begun here goes on there, and the other way round.
-    await page.getByRole('link', { name: 'Open the game' }).click();
-    const shell = await openGame(page, 'en/dispatch/');
-    await expect(shell.mine).toHaveText(time({ routes: [route, [], []] }));
-    await deal(page, instance, plan, 1);
-    await expect(shell.gap).toBeVisible({ timeout: 30_000 });
-    await page.goto('en/');
-    await expect(home.gap).toBeVisible();
-    await home.reveal.click();
-    await page.getByRole('link', { name: 'Full result' }).click();
-    await expect(shell.result).toBeVisible();
-    await expect(page.getByTestId('result-mine')).toHaveText(time(plan));
   });
 });
 

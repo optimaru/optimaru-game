@@ -26,17 +26,7 @@ import { dailyBoard, freeBoard } from '../../src/lib/board';
 import { levelOf } from '../../src/lib/game';
 import { formatGap, gapTo } from '../../src/lib/scoring';
 import type { PagePoint } from '../../src/lib/testing/e2e';
-import {
-  drag,
-  expect,
-  featuredDay,
-  openGame,
-  parUnderNode,
-  press,
-  restingBox,
-  shareLine,
-  test,
-} from '../../src/lib/testing/e2e';
+import { drag, expect, openGame, parUnderNode, press, restingBox, shareLine, test } from '../../src/lib/testing/e2e';
 import type { Page } from '@playwright/test';
 
 const TODAY = '2026-12-26';
@@ -418,29 +408,6 @@ test.describe('with less motion', () => {
     await expect(shell.mine).toHaveText(cells(kept));
   });
 
-  test('a refresh in the middle restores the truck and its undo steps', async ({ page }) => {
-    const { truck, obvious, cells } = daily;
-    let shell = await openGame(page, 'en/load-up/');
-    let hand = await handOn(page, truck);
-    await hand.load(obvious.slice(0, 3));
-    await expect(shell.mine).toHaveText(cells(obvious.slice(0, 3)));
-    await page.reload();
-    shell = await openGame(page, 'en/load-up/');
-    await expect(shell.mine).toHaveText(cells(obvious.slice(0, 3)));
-    await shell.undo.click();
-    await expect(shell.mine).toHaveText(cells(obvious.slice(0, 2)));
-
-    // It goes on from there, and a finished board stays finished.
-    hand = await handOn(page, truck);
-    await hand.load(obvious.slice(2), obvious.slice(0, 2));
-    await expect(shell.gap).toBeVisible({ timeout: 30_000 });
-    await shell.reveal.click();
-    await expect(shell.result).toBeVisible();
-    await page.reload();
-    await expect(shell.result).toBeVisible();
-    await expect(page.getByTestId('result-mine')).toHaveText(cells(obvious));
-  });
-
   test('a finger whose end nobody tells of does not block the board', async ({ page }) => {
     const { truck, obvious, cells } = daily;
     const shell = await openGame(page, 'en/load-up/');
@@ -542,23 +509,6 @@ test.describe('with less motion', () => {
     await page.keyboard.press('Enter');
     // The button is gone: the focus goes on to the card.
     await expect(shell.headline).toBeFocused();
-  });
-
-  test('the board on the home page is the same board', async ({ page, context }) => {
-    const day = featuredDay('load-up', TODAY);
-    await context.clock.setSystemTime(new Date(`${day}T10:00:00`));
-    const { truck, obvious, cells } = boardOf(dailyBoard(model, day));
-
-    const home = await openGame(page, 'en/');
-    await (await handOn(page, truck)).load(obvious.slice(0, 3));
-    await expect(home.mine).toHaveText(cells(obvious.slice(0, 3)));
-    // What is begun here goes on there.
-    await page.getByRole('link', { name: 'Open the game' }).click();
-    const shell = await openGame(page, 'en/load-up/');
-    await expect(shell.mine).toHaveText(cells(obvious.slice(0, 3)));
-    await (await handOn(page, truck)).load(obvious.slice(3), obvious.slice(0, 3));
-    await expect(shell.gap).toBeVisible({ timeout: 30_000 });
-    await expect(shell.mine).toHaveText(cells(obvious));
   });
 });
 

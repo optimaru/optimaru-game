@@ -34,7 +34,7 @@ export const test = base.extend<GameTestOptions & { quiet: void }>({
   quiet: [
     async ({ page, today, expected }, use) => {
       // The clock runs on from ten in the morning of that day.
-      await page.context().clock.setSystemTime(new Date(`${today}T10:00:00`));
+      await page.context().clock.setSystemTime(new Date(`${today}T10:00:00Z`));
       const problems: string[] = [];
       const note = (problem: string): void => {
         if (!expected?.test(problem)) problems.push(problem);

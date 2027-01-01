@@ -10,26 +10,19 @@ export const MOST_FILES = 1_000;
 /** The names worth reading in a folder; files that were dropped by themselves are all read. */
 const WORTH = /\.(vrp|vrptw|txt|sol|js|mjs|py)$/i;
 
-interface Loose {
-  file: File;
-  /** Whether the visitor named this very file, or it lay in a folder. */
-  inFolder: boolean;
-}
-
 /** All files of a drop. The browser empties the event after the handler returns, so the entries are taken at once. */
-async function unpack(transfer: DataTransfer): Promise<Loose[]> {
+async function unpack(transfer: DataTransfer): Promise<File[]> {
   const items = [...transfer.items].filter((item) => item.kind === 'file');
   const entries = items.map((item) => item.webkitGetAsEntry?.() ?? null);
   if (entries.length === 0 || entries.every((entry) => entry === null || entry.isFile)) {
-    return [...transfer.files].map((file) => ({ file, inFolder: false }));
+    return [...transfer.files];
   }
-  const found: Loose[] = [];
+  const found: File[] = [];
   const walk = async (entry: FileSystemEntry, inFolder: boolean): Promise<void> => {
     if (found.length >= MOST_FILES || entry.name.startsWith('.')) return;
     if (entry.isFile) {
       if (inFolder && !WORTH.test(entry.name)) return;
-      const file = await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject));
-      found.push({ file, inFolder });
+      found.push(await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject)));
     } else if (entry.isDirectory) {
       const reader = (entry as FileSystemDirectoryEntry).createReader();
       for (;;) {
@@ -44,17 +37,17 @@ async function unpack(transfer: DataTransfer): Promise<Loose[]> {
   return found;
 }
 
-async function read(files: readonly Loose[]): Promise<GivenFile[]> {
+async function read(files: readonly File[]): Promise<GivenFile[]> {
   const given: GivenFile[] = [];
-  for (const { file } of files.slice(0, MOST_FILES)) {
-    // An empty text is refused by name, with the reason the parser gives.
+  for (const file of files.slice(0, MOST_FILES)) {
+    // A file that is too large or cannot be read is passed on as an empty text; the sentence for `empty` says so.
     given.push({ name: file.name, text: file.size > MOST_BYTES ? '' : await file.text().catch(() => '') });
   }
   return given;
 }
 
 export function readFiles(files: FileList): Promise<GivenFile[]> {
-  return read([...files].map((file) => ({ file, inFolder: false })));
+  return read([...files]);
 }
 
 function carriesFiles(event: DragEvent): boolean {

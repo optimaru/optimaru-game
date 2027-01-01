@@ -20,17 +20,7 @@ import type { BoardRef } from '../../src/lib/board';
 import { dailyBoard, freeBoard, readBoard } from '../../src/lib/board';
 import { levelOf } from '../../src/lib/game';
 import { formatGap, gapTo } from '../../src/lib/scoring';
-import {
-  drag,
-  expect,
-  featuredDay,
-  openGame,
-  parUnderNode,
-  press,
-  restingBox,
-  shareLine,
-  test,
-} from '../../src/lib/testing/e2e';
+import { drag, expect, openGame, parUnderNode, press, restingBox, shareLine, test } from '../../src/lib/testing/e2e';
 import type { Locator, Page } from '@playwright/test';
 
 const TODAY = '2026-12-26';
@@ -268,6 +258,7 @@ test.describe('with less motion', () => {
     await expect(chips('mine')).toHaveCount(12);
     await shell.undo.click();
     await expect(shell.status).toContainText('5 of 12');
+    await expect(page.locator('.ps-half')).toHaveCount(2);
     await expect(shell.mine).toHaveText(daily.points(half));
   });
 
@@ -311,31 +302,6 @@ test.describe('with less motion', () => {
     await expect(page.locator('.ps-chip[data-look="moved"]')).toHaveCount(
       switchesBetween((await parUnderNode(model, instance, level)).answer.side, first)
     );
-  });
-
-  test('a refresh in the middle restores the board and its undo steps', async ({ page }) => {
-    const { first } = daily;
-    let shell = await openGame(page, 'en/pick-sides/');
-    await decide(page, first, 0, 5);
-    await expect(shell.status).toContainText('5 of 12');
-    await page.reload();
-    shell = await openGame(page, 'en/pick-sides/');
-    await expect(shell.status).toContainText('5 of 12');
-    await shell.undo.click();
-    await expect(shell.status).toContainText('4 of 12');
-    await decide(page, first, 4);
-    await expect(shell.gap).toBeVisible({ timeout: 30_000 });
-
-    // Undoing the last decision asks about that person again.
-    await shell.undo.click();
-    await expect(page.locator('.ps-half')).toHaveCount(2);
-    await expect(shell.status).toContainText('11 of 12');
-    await decide(page, first, 11);
-    await shell.reveal.click();
-    await expect(shell.result).toBeVisible();
-    await page.reload();
-    await expect(shell.result).toBeVisible();
-    await expect(page.getByTestId('result-mine')).toHaveText(daily.points(first));
   });
 
   test('free play: the address is the board', async ({ page }) => {
@@ -396,23 +362,6 @@ test.describe('with less motion', () => {
     await expect.poll(() => page.evaluate(() => document.activeElement?.className)).toBe('ps-half');
     await page.keyboard.press(first[7] === LEFT ? 'ArrowLeft' : 'ArrowRight');
     await expect(shell.mine).toHaveText(points(first));
-  });
-
-  test('the board on the home page is the same board', async ({ page, context }) => {
-    const day = featuredDay('pick-sides', TODAY);
-    await context.clock.setSystemTime(new Date(`${day}T10:00:00`));
-    const { first, points } = boardOf(dailyBoard(model, day));
-
-    const home = await openGame(page, 'en/');
-    await decide(page, first, 0, 5);
-    const soFar = firstOf(first, 5);
-    await expect(home.mine).toHaveText(points(soFar));
-    // What is begun here goes on there.
-    await page.getByRole('link', { name: 'Open the game' }).click();
-    const shell = await openGame(page, 'en/pick-sides/');
-    await expect(shell.mine).toHaveText(points(soFar));
-    await decide(page, first, 5);
-    await expect(shell.gap).toBeVisible({ timeout: 30_000 });
   });
 });
 

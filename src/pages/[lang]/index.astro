@@ -413,7 +413,6 @@ const route = [depot, ...visited].map(([x, y]) => `${x},${y}`).join(' ');
     bottom: var(--space-12);
     left: var(--space-12);
     display: grid;
-    gap: var(--space-6);
     justify-items: start;
   }
 
@@ -525,7 +524,6 @@ const route = [depot, ...visited].map(([x, y]) => `${x},${y}`).join(' ');
   /* A closed one is an outline on the page: no surface, no colour of its own, no button. */
   .is-soon {
     --tone: var(--muted);
-    --field-tone: var(--line-strong);
     border-style: dashed;
     border-color: var(--line-strong);
     background: transparent;
@@ -598,11 +596,6 @@ const route = [depot, ...visited].map(([x, y]) => `${x},${y}`).join(' ');
   .is-open .news {
     color: var(--ink);
     font-weight: 500;
-  }
-
-  .is-soon .news .lamp {
-    background: var(--idle);
-    box-shadow: none;
   }
 
   /* The small print beside the button: a long name wraps, and the button keeps the corner, so the buttons of a
@@ -685,10 +678,6 @@ const route = [depot, ...visited].map(([x, y]) => `${x},${y}`).join(' ');
     top: 50%;
     height: auto;
     transform: translateY(-50%);
-  }
-
-  .is-soon .game-field {
-    background-color: transparent;
   }
 
   @media (max-width: 639px) {

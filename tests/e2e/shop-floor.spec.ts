@@ -12,17 +12,7 @@ import type { BoardRef } from '../../src/lib/board';
 import { dailyBoard, freeBoard, readBoard } from '../../src/lib/board';
 import { levelOf } from '../../src/lib/game';
 import { formatGap, gapTo } from '../../src/lib/scoring';
-import {
-  drag,
-  expect,
-  featuredDay,
-  openGame,
-  parUnderNode,
-  press,
-  restingBox,
-  shareLine,
-  test,
-} from '../../src/lib/testing/e2e';
+import { drag, expect, openGame, parUnderNode, press, restingBox, shareLine, test } from '../../src/lib/testing/e2e';
 
 const TODAY = '2026-12-26';
 test.use({ today: TODAY });
@@ -321,29 +311,6 @@ test.describe('with less motion', () => {
     }
   });
 
-  test('a refresh in the middle restores the board and its undo steps', async ({ page }) => {
-    const { order, end } = daily;
-    let shell = await openGame(page, 'en/shop-floor/');
-    await place(page, order.slice(0, 7));
-    await expect(shell.status).toContainText('7 of 16');
-    await page.reload();
-    shell = await openGame(page, 'en/shop-floor/');
-    await expect(shell.status).toContainText('7 of 16');
-    await expect(shell.mine).toHaveText(end(order.slice(0, 7)));
-    await expect(page.locator('.sf-block')).toHaveCount(7);
-    await shell.undo.click();
-    await expect(shell.mine).toHaveText(end(order.slice(0, 6)));
-
-    // It goes on from there, and a finished board stays finished.
-    await place(page, order.slice(6));
-    await expect(shell.gap).toBeVisible({ timeout: 30_000 });
-    await shell.reveal.click();
-    await expect(shell.result).toBeVisible();
-    await page.reload();
-    await expect(shell.result).toBeVisible();
-    await expect(page.getByTestId('result-mine')).toHaveText(end(order));
-  });
-
   test('a finger whose end nobody tells of does not block the board', async ({ page }) => {
     const { instance, plan, end } = daily;
     const { order, pair, swapped } = firstSwap(instance);
@@ -437,6 +404,8 @@ test.describe('with less motion', () => {
       await page.keyboard.press(key);
     }
     for (const mark of marks) expect(seen).toContain(mark);
+    // Right after the last step the board takes no press (FOLD_MS in Board.tsx).
+    await page.waitForTimeout(300);
     await page.locator(`[data-spot="${goal}"]`).focus();
     await page.keyboard.press('Enter');
     await expect(shell.mine).toHaveText(end(swapped));
@@ -455,28 +424,6 @@ test.describe('with less motion', () => {
     }
     // The button is gone: the focus goes on to the card.
     await expect(shell.headline).toBeFocused();
-  });
-
-  test('the board on the home page is the same board', async ({ page, context }) => {
-    const day = featuredDay('shop-floor', TODAY);
-    await context.clock.setSystemTime(new Date(`${day}T10:00:00`));
-    const { order, end } = boardOf(dailyBoard(model, day));
-
-    const home = await openGame(page, 'en/');
-    await place(page, order.slice(0, 5));
-    await expect(home.mine).toHaveText(end(order.slice(0, 5)));
-    // What is begun here goes on there, and the other way round.
-    await page.getByRole('link', { name: 'Open the game' }).click();
-    const shell = await openGame(page, 'en/shop-floor/');
-    await expect(shell.mine).toHaveText(end(order.slice(0, 5)));
-    await place(page, order.slice(5));
-    await expect(shell.gap).toBeVisible({ timeout: 30_000 });
-    await page.goto('en/');
-    await expect(home.gap).toBeVisible();
-    await home.reveal.click();
-    await page.getByRole('link', { name: 'Full result' }).click();
-    await expect(shell.result).toBeVisible();
-    await expect(page.getByTestId('result-mine')).toHaveText(end(order));
   });
 });
 

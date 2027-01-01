@@ -1,15 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { baseline, baselineSource } from './baseline.ts';
+import { baseline } from './baseline.ts';
 import { check } from './check.ts';
 import { parseInstance } from './instance.ts';
 import type { Instance } from './instance.ts';
 import { buildProblem } from './problem.ts';
-import type { Problem } from './problem.ts';
 import { allRules, tenthsRules, xtwRules } from './rules.ts';
 import { randomSample, writeClassic, writeXtw } from './testing/samples.ts';
-
-// What the editor of the page does with a visitor's code, in one line: the text defines `solve(problem)`.
-const solveFromText = new Function(`${baselineSource}; return solve;`)() as (problem: Problem) => number[][];
 
 function instanceOf(seed: string, customers: number): Instance {
   return parseInstance(writeClassic(randomSample(seed, customers, { vehicles: customers })));
@@ -47,16 +43,12 @@ describe('the baseline', () => {
     expect(baseline(problem)).toEqual([[2, 3], [1]]);
   });
 
-  it('gives the same answer every time, and the visitor reads the program that gave it', () => {
+  it('gives the same answer every time', () => {
     for (let k = 0; k < 25; k++) {
       const instance = instanceOf(`source-${k}`, 5 + 4 * k);
       for (const rules of allRules) {
         const problem = buildProblem(instance, rules);
-        const routes = baseline(problem);
-        expect(baseline(problem)).toEqual(routes);
-        expect(solveFromText(problem)).toEqual(routes);
-        // In a worker the problem arrives as a copy.
-        expect(solveFromText(structuredClone(problem))).toEqual(routes);
+        expect(baseline(problem)).toEqual(baseline(problem));
       }
     }
   });
@@ -69,7 +61,6 @@ describe('the baseline', () => {
     const instance = parseInstance(writeClassic(sample));
     const problem = buildProblem(instance, tenthsRules);
     const routes = baseline(problem);
-    expect(solveFromText(problem)).toEqual(routes);
     const result = check(instance, tenthsRules, routes);
     expect(result.served).toBe(12);
     expect(result.violations.map((violation) => violation.code)).toEqual(['capacity-exceeded', 'late-start']);

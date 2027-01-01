@@ -115,7 +115,6 @@ const DATA = {
   due: [100, 100, 40, 60, 9],
   service: [0, 5, 5, 5, 5],
   capacity: 20,
-  horizon: 100,
 };
 
 /** The text with some lines (1-based) replaced, or removed (null). */
@@ -147,7 +146,6 @@ describe('the three layouts', () => {
   it('reads VRPLIB as XTW is published', () => {
     const instance = parseInstance(XTW);
     expect(instance).toMatchObject({ ...DATA, name: 'LAB-n5', set: null, format: 'vrplib', vehicles: null });
-    expect(instance.comment).toBe('Written for the tests of optimaru play');
     expect(instance.warnings).toEqual([]);
   });
 
@@ -172,7 +170,7 @@ describe('the three layouts', () => {
       const classic = parseInstance(writeClassic(sample));
       const mirror = parseInstance(writeMirror(sample));
       const xtw = parseInstance(writeXtw({ ...sample, vehicles: null }));
-      const bare = { format: '', comment: '' };
+      const bare = { format: '' };
       expect({ ...mirror, ...bare }).toEqual({ ...classic, ...bare });
       expect({ ...xtw, ...bare, fingerprint: '', vehicles: 7 }).toEqual({ ...classic, ...bare, fingerprint: '' });
     }
@@ -472,7 +470,7 @@ describe('the ranges', () => {
     expect(parseInstance(at({ 9: `2 ${COORD_MAX} ${-COORD_MAX}` })).x[1]).toBe(COORD_MAX);
     expect(refusal(at({ 9: `2 ${COORD_MAX + 1} 0` })).code).toBe('number-range');
     expect(refusal(at({ 9: `2 0 ${-COORD_MAX - 1}` })).code).toBe('number-range');
-    expect(parseInstance(at({ 26: `1 0 ${TIME_MAX}` })).horizon).toBe(TIME_MAX);
+    expect(parseInstance(at({ 26: `1 0 ${TIME_MAX}` })).due[0]).toBe(TIME_MAX);
     expect(refusal(at({ 26: `1 0 ${TIME_MAX + 1}` })).code).toBe('number-range');
     expect(parseInstance(at({ 15: `2 ${DEMAND_MAX}` })).demand[1]).toBe(DEMAND_MAX);
     expect(refusal(at({ 15: `2 ${DEMAND_MAX + 1}` })).code).toBe('number-range');

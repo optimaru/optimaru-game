@@ -1,6 +1,6 @@
 # The Lab's data layer
 
-`src/lab/index.ts` is the Lab's data layer: file parsers, scoring rules, a solution checker, the benchmark catalog with dated best-known values, a baseline solver and an adapter for optimaru. The [engine driver](lab-engine.md), the [code runner](lab-code-runner.md) and the interface (`src/lab/ui/`) use it.
+`src/lab/index.ts` is the Lab's data layer: file parsers, scoring rules, a solution checker, the benchmark catalog with dated best-known values, a baseline solver and an adapter for optimaru. It lists every export; the comments in the modules describe them. The [engine driver](lab-engine.md), the [code runner](lab-code-runner.md) and the interface (`src/lab/ui/`) use it.
 
 It runs in browsers, workers and Node, and calculates in integers so that its scores equal CVRPLIB's. The [acceptance test](#the-real-files) checks all 456 published reference solutions.
 
@@ -89,7 +89,7 @@ What a visitor may run into:
 
 Limits: 100,001 nodes (`MAX_NODES`), coordinates up to ±1,000,000 (`COORD_MAX`), times up to 100,000,000 (`TIME_MAX`), demands up to 10⁹ (`DEMAND_MAX`), a capacity up to 10¹⁵ (`CAPACITY_MAX`), a fleet of up to 1,000,000 (`VEHICLES_MAX`). Within them every distance, load and time is an integer that a double holds exactly.
 
-The result, an `Instance`, holds the file's own numbers, unscaled, per node with the depot at index 0: `x`, `y`, `demand`, `ready`, `due`, `service`; also `n` (customers), `capacity`, `vehicles` (or null), `horizon` (`due[0]`), `comment`, `format`, `fingerprint` and `warnings`.
+The result, an `Instance`, holds the file's own numbers, unscaled, per node with the depot at index 0: `x`, `y`, `demand`, `ready`, `due`, `service`; also `n` (customers), `capacity`, `vehicles` (or null), `format`, `fingerprint` and `warnings`.
 
 `set` and `name` tell whose data it is. A file whose numbers equal a published instance's, whatever it is called and in whichever layout it came, has `set` filled in and the published name. A file that only carries a published name has `set: null` and the warning `catalog-name-mismatch`; its results are compared with nothing.
 
@@ -104,52 +104,11 @@ The result, an `Instance`, holds the file's own numbers, unscaled, per node with
 | `fleet-stated` | an unknown file that states a fleet size | `tenthsRules`: only the two older sets are published that way |
 | `no-fleet` | an unknown file that states none | `xtwRules`: laid out like XTW and the same publisher's larger XLTW files |
 
-For the last two, show which rules were chosen and let the visitor switch between `allRules`. `rulesForSet(set)` and `rulesById(id)` give a rules object directly.
+For the last two, show which rules were chosen and let the visitor switch. `rulesForSet(set)` and `rulesById(id)` give a rules object directly; `src/lab/rules.ts` describes what it holds.
 
 ### What is refused
 
-Every refusal is a `LabError` with `code`, `data`, `line` (1-based, or null when it is about the whole file) and an English `message` for logs. Translate by `code`; `isLabError(error)` tells it from a bug. Quoted text in `data` is cut after 40 characters.
-
-| `code` | `data` | what is wrong |
-|---|---|---|
-| `empty` | | the file holds nothing |
-| `unknown-format` | | neither VRPLIB nor the classic text |
-| `header-bad` | `text` | a line before the first section that is no `KEY : value` |
-| `header-missing` | `key` | `DIMENSION` or `CAPACITY` is absent |
-| `header-duplicate` | `key` | a header given twice |
-| `header-value` | `key`, `value` | a header whose value is not a number, or a `DIMENSION` below 2 |
-| `type-unsupported` | `value` | `TYPE` is neither `VRPTW` nor `CVRPTW` |
-| `edge-weight-unsupported` | `value` | `EDGE_WEIGHT_TYPE` is not `EUC_2D` |
-| `section-unsupported` | `section` | a section the Lab does not read |
-| `section-missing` | `section` | a section that is needed; in the classic text `VEHICLE`, the line with the fleet and the capacity |
-| `section-duplicate` | `section` | a section given twice |
-| `service-conflict` | | both a `SERVICE_TIME` header and a `SERVICE_TIME_SECTION` |
-| `row-fields` | `section`, `expected`, `found` | a row with too few or too many numbers |
-| `number-bad` | `token`, `field` | not a number |
-| `number-fraction` | `token`, `field` | not a whole number |
-| `number-range` | `token`, `field`, `min`, `max` | outside the limits above |
-| `node-id` | `id`, `min`, `max` | a node number the file has no place for |
-| `node-duplicate` | `id`, `section` | a node listed twice |
-| `node-count` | `section`, `expected`, `found` | nodes missing from a section |
-| `depot-count` | `count` | no depot, or more than one |
-| `depot-position` | `depot` | the depot is not the first node |
-| `depot-demand` | `value` | the depot has a demand |
-| `depot-service` | `value` | the depot has a service time |
-| `window-inverted` | `node`, `ready`, `due` | a window that opens after it closes (node 0 is the depot) |
-| `too-large` | `nodes`, `max` | more nodes than the Lab reads |
-| `line-unexpected` | `text` | text after `EOF`, or words among the rows |
-
-`field` is an `InstanceField`: `node`, `x`, `y`, `demand`, `service`, `ready`, `due`, `depot`, `capacity` or `vehicles`. For the classic text `section` is `VEHICLE` or `CUSTOMER`.
-
-Solution files have a table of their own [below](#solution-files). The other refusals are not about a file:
-
-| `code` | `data` | what is wrong |
-|---|---|---|
-| `matrix-size` | `nodes`, `max` | `buildProblem`: too many nodes for a full distance matrix |
-| `engine-range` | `what`, `value`, `max` | `toEngineProblem`: numbers the engine's score cannot hold; `what` is `cost`, `fleet`, `demand` or `horizon` |
-| `engine-fleet` | `routes`, `vehicles` | `toEngineSolution`: more routes than the engine problem has vehicles |
-| `engine-visit` | `customer` | `toEngineSolution`: a customer visited twice, or one that does not exist |
-| `instance-unavailable` | `name`, `set`, `reason` | `loadInstance`: no address delivered the published file |
+Every refusal is a `LabError` with `code`, `data`, `line` (1-based, or null when it is about the whole file) and an English `message` for logs. Translate by `code`; `isLabError(error)` tells it from a bug. Quoted text in `data` is cut after 40 characters. `src/lab/errors.ts` lists every code with its data, for solution files and the engine too.
 
 ### What is accepted with a warning
 
@@ -173,15 +132,6 @@ Cost 14427
 ```
 
 Accepted: `Cost 827.3` and `Cost: 827.3`, or no Cost line; `Route #3:`, `Route 3:` and `route#3 :`; blank lines; comment lines that start with `#` or `//`; routes in any order; a route line without customers; every kind of line end. The result holds `routes` in the order of the file, `labels` (the number each route line carries: a label, not an index), `cost` (the text after Cost, or null) and `costLine`.
-
-| `code` | `data` | what is wrong |
-|---|---|---|
-| `solution-empty` | | no `Route #k:` line |
-| `line-unexpected` | `text` | neither a route, a cost nor a comment |
-| `route-duplicate` | `number` | two lines with the same route number |
-| `customer-bad` | `token` | a route entry that is not a non-negative integer |
-| `cost-duplicate` | | two Cost lines |
-| `cost-bad` | `token` | a Cost line without a plain decimal number |
 
 The parser does not check whether the customers exist and are visited once; the checker reports that.
 
@@ -240,7 +190,7 @@ To rank several outcomes, leave out those that are not feasible and sort the res
 - **XTW cannot be fetched by a page**: CVRPLIB sends no cross-origin headers and no mirror has the set. The visitor downloads the file (`instanceLinks(entry).download`, a plain link) and drops it on the page. `loadInstance` finds an XTW file only where `scripts/fetch-xtw.mjs` has filled `public/instances/xtw/`, for local work.
 - **Failures**: when no address delivers the instance, it rejects with the `LabError` `instance-unavailable` (`name`, `set`, `reason`). Every file is compared with the entry's fingerprint, so a "not found" page is never taken for an instance. An aborted download rejects with the signal's own reason.
 
-`instanceLinks(entry)` gives every address: `mirror` (`cdn`, `raw`), `local`, `download`, `bestKnownFile`, `history` (the instance's best-known values over time), `plot`. Link to CVRPLIB's; do not fetch them.
+`instanceLinks(entry)` gives every address: `mirror` (`cdn`, `raw`), `local`, `download`, `bestKnownFile`, `history` (the instance's best-known values over time). Link to CVRPLIB's; do not fetch them.
 
 `bestKnown(entry)` is the snapshot's value of an instance: `routes`, `distance` in the unit of the set's rules, `optimal` (marked as proven optimal in the table), and for XTW `improvements` (times improved since the set was published) and `since` (when the current value was accepted). For the two older sets `routes` is what the best-known solution happens to use. `bksSnapshot.fetched` is the date to show next to every best-known value, and `BEST_KNOWN_TABLE_URL` the live table to link.
 
@@ -248,9 +198,7 @@ To rank several outcomes, leave out those that are not feasible and sort the res
 
 ## The baseline
 
-`baseline(problem)` is a nearest feasible neighbour: from the depot, keep going to the customer that costs the least distance and time and can still be served, then start the next route. It is deterministic, takes about 10 ms for 1,000 customers, and is feasible on all 456 published instances, their fleet limit included. On average its distance is 49 % above the best known on XTW (with 1.4 times the routes), 51 % on Solomon and 80 % on Gehring & Homberger.
-
-`baselineSource` is the same solver as JavaScript text, a function `solve(problem)` for the editor a visitor starts from. A test runs the text on all published instances and holds it to `baseline`.
+`baseline(problem)` is a nearest feasible neighbour: from the depot, keep going to the customer that costs the least distance and time and can still be served, then start the next route. It is also a starter program of the editor (`src/lab/run/starters/nearest.js`). It is deterministic, takes about 10 ms for 1,000 customers, and is feasible on all 456 published instances, their fleet limit included. On average its distance is 49 % above the best known on XTW (with 1.4 times the routes), 51 % on Solomon and 80 % on Gehring & Homberger.
 
 `problem` is what `buildProblem(instance, rules)` returns and what every solver gets, a visitor's too: `n`, `matrix` (row-major, `matrix[i * (n + 1) + j]`), `demand`, `ready`, `due`, `service`, `capacity`, `vehicles` (or null for no limit), `objective`, all in the rules' unit, and `x`, `y` in the file's. It is plain data and can be posted to a worker.
 
@@ -281,20 +229,6 @@ The checker reports those customers as missing, so the answer is not feasible in
 **What the engine cannot take.** `toEngineProblem` throws `engine-range` (`what`, `value`, `max`) when the numbers do not fit the engine's score: `cost` or `fleet` when a plan could reach 10⁹ (`ENGINE_SOFT_LIMIT`), `demand` above 2³¹ − 1 in all, `horizon` for a depot that closes at 0. It never happens on the three sets. On the publisher's larger XLTW test files, 1,047 to 10,000 customers, it starts at about 2,700 customers, and only on instances that need many vehicles; the baseline and the checker still work there. The engine runs on the others (tried up to 4,737 customers), but gets only a few steps done in a short time limit.
 
 **Time limits.** A solve that ends at its time limit depends on the device: label it with the time it had. With a `stepLimit`, and a time limit that does not end it first, the same seed gives the same answer in every browser.
-
-## What the page may say
-
-AGENTS.md has the rules; this is what they mean for each number here.
-
-- **A best-known value** is "best known in our snapshot of <date>", with the date from `bksSnapshot.fetched` and a link to the live table (`BEST_KNOWN_TABLE_URL`, or the instance's `history`). XTW values change daily: three moved in the two hours between the first snapshot and its first refresh.
-- **`better`** is "better than our snapshot", never "a record" or "a new best". The table may hold a better value by now, and CVRPLIB's own checker decides (`CHECKER_URL`; with an account the solution can be published from there). Say what to do: compare with the live table, download the `.sol` file, check it there.
-- **`better` on a value marked `optimal`** cannot be right. Do not celebrate it; ask the visitor to check the file at CVRPLIB and to tell us.
-- **`optimal`** belongs to the table's value: "marked as proven optimal on CVRPLIB". An answer that equals it "equals a value marked as proven optimal". optimaru's answer is never "optimal" by itself: the engine gives no proof.
-- **An answer that is not feasible** is compared with nothing. Show its violations.
-- **The engine's result** is "optimaru's answer", computed on this device, with its time limit next to it. The baseline is ours and is not the engine: call it "a simple baseline".
-- **A file that is not a published instance** has no best-known value. For `catalog-name-mismatch` say that the name is known and the data differ.
-- **"Values that are being improved right now"** needs its numbers and its date: `setActivity('xtw')` with `bksSnapshot.xtwReleased` and `bksSnapshot.fetched`.
-- **Nobody who holds a best-known solution is named.** The snapshot has no such field, and the scripts never read that column.
 
 ## Keeping the data up to date
 
@@ -357,66 +291,3 @@ Facts as of December 2026, no legal advice.
 - **Solomon**: CVRPLIB serves the set under the same terms, and the Lab reads it at run time from a public repository whose owners publish it under the MIT licence. That licence is the mirror owners' grant, not the original author's, so the files are not copied into this repository either.
 - **Gehring & Homberger**: the same as Solomon, from the same mirror and under the same two statements. Nothing of the set is part of this repository or of the deployed site.
 - **Best-known values** are numbers with a date and a link to their source. The solution files behind them stay on the machine that fetched them.
-
-## Reference
-
-Everything `src/lab/index.ts` exports.
-
-| functions | |
-|---|---|
-| `parseInstance(text, { fileName? }): Instance` | reads an instance in any of the three layouts; throws a `LabError` |
-| `detectFormat(text): 'vrplib' \| 'solomon-text' \| null` | the layout, without parsing |
-| `fingerprintOf(data): string` | 16 hexadecimal digits over an instance's numbers; equal data, equal digits |
-| `chooseRules(instance): { rules, reason }` | the rules a file gets, and why |
-| `defaultRules(instance): Rules` | the same without the reason |
-| `rulesForSet(set): Rules`, `rulesById(id): Rules` | the rules of a set, or by `'xtw'` / `'tenths'` |
-| `buildProblem(instance, rules): Problem` | the plain data a solver works on |
-| `parseSolution(text): ParsedSolution` | reads a solution file; throws a `LabError` |
-| `formatSolution(routes, rules, distance): string` | writes one as CVRPLIB does |
-| `check(instance, rules, routes, { matrix? }): CheckResult` | the checker |
-| `compareOutcomes(rules, a, b): Comparison` | how `a` stands against `b` |
-| `costAgreement(rules, cost, distance): CostAgreement` | whether a file's Cost line is the computed cost |
-| `baseline(problem): number[][]` | the baseline solver |
-| `toEngineProblem(problem, { vehicles? }): EngineInput` | the engine's problem |
-| `toEngineSolution(input, routes): RoutingSolution` | routes as the engine's solution, for `start` and `score` |
-| `fromEngineSolution(input, solution): EngineAnswer` | the engine's solution as routes |
-| `expectedEngineScore(input, result): EngineScore \| null` | the score the engine must give a checked answer |
-| `findInstance(name): CatalogEntry \| null` | a catalogue entry by name |
-| `catalogSet(id): CatalogSet` | one of the three sets |
-| `instanceLinks(entry): InstanceLinks` | every address of an instance |
-| `setArchiveUrl(set): string` | CVRPLIB's archive of a whole set (.7z) |
-| `loadInstance(entry, { asset?, signal?, fetch? }): Promise<Instance>` | downloads a published instance |
-| `instanceAddresses(entry, asset?): string[]` | where it looks, in order |
-| `bestKnown(entryOrName): BestKnown \| null` | the snapshot's value of an instance, for lists |
-| `bestKnownFor(instance, rules): BestKnown \| null` | the value a result may be compared with |
-| `setActivity(set): SetActivity` | how much a set's values have moved |
-| `isLabError(value): value is LabError` | a refusal, not a bug |
-| `isqrt(v)`, `roundedDistance(dx, dy)`, `truncatedTenths(dx, dy)` | the exact integer square root (up to 2⁵²) and the two distance rules |
-
-| values | |
-|---|---|
-| `LabError` | the class of every refusal: `code`, `data`, `line`, `message` |
-| `xtwRules`, `tenthsRules`, `allRules` | the rules objects, and both in a list for a switch |
-| `baselineSource` | the baseline as JavaScript text |
-| `catalogSets`, `catalog` | the sets, and all instances |
-| `bksSnapshot` | `fetched`, `source`, `xtwReleased` (ISO dates in UTC) |
-| `BEST_KNOWN_TABLE_URL`, `CHECKER_URL`, `CONVENTIONS_URL`, `CVRPLIB_URL`, `XTW_DOCUMENT_URL` | CVRPLIB's pages, for links |
-| `MIRROR_COMMIT`, `XTW_LOCAL_DIRECTORY` | where instance files are read from |
-| `MAX_NODES`, `COORD_MAX`, `TIME_MAX`, `DEMAND_MAX`, `CAPACITY_MAX`, `VEHICLES_MAX`, `MAX_MATRIX_NODES` | the limits |
-| `ENGINE_SOFT_LIMIT`, `ENGINE_LATE_UNIT` | the engine's score: exact below the first; late starts count in started units of the second |
-
-A `Rules` object has `id`, `unit` (1 or 10 units per displayed unit), `decimals`, `objective` (`'routes-then-distance'` or `'distance'`), `fleetLimited`, and:
-
-| | |
-|---|---|
-| `distance(dx, dy)` | one distance, in units |
-| `matrix(instance)` | all of them |
-| `fleetLimit(instance)` | the most routes allowed, or null |
-| `time(fileValue)` | a time of the file, in units |
-| `compare(a, b)` | negative when `a` is better, 0 when equal; does not look at feasibility |
-| `formatDistance(units)` | "14427", "827.3": what files hold. Differences may be negative |
-| `formatOutcome(outcome)` | "9 / 14,427", "1,068.0": what the published tables show |
-| `toDisplay(units)` | a number for a chart or a locale's own formatting, with `decimals` decimals |
-| `parseDistance(text)` | the units of a written distance, or null |
-
-Types, all exported: `Instance`, `InstanceField`, `InstanceFormat`, `InstanceWarning`, `InstanceWarningCode`, `ParseInstanceOptions`, `Rules`, `RulesId`, `RulesReason`, `Objective`, `Outcome`, `Problem`, `ParsedSolution`, `CheckOptions`, `CheckResult`, `RouteReport`, `Stop`, `Violation`, `ViolationCode`, `Comparison`, `CostAgreement`, `EngineInput`, `EngineInputOptions`, `EngineAnswer`, `CatalogEntry`, `CatalogSet`, `InstanceLinks`, `SetId`, `BestKnown`, `SetActivity`, `LoadInstanceOptions`, `LabErrorCode`, `LabErrorData`.

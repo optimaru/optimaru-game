@@ -44,8 +44,6 @@ export function boardReady(board: BoardData, name: string): Ready {
     service,
     capacity,
     vehicles,
-    horizon: due[0] as number,
-    comment: '',
     fingerprint: '',
     warnings: [],
   };

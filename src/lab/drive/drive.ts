@@ -70,7 +70,6 @@ const pause = (): Promise<void> =>
 function instanceOf(problem: Problem): Instance {
   const inFile = (units: number): number => units / problem.unit;
   const { name, n, x, y, demand, capacity, vehicles } = problem;
-  const due = problem.due.map(inFile);
   return {
     name,
     set: null,
@@ -80,12 +79,10 @@ function instanceOf(problem: Problem): Instance {
     y,
     demand,
     ready: problem.ready.map(inFile),
-    due,
+    due: problem.due.map(inFile),
     service: problem.service.map(inFile),
     capacity,
     vehicles,
-    horizon: due[0],
-    comment: '',
     fingerprint: '',
     warnings: [],
   };

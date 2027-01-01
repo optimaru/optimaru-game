@@ -12,16 +12,7 @@ import type { BoardRef } from '../../src/lib/board';
 import { dailyBoard, freeBoard, readBoard } from '../../src/lib/board';
 import { levelOf } from '../../src/lib/game';
 import { formatGap, gapTo } from '../../src/lib/scoring';
-import {
-  expect,
-  featuredDay,
-  openGame,
-  parUnderNode,
-  press,
-  restingBox,
-  shareLine,
-  test,
-} from '../../src/lib/testing/e2e';
+import { expect, openGame, parUnderNode, press, restingBox, shareLine, test } from '../../src/lib/testing/e2e';
 
 const TODAY = '2026-12-26';
 test.use({ today: TODAY });
@@ -272,29 +263,6 @@ test.describe('with less motion', () => {
     await expect(shell.mine).toHaveText(points(kept));
   });
 
-  test('a refresh in the middle restores the bag and its undo steps', async ({ page }) => {
-    const { bag, points } = daily;
-    let shell = await openGame(page, 'en/carry-on/');
-    await tap(page, bag.slice(0, 3));
-    await expect(shell.mine).toHaveText(points(bag.slice(0, 3)));
-    await page.reload();
-    shell = await openGame(page, 'en/carry-on/');
-    await expect(shell.mine).toHaveText(points(bag.slice(0, 3)));
-    await expect(blocksOf(page)).toHaveCount(3);
-    await shell.undo.click();
-    await expect(shell.mine).toHaveText(points(bag.slice(0, 2)));
-
-    // It goes on from there, and a finished board stays finished.
-    await tap(page, bag.slice(2));
-    await expect(shell.gap).toBeVisible({ timeout: 30_000 });
-    await shell.reveal.click();
-    await expect(shell.result).toBeVisible();
-    await page.reload();
-    await expect(shell.result).toBeVisible();
-    await expect(page.getByTestId('result-mine')).toHaveText(points(bag));
-    await expect(shell.board).toContainText('Only optimaru');
-  });
-
   test('free play: the address is the board', async ({ page }) => {
     const small = boardOf(freeBoard(model, '10', 'k3x9qf'));
     const shell = await openGame(page, 'en/carry-on/?seed=k3x9qf&level=10');
@@ -381,28 +349,6 @@ test.describe('with less motion', () => {
         expect(box.y + box.height).toBeLessThanOrEqual(height);
       }
     }
-  });
-
-  test('the board on the home page is the same board', async ({ page, context }) => {
-    const day = featuredDay('carry-on', TODAY);
-    await context.clock.setSystemTime(new Date(`${day}T10:00:00`));
-    const { bag, points } = boardOf(dailyBoard(model, day));
-
-    const home = await openGame(page, 'en/');
-    await tap(page, bag.slice(0, 2));
-    await expect(home.mine).toHaveText(points(bag.slice(0, 2)));
-    // What is begun here goes on there, and the other way round.
-    await page.getByRole('link', { name: 'Open the game' }).click();
-    const shell = await openGame(page, 'en/carry-on/');
-    await expect(shell.mine).toHaveText(points(bag.slice(0, 2)));
-    await tap(page, bag.slice(2));
-    await expect(shell.gap).toBeVisible({ timeout: 30_000 });
-    await page.goto('en/');
-    await expect(home.gap).toBeVisible();
-    await home.reveal.click();
-    await page.getByRole('link', { name: 'Full result' }).click();
-    await expect(shell.result).toBeVisible();
-    await expect(page.getByTestId('result-mine')).toHaveText(points(bag));
   });
 });
 

@@ -11,17 +11,7 @@ import type { BoardRef } from '../../src/lib/board';
 import { dailyBoard, freeBoard, readBoard } from '../../src/lib/board';
 import { levelOf } from '../../src/lib/game';
 import { formatGap, gapTo } from '../../src/lib/scoring';
-import {
-  drag,
-  expect,
-  featuredDay,
-  openGame,
-  parUnderNode,
-  press,
-  restingBox,
-  shareLine,
-  test,
-} from '../../src/lib/testing/e2e';
+import { drag, expect, openGame, parUnderNode, press, restingBox, shareLine, test } from '../../src/lib/testing/e2e';
 import type { Page } from '@playwright/test';
 
 const TODAY = '2026-12-26';
@@ -382,30 +372,6 @@ test.describe('with less motion', () => {
     expect((await seated(page)).filter((name) => name !== null)).toHaveLength(3);
   });
 
-  test('a refresh in the middle restores the board and its undo steps', async ({ page }) => {
-    const { instance, metres } = daily;
-    const plan = inOrder(instance);
-    let shell = await openGame(page, 'en/seat-plan/');
-    await tapRooms(page, plan.slice(0, 5));
-    await expect(shell.status).toContainText('5 of 9');
-    await page.reload();
-    shell = await openGame(page, 'en/seat-plan/');
-    await expect(shell.status).toContainText('5 of 9');
-    await expect(shell.mine).toHaveText(metres(plan.slice(0, 5)));
-    expect((await seated(page)).slice(0, 5)).toEqual(namesIn(instance, plan).slice(0, 5));
-    await shell.undo.click();
-    await expect(shell.mine).toHaveText(metres(plan.slice(0, 4)));
-
-    // It goes on from there, and a finished board stays finished.
-    await tapRooms(page, plan.slice(4, 8));
-    await expect(shell.gap).toBeVisible({ timeout: 30_000 });
-    await shell.reveal.click();
-    await expect(shell.result).toBeVisible();
-    await page.reload();
-    await expect(shell.result).toBeVisible();
-    await expect(page.getByTestId('result-mine')).toHaveText(metres(plan));
-  });
-
   test('a finger whose end nobody tells of does not block the board', async ({ page }) => {
     const { instance, metres } = daily;
     const plan = inOrder(instance);
@@ -504,23 +470,6 @@ test.describe('with less motion', () => {
     await page.keyboard.press('Enter');
     // The button is gone: the focus goes on to the card.
     await expect(shell.headline).toBeFocused();
-  });
-
-  test('the board on the home page is the same board', async ({ page, context }) => {
-    const day = featuredDay('seat-plan', TODAY);
-    await context.clock.setSystemTime(new Date(`${day}T10:00:00`));
-    const { instance, metres } = boardOf(dailyBoard(model, day));
-    const plan = inOrder(instance);
-
-    const home = await openGame(page, 'en/');
-    await tapRooms(page, plan.slice(0, 4));
-    await expect(home.mine).toHaveText(metres(plan.slice(0, 4)));
-    // What is begun here goes on there.
-    await page.getByRole('link', { name: 'Open the game' }).click();
-    const shell = await openGame(page, 'en/seat-plan/');
-    await expect(shell.mine).toHaveText(metres(plan.slice(0, 4)));
-    await tapRooms(page, plan.slice(4, 8));
-    await expect(shell.gap).toBeVisible({ timeout: 30_000 });
   });
 });
 

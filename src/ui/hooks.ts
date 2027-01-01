@@ -7,9 +7,11 @@ import { localDateKey } from '@/lib/daily';
 import type { Store, StoreData } from '@/lib/storage';
 import { browserStore, emptyData } from '@/lib/storage';
 
-/** The visitor's date, by the clock of the device. */
+/** The visitor's date, by the clock and the time zone of the device. */
 export function today(): DateKey {
-  return localDateKey(new Date());
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  // A device without a known zone reports 'Etc/Unknown', a name that Intl refuses.
+  return localDateKey(new Date(), timeZone === 'Etc/Unknown' ? 'UTC' : timeZone);
 }
 
 /** The page's one store (local storage; memory where there is none). */

@@ -430,7 +430,7 @@ test.describe('with less motion', () => {
 
   test('the board on the home page is the same board', async ({ page, context }) => {
     const day = featuredDay('round-trip', TODAY);
-    await context.clock.setSystemTime(new Date(`${day}T10:00:00`));
+    await context.clock.setSystemTime(new Date(`${day}T10:00:00Z`));
     const { instance, order, length } = boardOf(dailyBoard(model, day));
 
     const home = await openGame(page, 'en/');

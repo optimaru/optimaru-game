@@ -107,7 +107,6 @@ describe('where things are', () => {
       download: `${base}/download/instance/${entry.cvrplibId}`,
       bestKnownFile: `${base}/download/bks/${entry.cvrplibId}`,
       history: `${base}/bounds/${entry.cvrplibId}`,
-      plot: `${base}/plot/${entry.cvrplibId}`,
     });
     expect(setArchiveUrl('xtw')).toBe(`${base}/download/instance-set/24`);
     for (const url of [BEST_KNOWN_TABLE_URL, CHECKER_URL, CONVENTIONS_URL, XTW_DOCUMENT_URL]) {

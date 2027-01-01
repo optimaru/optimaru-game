@@ -1,4 +1,4 @@
-// What went wrong, in the visitor's language: a plain sentence for every code of the data layer (docs/lab-data.md lists
+// What went wrong, in the visitor's language: a plain sentence for every code of the data layer (../errors.ts lists
 // them with their data), for every rule an answer can break, and for an engine that cannot run.
 //
 // A sentence names what is wrong and, where it is not obvious, what to do. The codes are complete by type; the texts
@@ -54,7 +54,10 @@ const fieldOf = (say: Said): string => FIELDS[say.raw.field as InstanceField]?.[
 type Sentence = (say: Said) => Text;
 
 const ERRORS: Record<LabErrorCode, Sentence> = {
-  empty: () => ({ en: 'The file is empty.', ko: '파일이 비어 있습니다.' }),
+  empty: () => ({
+    en: 'The file is empty, or it could not be read. Files above 8 MB are not read.',
+    ko: '파일이 비어 있거나 읽을 수 없습니다. 8MB보다 큰 파일은 읽지 않습니다.',
+  }),
   'unknown-format': () => ({
     en: 'This is not an instance the Lab can read. It reads the VRPLIB layout (NAME : …, NODE_COORD_SECTION …) and the classic Solomon table.',
     ko: '실험실이 읽을 수 있는 인스턴스가 아닙니다. VRPLIB 형식(NAME : …, NODE_COORD_SECTION …)과 솔로몬의 고전 표 형식을 읽습니다.',
@@ -178,7 +181,7 @@ const ERRORS: Record<LabErrorCode, Sentence> = {
   }),
   'engine-range': (say) => ({
     en: `The numbers of this instance are larger than the engine can count with (${say('value')}; the limit is ${say('max')}). Your own code can still run on it.`,
-    ko: `이 인스턴스의 숫자는 엔진이 셀 수 있는 범위보다 큽니다(${say('value')}, 한도 ${say('max')}). 직접 작성한 코드는 실행할 수 있습니다.`,
+    ko: `이 인스턴스의 숫자는 엔진이 다룰 수 있는 범위보다 큽니다(${say('value')}, 한도 ${say('max')}). 직접 작성한 코드는 실행할 수 있습니다.`,
   }),
   'engine-fleet': (say) => ({
     en: `The answer to start from has ${say('routes')} routes, but there are only ${say('vehicles')} vehicles.`,

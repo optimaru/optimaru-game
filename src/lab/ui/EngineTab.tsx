@@ -70,7 +70,7 @@ export default function EngineTab(props: EngineTabProps) {
           {t.raceYours}
         </button>
       </div>
-      {run && rules && <Progress {...{ lang, run }} />}
+      {run && <Progress {...{ lang, run }} />}
       <p className="fineprint">
         {program !== null && t.raceStarter(program)} {t.raceHow}
       </p>
