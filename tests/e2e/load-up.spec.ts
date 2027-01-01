@@ -23,11 +23,20 @@ import { model, putBox } from '../../src/games/load-up/model';
 import { locales } from '../../src/i18n';
 import type { BoardRef } from '../../src/lib/board';
 import { dailyBoard, freeBoard } from '../../src/lib/board';
-import { addDays, featuredGame } from '../../src/lib/daily';
 import { levelOf } from '../../src/lib/game';
 import { formatGap, gapTo } from '../../src/lib/scoring';
-import type { PagePoint, ShellParts } from '../../src/lib/testing/e2e';
-import { drag, expect, openGame, parUnderNode, press, restingBox, test } from '../../src/lib/testing/e2e';
+import type { PagePoint } from '../../src/lib/testing/e2e';
+import {
+  drag,
+  expect,
+  featuredDay,
+  openGame,
+  parUnderNode,
+  press,
+  restingBox,
+  shareLine,
+  test,
+} from '../../src/lib/testing/e2e';
 import type { Page } from '@playwright/test';
 
 const TODAY = '2026-12-26';
@@ -144,10 +153,6 @@ async function handOn(page: Page, truck: LoadUpInstance) {
     turned: (box: number): PagePoint => middle(quarter(tray.slots[box] as Rect)),
   };
 }
-
-/** The line of the share text that starts with some words. */
-const line = async (shell: ShellParts, start: string): Promise<string | undefined> =>
-  (await shell.shareText.textContent())?.split('\n').find((text) => text.startsWith(start));
 
 const daily = boardOf(dailyBoard(model, TODAY));
 const title = catalogEntry('load-up').title;
@@ -284,9 +289,9 @@ test.describe('with less motion', () => {
     await expect(shell.headline).toHaveText('You tied optimaru.');
     await expect(shell.result).toHaveAttribute('data-outcome', 'tie');
     const gap = gapTo(cellsIn(truck, first), par.value, 'higher');
-    expect(await line(shell, 'first try')).toContain(formatGap(gap.ratio, 'en'));
+    expect(await shareLine(shell, 'first try')).toContain(formatGap(gap.ratio, 'en'));
     // Every change counts, the one that was undone too.
-    expect(await line(shell, `${1 + wrong.length + missing.length} fixes`)).toContain('tied optimaru');
+    expect(await shareLine(shell, `${1 + wrong.length + missing.length} fixes`)).toContain('tied optimaru');
 
     // The way on is there as soon as the site has that page, and not before.
     const open = catalog.some((game) => game.id === 'carry-on' && game.status === 'live');
@@ -540,10 +545,7 @@ test.describe('with less motion', () => {
   });
 
   test('the board on the home page is the same board', async ({ page, context }) => {
-    // The home page shows another game every day: a day of Load Up's.
-    const live = catalog.filter((game) => game.status === 'live' && !game.download).map((game) => game.id);
-    let day = TODAY;
-    while (featuredGame(day, live) !== 'load-up') day = addDays(day, 1);
+    const day = featuredDay('load-up', TODAY);
     await context.clock.setSystemTime(new Date(`${day}T10:00:00`));
     const { truck, obvious, cells } = boardOf(dailyBoard(model, day));
 

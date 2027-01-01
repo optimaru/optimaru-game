@@ -10,11 +10,18 @@ import type { Lang } from '../../src/i18n';
 import { locales } from '../../src/i18n';
 import type { BoardRef } from '../../src/lib/board';
 import { dailyBoard, freeBoard, readBoard } from '../../src/lib/board';
-import { addDays, featuredGame } from '../../src/lib/daily';
 import { levelOf } from '../../src/lib/game';
 import { formatGap, gapTo } from '../../src/lib/scoring';
-import type { ShellParts } from '../../src/lib/testing/e2e';
-import { expect, openGame, parUnderNode, press, restingBox, test } from '../../src/lib/testing/e2e';
+import {
+  expect,
+  featuredDay,
+  openGame,
+  parUnderNode,
+  press,
+  restingBox,
+  shareLine,
+  test,
+} from '../../src/lib/testing/e2e';
 
 const TODAY = '2026-12-26';
 test.use({ today: TODAY });
@@ -45,10 +52,6 @@ async function tap(page: Page, things: readonly number[]): Promise<void> {
     await press(page, { x: x + width / 2, y: y + height / 2 });
   }
 }
-
-/** The line of the share text that starts with some words. */
-const line = async (shell: ShellParts, start: string): Promise<string | undefined> =>
-  (await shell.shareText.textContent())?.split('\n').find((text) => text.startsWith(start));
 
 /** One thing out of a full bag and others in for it, so that it is full again and worth something else. */
 function exchangeIn(instance: CarryOnInstance, bag: readonly number[]): { out: number; into: number } {
@@ -222,7 +225,7 @@ test.describe('with less motion', () => {
     const par = await parUnderNode(model, instance, level);
     const gap = (taken: readonly number[]) =>
       formatGap(gapTo(valueOfBag(instance, taken), par.value, 'higher').ratio, 'en');
-    expect(await line(shell, 'first try')).toContain(gap(bag));
+    expect(await shareLine(shell, 'first try')).toContain(gap(bag));
     const best = valueOfBag(instance, next) > valueOfBag(instance, bag) ? next : bag;
     await expect(page.getByTestId('result-mine')).toHaveText(points(best));
   });
@@ -237,7 +240,7 @@ test.describe('with less motion', () => {
     await expect(shell.reveal).toHaveCount(0);
     // The page has checked it with its own exact method, and says so in those words.
     await expect(shell.board).toContainText('Checked: no better bag');
-    expect(await line(shell, 'first try')).toMatch(/0\.0%\s+\u25a0{5}\s+tied optimaru$/);
+    expect(await shareLine(shell, 'first try')).toMatch(/0\.0%\s+\u25a0{5}\s+tied optimaru$/);
 
     // The way on to Load Up is there as soon as the site has that page, and not before.
     const open = catalog.some((game) => game.id === 'load-up' && game.status === 'live');
@@ -250,7 +253,7 @@ test.describe('with less motion', () => {
     await expect(blocksOf(page)).toHaveCount(0);
     await tap(page, par.answer.taken);
     await expect(shell.result).toContainText('not recorded');
-    expect(await line(shell, 'optimaru play')).toBe('optimaru play \u00b7 Carry-On #3 \u00b7 practice');
+    expect(await shareLine(shell, 'optimaru play')).toBe('optimaru play \u00b7 Carry-On #3 \u00b7 practice');
   });
 
   test('optimize from here: what is in the bag stays, and optimaru packs the rest', async ({ page }) => {
@@ -381,10 +384,7 @@ test.describe('with less motion', () => {
   });
 
   test('the board on the home page is the same board', async ({ page, context }) => {
-    // The home page shows another game every day: a day of Carry-On's.
-    const live = catalog.filter((game) => game.status === 'live' && !game.download).map((game) => game.id);
-    let day = TODAY;
-    while (featuredGame(day, live) !== 'carry-on') day = addDays(day, 1);
+    const day = featuredDay('carry-on', TODAY);
     await context.clock.setSystemTime(new Date(`${day}T10:00:00`));
     const { bag, points } = boardOf(dailyBoard(model, day));
 

@@ -6,9 +6,10 @@
 // side), on a courier's row (the best place there), on the depot (off the plan), or on itself (let go). Dragging it onto
 // a line or a row does the same, and dragging away from the depot or from the active courier's last stop takes every
 // waiting order the finger reaches.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Lang } from '@/i18n';
 import type { BoardProps } from '@/ui/game';
+import { useSize } from '@/ui/hooks';
 import RouteMap from '@/ui/RouteMap';
 import type { MapDragEvent, MapTarget } from '@/ui/RouteMap';
 import type { MapMarker, MapRoute, RouteMapScene } from '@/ui/routeMapPaint';
@@ -41,29 +42,6 @@ type Drag =
   | { kind: 'draw'; from: number; x: number; y: number }
   /** One order is carried to another place; `to` is where it would go, null for off the plan. */
   | { kind: 'move'; order: number; x: number; y: number; to: Placement | null; row: number | null };
-
-/** The size of an element's box in whole pixels, kept up to date. */
-function useBox<E extends HTMLElement>() {
-  const ref = useRef<E>(null);
-  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const measure = (): void => {
-      const rect = element.getBoundingClientRect();
-      const width = Math.round(rect.width);
-      const height = Math.round(rect.height);
-      if (width > 0 && height > 0) {
-        setBox((old) => (old && old.width === width && old.height === height ? old : { width, height }));
-      }
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, box] as const;
-}
 
 /** "2 parcels, by 10:40": what there is to know about an order. */
 function describe(instance: DispatchInstance, order: number, lang: Lang): string {
@@ -123,7 +101,8 @@ export default function Board({
   });
   const [lifted, setLifted] = useState<number | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
-  const [mapRef, box] = useBox<HTMLDivElement>();
+  const mapRef = useRef<HTMLDivElement>(null);
+  const box = useSize(mapRef);
   // Whatever was picked up belongs to the plan it was picked up in. And an empty plan begins with courier A, as the hint
   // says: after "Start over" and "Play again" too.
   useEffect(() => {

@@ -9,12 +9,10 @@
 // still drawing of a board; it goes away as soon as the board's root element is there.
 //
 // An open card and a closed one differ at a glance: a game that is `live` is a box on the surface colour, in its
-// own colour and with a button; one that is `soon` is a dashed outline on the page, grey, and not a link. The
-// Lab's card is closed the same way until the Lab's page exists (src/components/shell.ts). Which cards are open
-// comes from the catalog alone. TodayBadge is mounted on the cards of live games.
+// own colour and with a button; one that is `soon` is a dashed outline on the page, grey, and not a link. Which
+// games are open comes from the catalog alone. TodayBadge is mounted on the cards of live games.
 import GameGlyph from '@/components/GameGlyph.astro';
 import LabField from '@/components/LabField.astro';
-import { labIsOpen, liveGames } from '@/components/shell';
 import Unbroken from '@/components/Unbroken.astro';
 import { catalog, lab, type GameId } from '@/games/catalog';
 import type { Lang } from '@/i18n';
@@ -60,7 +58,6 @@ const t = {
     headline: 'Can you beat the AI?',
     lede: 'Finish the puzzle to see how your score compares with optimaru’s.',
     boardLabel: "Today's puzzle",
-    boardSoon: 'The first puzzles open soon',
     boardNoScript: 'The games need JavaScript to run.',
     games: 'Games',
     gamesLede: 'Plan a route, pack a bag or set a factory schedule.',
@@ -92,7 +89,6 @@ const t = {
     headline: 'AI를 이길\u00a0수 있을까요?',
     lede: '퍼즐을 완성하면 내 점수와 optimaru의 점수를 비교할 수 있습니다.',
     boardLabel: '오늘의 퍼즐',
-    boardSoon: '첫 퍼즐을 준비하고 있습니다',
     boardNoScript: '게임을 실행하려면 JavaScript가 필요합니다.',
     games: '게임',
     gamesLede: '배달 경로를 짜거나 가방을 싸고, 공장 일정도 세워 보세요.',
@@ -163,7 +159,7 @@ const cards: Card[] = [
     pitch: lab.pitch[lang],
     news: t.labNews,
     small: t.labSets,
-    href: labIsOpen ? page(lang, 'lab') : undefined,
+    href: page(lang, 'lab'),
     action: t.openLab,
     cell: [over.two === 0 && 'of-2-row', over.three === 1 ? 'of-3-rest' : 'of-3-row'],
   },
@@ -214,10 +210,6 @@ const route = [depot, ...visited].map(([x, y]) => `${x},${y}`).join(' ');
         <rect class="still-depot" x={depot[0] - 10} y={depot[1] - 10} width="20" height="20" rx="3"></rect>
       </svg>
       <div class="board-notes">
-        {liveGames.length === 0 && <p class="tag">
-          <span class="lamp lamp--wait" aria-hidden="true" />
-          {t.boardSoon}
-        </p>}
         <noscript><p class="tag">{t.boardNoScript}</p></noscript>
       </div>
       <HomeBoard client:only="react" lang={lang} />

@@ -2,10 +2,9 @@
 // About: what the site is, how the opponent works, what is stored, the engine, and where the engine comes
 // from. Every claim here is one AGENTS.md lets the site make ("What the site may claim"); the engine's release
 // is read from engine/engine.json, so the page follows an engine bump by itself.
-// The sentences about the Lab appear once the Lab's page exists (src/components/shell.ts).
 import engine from '../../../engine/engine.json';
 import ExternalLink from '@/components/ExternalLink.astro';
-import { externalLinks, labIsOpen } from '@/components/shell';
+import { externalLinks } from '@/components/shell';
 import Unbroken from '@/components/Unbroken.astro';
 import type { Lang } from '@/i18n';
 import { locales } from '@/i18n';
@@ -127,7 +126,7 @@ const t = {
       <h2 class="h-subsection" id="about-what">{t.what.title}</h2>
       <div class="prose">
         {t.what.text.map((text) => <p>{text}</p>)}
-        {labIsOpen && <p>{t.what.lab}</p>}
+        <p>{t.what.lab}</p>
       </div>
     </section>
 
@@ -146,7 +145,7 @@ const t = {
       <h2 class="h-subsection" id="about-stored">{t.stored.title}</h2>
       <div class="prose">
         <p>{t.stored.text}</p>
-        {labIsOpen && <p>{t.stored.lab}</p>}
+        <p>{t.stored.lab}</p>
         <p>{t.stored.clear}</p>
       </div>
     </section>

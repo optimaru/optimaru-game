@@ -4,6 +4,7 @@
 // what this page must never claim.
 import { readdirSync } from 'node:fs';
 import { publicDir } from 'astro:config/server';
+import engine from '../../../engine/engine.json';
 import ExternalLink from '@/components/ExternalLink.astro';
 import { lab } from '@/games/catalog';
 import type { Lang } from '@/i18n';
@@ -24,7 +25,6 @@ import { dateText } from '@/lab/ui/say';
 import python from '@/lab/ui/solve_vrp.py?raw';
 import { words } from '@/lab/ui/words';
 import Base from '@/layouts/Base.astro';
-import { hasPage } from '@/lib/pages';
 import { page } from '@/lib/paths';
 
 export function getStaticPaths() {
@@ -54,8 +54,7 @@ const sizes = (set: 'xtw' | 'solomon' | 'homberger'): [string, string] => {
 };
 const instances = (set: 'xtw' | 'solomon' | 'homberger'): string => count(catalogSet(set).instances.length);
 const snapshot = dateText(bksSnapshot.fetched, lang);
-const command = 'uv run --with optimaru==0.20.0 solve_vrp.py practice-100-1.vrp 10';
-const dispatch = hasPage('dispatch') ? page(lang, 'dispatch') : null;
+const command = `uv run --with optimaru==${engine.optimaru.version} solve_vrp.py practice-100-1.vrp 10`;
 
 const t = {
   en: {
@@ -66,7 +65,6 @@ const t = {
         'Dispatch',
         ', plan deliveries for at least 100 customers with individual time windows.',
       ],
-      alone: 'Plan deliveries for at least 100 customers, each with a delivery window.',
       more: 'Compare your code with the optimaru AI.',
     },
     noScript: 'The Lab needs JavaScript to run. The text below does not.',
@@ -162,7 +160,6 @@ const t = {
     title: 'VRPTW 실험실',
     lede: {
       dispatch: ['', '배차', ' 게임과 같은 방식으로 고객 100명 이상의 배송 시간을 맞춰 보세요.'],
-      alone: '고객 100명 이상의 주문을 각자 원하는 시간에 맞춰 배달할 경로를 짜 보세요.',
       more: '직접 작성한 코드와 optimaru AI의 결과를 비교할 수 있습니다.',
     },
     noScript: '실험실을 실행하려면 JavaScript가 필요합니다. 아래 설명은 그대로 읽을 수 있습니다.',
@@ -268,9 +265,8 @@ const example = firstFit.replace(/^export /m, '');
     <header>
       <h1>{t.title}</h1>
       <p>
-        {dispatch === null
-          ? t.lede.alone
-          : [t.lede.dispatch[0], <a class="text-link" href={dispatch}>{t.lede.dispatch[1]}</a>, t.lede.dispatch[2]]}
+        {t.lede.dispatch[0]}<a class="text-link" href={page(lang, 'dispatch')}>{t.lede.dispatch[1]}</a
+        >{t.lede.dispatch[2]}
         {t.lede.more}
       </p>
     </header>

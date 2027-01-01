@@ -5,22 +5,12 @@
 // each of the others would change, the second swaps. Dragging a team onto another does the same in one go.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
-import type { Point } from '@/lib/geometry';
+import type { Curve, Point } from '@/lib/geometry';
+import { pathOf } from '@/lib/geometry';
 import type { BoardProps } from '@/ui/game';
-import type { BoardLayout, Curve, Place } from './geometry';
-import {
-  LOBBY,
-  centreOf,
-  curveOf,
-  layoutBoard,
-  pathOf,
-  placeNotes,
-  roomAt,
-  routerOf,
-  tagDrop,
-  wallsOf,
-} from './geometry';
-import { useGlide, useSize } from './motion';
+import { useGlide, useSize } from '@/ui/hooks';
+import type { BoardLayout, Place } from './geometry';
+import { LOBBY, centreOf, curveOf, layoutBoard, placeNotes, roomAt, routerOf, tagDrop, wallsOf } from './geometry';
 import { names } from './names';
 import type { SeatPlanAnswer, SeatPlanInstance, Walk } from './plan';
 import { COLUMNS, METRES, isStuck, roomsApart, swapChange, swapped, walking } from './plan';
@@ -158,7 +148,7 @@ export default function Board({
     });
     return [...tiles, ...bends];
   }, [layout, route, scene, walks, drag, held]);
-  const glide = useGlide(targets, held === null ? null : 2 * held);
+  const glide = useGlide(targets, held === null ? null : 2 * held, 2);
   // The numbers on the lines stand where the lines come to rest. A tile that is being dragged has none.
   const notes = useMemo(() => {
     // Without a size there is nowhere to stand yet.

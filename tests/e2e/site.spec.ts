@@ -1,22 +1,18 @@
 // The site shell on the built site: the home page, how "/" finds a visitor's language, the bar, the language menu,
-// the footer with the license texts, and what every page has to have. The pages come from the catalog (and the Lab's
-// from its page file), so a game that opens is covered without a change here.
+// the footer with the license texts, and what every page has to have. The games come from the catalog, so a game that
+// opens is covered without a change here.
 //
 // Addresses are relative to the base URL, so the same tests run against a build under a sub-path.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test as base, type Page } from '@playwright/test';
 import { LANG_STORAGE_KEY, LICENSE_FILES, SITE_NAME } from '../../src/components/site';
 import { catalog, lab } from '../../src/games/catalog';
 import { htmlLang, locales, type Lang } from '../../src/i18n';
 
 const live = catalog.filter((game) => game.status === 'live');
-// The rule of src/components/shell.ts, which only Astro can load: the Lab is open once its page exists.
-const labIsOpen = ['lab.astro', 'lab/index.astro'].some((file) =>
-  existsSync(new URL(`../../src/pages/[lang]/${file}`, import.meta.url))
-);
 
 /** Every page of a language, by its path below the language. */
-const paths = ['', 'about', 'notices', ...live.map((game) => game.id), ...(labIsOpen ? ['lab'] : [])];
+const paths = ['', 'about', 'notices', 'lab', ...live.map((game) => game.id)];
 const at = (lang: Lang, path = '') => (path === '' ? `${lang}/` : `${lang}/${path}/`);
 const other = (lang: Lang): Lang => (lang === 'en' ? 'ko' : 'en');
 
@@ -77,7 +73,7 @@ for (const lang of locales) {
     // A card for every game, in the catalog's order, and the Lab's last.
     const cards = page.locator('#games .card');
     await expect(cards.getByRole('heading')).toHaveText([...catalog.map((game) => game.title[lang]), lab.title[lang]]);
-    for (const [index, game] of [...catalog, { id: 'lab', status: labIsOpen ? 'live' : 'soon' }].entries()) {
+    for (const [index, game] of [...catalog, { id: 'lab', status: 'live' }].entries()) {
       const card = cards.nth(index);
       if (game.status === 'live') {
         await expect(card).toHaveAttribute('href', new RegExp(`/${lang}/${game.id}/$`));
@@ -92,7 +88,6 @@ for (const lang of locales) {
 }
 
 test('an open card leads to its game', async ({ page }) => {
-  test.skip(live.length === 0, 'no game is open yet');
   await page.goto(at('en'));
   await page.locator('#games').getByRole('link', { name: live[0].title.en, exact: true }).click();
   await expect(page).toHaveURL(at('en', live[0].id));
@@ -163,8 +158,7 @@ for (const lang of locales) {
     await expect(page).toHaveURL(`${at(lang)}#games`);
     await expect(page.locator('#games')).toBeInViewport();
 
-    const places = ['about', ...(labIsOpen ? ['lab'] : [])];
-    for (const path of places) {
+    for (const path of ['about', 'lab']) {
       bar = await openBar(page);
       await bar.locator(`a[href$="/${lang}/${path}/"]:visible`).click();
       await expect(page).toHaveURL(at(lang, path));

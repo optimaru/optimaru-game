@@ -274,9 +274,9 @@ A `.wasm` holds more than the engine: the C and C++ libraries that Emscripten li
 
 An engine release changes every par, so it is a change of its own.
 
-1. Set the version, the tag and the commit in `engine/engine.json`, and check out that tag in `.cache/optimaru` (or delete the folder, and the build clones it).
+1. Set the version, the tag and the commit in `engine/engine.json`, and the version in the comments at the top of the files in `engine/src/`. Check out that tag in `.cache/optimaru` (or delete the folder, and the build clones it).
 2. Read the engine's `CHANGELOG.md` for the use cases here. What a wrapper relies on is in the comment at its top.
 3. `npm run engine:build`, then `npm test`. The answers pinned in the tests change; look at each one before you pin the new one.
-4. Update what names the release: `NOTICE`, this page.
+4. Update what names the release: `NOTICE` and the command in `docs/lab-page.md`.
 
 A new Emscripten release goes the same way. It also brings new runtime libraries: take the texts in `engine/licenses/` and in `THIRD-PARTY-LICENSES` from it again.

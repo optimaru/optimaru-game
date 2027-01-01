@@ -5,7 +5,6 @@ import {
   addDays,
   dailyNumber,
   dailySeed,
-  dateOfDaily,
   dateOfIndex,
   dayIndex,
   daysBetween,
@@ -103,7 +102,6 @@ describe('daily boards', () => {
     expect(dailyNumber('2026-12-25')).toBe(2);
     expect(dailyNumber('2027-12-24')).toBe(366);
     expect(dailyNumber('2026-12-23')).toBe(0);
-    for (const number of [1, 2, 8, 100, 1000]) expect(dailyNumber(dateOfDaily(number))).toBe(number);
   });
 
   it('have the seed of their game and date, the same for everyone', () => {

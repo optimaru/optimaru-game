@@ -1,7 +1,6 @@
 // Pick Sides on the built site, played the way visitors play it: with a mouse on the desktop project, with a finger on
 // the phone project. The boards and the numbers they must show come from the game's own model, and optimaru's answer from
 // the engine under Node, which must be the one the page computes.
-import { catalog } from '../../src/games/catalog';
 import type { PickSidesInstance, Side } from '../../src/games/pick-sides/model';
 import {
   LEFT,
@@ -19,11 +18,19 @@ import { names } from '../../src/games/pick-sides/names';
 import { locales } from '../../src/i18n';
 import type { BoardRef } from '../../src/lib/board';
 import { dailyBoard, freeBoard, readBoard } from '../../src/lib/board';
-import { addDays, featuredGame } from '../../src/lib/daily';
 import { levelOf } from '../../src/lib/game';
 import { formatGap, gapTo } from '../../src/lib/scoring';
-import type { ShellParts } from '../../src/lib/testing/e2e';
-import { drag, expect, openGame, parUnderNode, press, restingBox, test } from '../../src/lib/testing/e2e';
+import {
+  drag,
+  expect,
+  featuredDay,
+  openGame,
+  parUnderNode,
+  press,
+  restingBox,
+  shareLine,
+  test,
+} from '../../src/lib/testing/e2e';
 import type { Locator, Page } from '@playwright/test';
 
 const TODAY = '2026-12-26';
@@ -78,10 +85,6 @@ async function send(page: Page, person: number): Promise<void> {
   const row = await restingBox(page, page.locator(`button[data-person="${person}"]`));
   await press(page, { x: row.x + row.width / 2, y: row.y + row.height / 2 });
 }
-
-/** The line of the share text that starts with some words. */
-const line = async (shell: ShellParts, start: string): Promise<string | undefined> =>
-  (await shell.shareText.textContent())?.split('\n').find((text) => text.startsWith(start));
 
 const daily = boardOf(dailyBoard(model, TODAY));
 
@@ -220,7 +223,7 @@ test.describe('with less motion', () => {
     await expect(shell.result).toHaveAttribute('data-outcome', 'tie');
     await expect(page.locator('.ps-chip[data-look="moved"]')).toHaveCount(0);
     await expect(page.locator('.ps-says')).toHaveText('No split does better');
-    expect(await line(shell, 'first try')).toMatch(/0\.0%\s+\u25a0{5}\s+tied optimaru$/);
+    expect(await shareLine(shell, 'first try')).toMatch(/0\.0%\s+\u25a0{5}\s+tied optimaru$/);
 
     // Another go starts with an empty board, and is practice.
     await shell.again.click();
@@ -396,11 +399,7 @@ test.describe('with less motion', () => {
   });
 
   test('the board on the home page is the same board', async ({ page, context }) => {
-    // The home page shows another game every weekday: a day of this one's.
-    const live = catalog.filter((game) => game.status === 'live' && !game.download).map((game) => game.id);
-    test.skip(!live.includes('pick-sides'), 'The game is not live yet.');
-    let day = TODAY;
-    while (featuredGame(day, live) !== 'pick-sides') day = addDays(day, 1);
+    const day = featuredDay('pick-sides', TODAY);
     await context.clock.setSystemTime(new Date(`${day}T10:00:00`));
     const { first, points } = boardOf(dailyBoard(model, day));
 

@@ -4,6 +4,7 @@
 // HTML for readers and search engines. The page's <h1> comes with the board; until the script runs, and where
 // none runs, it is in the skeleton. A game that is registered but still 'soon' has its page on the dev server
 // only, so it can be built before it opens.
+import engine from '../../../engine/engine.json';
 import ExternalLink from '@/components/ExternalLink.astro';
 import type { GameId } from '@/games/catalog';
 import { catalog, catalogEntry } from '@/games/catalog';
@@ -53,7 +54,7 @@ const t = {
 const useCase = moduleUseCase[model.module as keyof typeof moduleUseCase];
 const docs = useCase
   ? { href: `https://developers.optimaru.com/docs/python/${useCase}/?lang=${lang}`, label: t.useCase }
-  : { href: 'https://github.com/optimaru/optimaru/blob/v0.20.0/docs/extending.md', label: t.ownModel };
+  : { href: `https://github.com/optimaru/optimaru/blob/${engine.optimaru.tag}/docs/extending.md`, label: t.ownModel };
 ---
 
 <Base lang={lang} title={`${entry.title[lang]}: ${entry.problem[lang]}`} description={entry.pitch[lang]} path={id}>

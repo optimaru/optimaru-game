@@ -87,11 +87,6 @@ export function rankName(gap: Pick<Gap, 'rank' | 'outcome'>, lang: Lang): string
   return rankWords[gap.rank][lang];
 }
 
-/** The better of two ranks; 0 means "no rank yet". */
-export function bestRank(a: Rank | 0, b: Rank | 0): Rank | 0 {
-  return a >= b ? a : b;
-}
-
 /** True when `value` is at least as good as `other`. */
 export function atLeastAsGood(value: number, other: number, better: Better): boolean {
   return better === 'lower' ? value <= other : value >= other;

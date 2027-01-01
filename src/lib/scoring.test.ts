@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   atLeastAsGood,
   bestIndex,
-  bestRank,
   formatGap,
   formatPercent,
   gapTo,
@@ -93,12 +92,6 @@ describe('ranks', () => {
     expect(rankName({ rank: 5, outcome: 'tie' }, 'en')).toBe('Tied optimaru');
     expect(rankName({ rank: 5, outcome: 'beat' }, 'en')).toBe("Beat optimaru's answer");
     expect(rankName({ rank: 3, outcome: 'behind' }, 'ko')).toBe('5% 이내');
-  });
-
-  it('keep the better one', () => {
-    expect(bestRank(0, 3)).toBe(3);
-    expect(bestRank(4, 3)).toBe(4);
-    expect(bestRank(0, 0)).toBe(0);
   });
 });
 

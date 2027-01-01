@@ -329,15 +329,6 @@ export const defaultTuning: Tuning = {
   rounds: 250,
 };
 
-/** The same day without a promise: everybody may be served at any time. */
-export function relaxed(instance: DispatchInstance): DispatchInstance {
-  return {
-    ...instance,
-    ready: instance.ready.map(() => instance.open),
-    due: instance.due.map(() => instance.close),
-  };
-}
-
 /** A plan that is a little longer than it has to be: single orders moved to another place at random. */
 function detour(instance: DispatchInstance, short: Found, rng: Rng, percent: number): Routes {
   let routes = short.routes.map((route) => (rng.chance(0.5) ? [...route] : [...route].reverse()));

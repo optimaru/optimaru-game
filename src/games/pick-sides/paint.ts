@@ -1,20 +1,10 @@
 // The finished board as a picture, for the result card: what Board.tsx shows once the attempt is over, drawn on a canvas
 // from the same scene and the same geometry.
 import { catalogEntry } from '@/games/catalog';
+import type { Curve, Point } from '@/lib/geometry';
+import { pathOf } from '@/lib/geometry';
 import type { BoardPicture } from '@/ui/game';
-import type { Curve, Point } from './geometry';
-import {
-  SIGN_SHAPE,
-  bulgesOf,
-  curveOf,
-  endsOf,
-  layoutBoard,
-  pathOf,
-  placeSigns,
-  placeX,
-  rowY,
-  thickness,
-} from './geometry';
+import { SIGN_SHAPE, bulgesOf, curveOf, endsOf, layoutBoard, placeSigns, placeX, rowY, thickness } from './geometry';
 import type { PickSidesAnswer, PickSidesInstance } from './model';
 import { WAITING } from './model';
 import { names } from './names';

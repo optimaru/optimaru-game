@@ -7,23 +7,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import type { Lang } from '@/i18n';
+import type { Curve, Point } from '@/lib/geometry';
+import { pathOf } from '@/lib/geometry';
 import type { BoardProps } from '@/ui/game';
-import type { BoardLayout, Curve, Point } from './geometry';
-import {
-  SIGN_SHAPE,
-  bulgesOf,
-  curveOf,
-  endsOf,
-  layoutBoard,
-  pathOf,
-  placeSigns,
-  placeX,
-  rowY,
-  thickness,
-} from './geometry';
+import { useGlide, useSize } from '@/ui/hooks';
+import type { BoardLayout } from './geometry';
+import { SIGN_SHAPE, bulgesOf, curveOf, endsOf, layoutBoard, placeSigns, placeX, rowY, thickness } from './geometry';
 import type { PickSidesAnswer, PickSidesInstance, Rivalry, Side, Team } from './model';
 import { LEFT, RIGHT, WAITING, isPeak, pointsApart, strengthOf, switchGain, switched } from './model';
-import { useGlide, useSize } from './motion';
 import { names } from './names';
 import type { LineLook } from './scene';
 import { endScene, fillScene, placeOf, playScene, sidesOf, stripOf } from './scene';

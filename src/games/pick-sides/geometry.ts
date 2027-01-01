@@ -5,6 +5,8 @@
 // A person has a place from -1 (left team) over 0 (undecided) to 1 (right team), and the places in between are what a
 // switch goes through. So a rivalry is one curve at every moment: it crosses the middle when its two people are apart,
 // it bulges out on their own side when they are together, and it swings from one to the other.
+import type { Curve, Point } from '@/lib/geometry';
+import { pointOn } from '@/lib/geometry';
 import type { PickSidesInstance, Rivalry } from './model';
 
 export interface BoardLayout {
@@ -66,14 +68,6 @@ export function placeX(layout: BoardLayout, place: number): number {
 export function thickness(layout: BoardLayout, strength: number): number {
   return (strength * 1.35 - 0.1) * between(0.85, layout.row / 34, 1.2);
 }
-
-export interface Point {
-  x: number;
-  y: number;
-}
-
-/** A cubic curve: from, two controls, to. */
-export type Curve = readonly [Point, Point, Point, Point];
 
 /**
  * Where on the edges of its two chips each rivalry ends, from -0.5 (top) to 0.5: the lines of a person lie beside each
@@ -145,18 +139,6 @@ export function curveOf(
   // A curve reaches 3/4 of the way to its controls.
   const pull = apart * 0.45 * Math.abs(to.x - from.x) + ((1 - apart) * layout.reach * bulge) / 0.75;
   return [from, { x: from.x + wayA * pull, y: from.y }, { x: to.x + wayB * pull, y: to.y }, to];
-}
-
-export function pathOf([from, c1, c2, to]: Curve): string {
-  const n = (value: number): string => value.toFixed(1);
-  return `M${n(from.x)} ${n(from.y)}C${n(c1.x)} ${n(c1.y)} ${n(c2.x)} ${n(c2.y)} ${n(to.x)} ${n(to.y)}`;
-}
-
-export function pointOn([from, c1, c2, to]: Curve, t: number): Point {
-  const u = 1 - t;
-  const mix = (p0: number, p1: number, p2: number, p3: number): number =>
-    u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
-  return { x: mix(from.x, c1.x, c2.x, to.x), y: mix(from.y, c1.y, c2.y, to.y) };
 }
 
 /** Where along its arc a sign may stand: the middle first, then further and further towards the ends. */

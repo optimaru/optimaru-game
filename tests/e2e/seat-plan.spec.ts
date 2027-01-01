@@ -9,11 +9,19 @@ import { isStuck, swapChange, swapped, turns, walking } from '../../src/games/se
 import { locales } from '../../src/i18n';
 import type { BoardRef } from '../../src/lib/board';
 import { dailyBoard, freeBoard, readBoard } from '../../src/lib/board';
-import { addDays, featuredGame } from '../../src/lib/daily';
 import { levelOf } from '../../src/lib/game';
 import { formatGap, gapTo } from '../../src/lib/scoring';
-import type { ShellParts } from '../../src/lib/testing/e2e';
-import { drag, expect, openGame, parUnderNode, press, restingBox, test } from '../../src/lib/testing/e2e';
+import {
+  drag,
+  expect,
+  featuredDay,
+  openGame,
+  parUnderNode,
+  press,
+  restingBox,
+  shareLine,
+  test,
+} from '../../src/lib/testing/e2e';
 import type { Page } from '@playwright/test';
 
 const TODAY = '2026-12-26';
@@ -58,10 +66,6 @@ const seated = (page: Page): Promise<(string | null)[]> =>
 function namesIn(instance: SeatPlanInstance, rooms: readonly number[], lang: 'en' | 'ko' = 'en'): string[] {
   return instance.teams.map((_, index) => names[lang][instance.teams[rooms.indexOf(index)]!]!);
 }
-
-/** The line of the share text that starts with some words. */
-const line = async (shell: ShellParts, start: string): Promise<string | undefined> =>
-  (await shell.shareText.textContent())?.split('\n').find((text) => text.startsWith(start));
 
 /** The swap that saves the most. */
 function bestSwap(instance: SeatPlanInstance, rooms: readonly number[]): { a: number; b: number; change: number } {
@@ -357,7 +361,7 @@ test.describe('with less motion', () => {
     await expect(shell.result).toHaveAttribute('data-outcome', 'tie');
     await expect(shell.reveal).toHaveCount(0);
     await expect(shell.board).toContainText('The same plan \u00b7 No plan is shorter');
-    expect(await line(shell, 'first try')).toMatch(/0\.0%\s+\u25a0{5}\s+tied optimaru$/);
+    expect(await shareLine(shell, 'first try')).toMatch(/0\.0%\s+\u25a0{5}\s+tied optimaru$/);
 
     // The way on is there as soon as the site has that page, and not before.
     const open = catalog.some((game) => game.id === 'shop-floor' && game.status === 'live');
@@ -503,11 +507,7 @@ test.describe('with less motion', () => {
   });
 
   test('the board on the home page is the same board', async ({ page, context }) => {
-    // The home page shows another game every day: a day of Seat Plan's, if it is open.
-    const live = catalog.filter((game) => game.status === 'live' && !game.download).map((game) => game.id);
-    test.skip(!live.includes('seat-plan'), 'Seat Plan is not open yet.');
-    let day = TODAY;
-    while (featuredGame(day, live) !== 'seat-plan') day = addDays(day, 1);
+    const day = featuredDay('seat-plan', TODAY);
     await context.clock.setSystemTime(new Date(`${day}T10:00:00`));
     const { instance, metres } = boardOf(dailyBoard(model, day));
     const plan = inOrder(instance);

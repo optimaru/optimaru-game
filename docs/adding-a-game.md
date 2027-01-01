@@ -243,7 +243,7 @@ say(words.saidMove(changeText(words, lang, loopLength(instance, order), loopLeng
 | Window of 1280 x 800 | 610 px |
 | Home page, which ignores both settings | from 306 x 248 px (small phone) to 469 x 492 px (tablet) |
 
-Fit the board into whatever box it gets, in units of the box or measured with a `ResizeObserver`, never in fixed pixels. What sticks out is cut off.
+Fit the board into whatever box it gets, in units of the box or measured with `useSize` from `src/ui/hooks.ts`, never in fixed pixels. What sticks out is cut off.
 
 ### Colours
 
@@ -348,7 +348,7 @@ Random answers have to reach every corner of the scorer, penalties included. The
 
 ## The end-to-end test
 
-`tests/e2e/<id>.spec.ts` plays the built site as a visitor does. `src/lib/testing/e2e.ts` has the shared parts: a `test` that knows the day and fails on any console error, `openGame`, `press` and `drag` (a finger on the phone project, a mouse on the desktop one), `findMap` for a route map, and `parUnderNode`, the answer the page has to show.
+`tests/e2e/<id>.spec.ts` plays the built site as a visitor does. `src/lib/testing/e2e.ts` has the shared parts: a `test` that knows the day and fails on any console error, `openGame`, `press` and `drag` (a finger on the phone project, a mouse on the desktop one), `findMap` for a route map, `shareLine` for a line of the share text, `featuredDay` for a day with the game on the home page, and `parUnderNode` for the answer the page has to show.
 
 ```ts tests/e2e/round-trip.spec.ts
 test('a tie ends the board by itself', async ({ page }) => {

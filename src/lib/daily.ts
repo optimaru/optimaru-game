@@ -84,11 +84,6 @@ export function dailyNumber(date: DateKey): number {
   return daysBetween(DAILY_EPOCH, date) + 1;
 }
 
-/** The date of board #n. */
-export function dateOfDaily(number: number): DateKey {
-  return addDays(DAILY_EPOCH, number - 1);
-}
-
 /** The seed of a game's board of a day. The same for everyone whose calendar shows that date. */
 export function dailySeed(game: GameId, date: DateKey): string {
   return `${game}:${date}`;

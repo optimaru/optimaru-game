@@ -30,8 +30,6 @@ export interface City {
 export const ground: MapGround = { water: data.water, green: data.green, roads: data.roads };
 /** The packed roads: public/osrm/<network>.roads. */
 export const network = { name: 'gangnam', version: data.roadsFile.sha256 };
-/** The day of the map. */
-export const mapDate = data.date;
 
 const [west, south, east, north] = data.board.map((v) => v / 1e6) as [number, number, number, number];
 

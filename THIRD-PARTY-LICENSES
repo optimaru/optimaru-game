@@ -406,7 +406,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------------
 CodeMirror
-  Packages: codemirror, @codemirror/autocomplete, @codemirror/commands,
+  Packages: @codemirror/autocomplete, @codemirror/commands,
             @codemirror/lang-javascript, @codemirror/lang-python,
             @codemirror/language, @codemirror/lint, @codemirror/search,
             @codemirror/state, @codemirror/streamparser, @codemirror/view,
@@ -422,7 +422,7 @@ CodeMirror
 MIT License
 
 Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
-  (codemirror, @codemirror/autocomplete, @codemirror/commands,
+  (@codemirror/autocomplete, @codemirror/commands,
    @codemirror/lang-javascript, @codemirror/lang-python, @codemirror/language,
    @codemirror/lint, @codemirror/search, @codemirror/state,
    @codemirror/streamparser, @codemirror/view)

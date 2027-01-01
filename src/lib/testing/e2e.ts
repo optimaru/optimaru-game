@@ -11,6 +11,10 @@
 //   });
 import { expect, test as base } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
+import type { GameId } from '@/games/catalog';
+import { catalog } from '@/games/catalog';
+import type { DateKey } from '@/lib/daily';
+import { addDays, featuredGame } from '@/lib/daily';
 import { parUnderNode } from '@/lib/testing/par';
 import { layoutMap } from '@/ui/routeMapPaint';
 import type { MapNode } from '@/ui/routeMapPaint';
@@ -141,6 +145,20 @@ export async function openGame(page: Page, address: string): Promise<ShellParts>
   await expect(shell.status).toBeVisible();
   await expect(shell.name).not.toHaveText('');
   return shell;
+}
+
+/** The line of the share text that starts with some words. */
+export async function shareLine(shell: ShellParts, start: string): Promise<string | undefined> {
+  return (await shell.shareText.textContent())?.split('\n').find((text) => text.startsWith(start));
+}
+
+/** The first day from `from` on that has this game on the home page, where the live games take turns. */
+export function featuredDay(id: GameId, from: DateKey): DateKey {
+  const live = catalog.filter((game) => game.status === 'live' && !game.download).map((game) => game.id);
+  expect(live).toContain(id);
+  let day = from;
+  while (featuredGame(day, live) !== id) day = addDays(day, 1);
+  return day;
 }
 
 export interface PagePoint {

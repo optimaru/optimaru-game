@@ -2,9 +2,10 @@
 //
 // This file says what is drawn. What hands do with it (taps, drags, keys) is in useHands.ts, where everything stands in
 // layout.ts, and the truck itself in TruckView.tsx.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import type { BoardProps } from '@/ui/game';
+import { useSize } from '@/ui/hooks';
 import type { Box, Load } from './floor';
 import { cellsLoaded, countCells, emptyCells, hasRoom, holesOf, isPacked, placeOf, reachOf, takenBy } from './floor';
 import type { PlayLayout, Rect } from './layout';
@@ -49,25 +50,6 @@ function onlyOn(boxes: readonly Box[], ones: readonly Load[], others: readonly L
     else count.set(size, left - 1);
   }
   return only;
-}
-
-function useSize(root: RefObject<HTMLElement | null>): { width: number; height: number } | null {
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  useLayoutEffect(() => {
-    const element = root.current;
-    if (!element) return;
-    const measure = (): void => {
-      const { clientWidth: width, clientHeight: height } = element;
-      if (width > 0 && height > 0) {
-        setSize((old) => (old && old.width === width && old.height === height ? old : { width, height }));
-      }
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [root]);
-  return size;
 }
 
 interface Loading {
