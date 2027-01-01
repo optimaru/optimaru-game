@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Compiles the query side of OSRM, pinned in osrm/osrm.json, to WebAssembly: public/osrm/osrm.mjs, osrm.wasm and
-// osrm.json (what they were built from). docs/road-map.md explains what is left out and why.
+// osrm.json (what they were built from). docs/osrm.md explains what is left out and why.
 //
 //   node osrm/build.mjs            build (downloads the pinned sources into .cache/osrm-build the first time)
 //   node osrm/build.mjs --check    verify, without a compiler, that the committed files belong to the sources here

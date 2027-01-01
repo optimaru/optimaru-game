@@ -5,6 +5,7 @@
 // each of the others would change, the second swaps. Dragging a team onto another does the same in one go.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
+import { signed } from '@/lib/format';
 import type { Curve, Point } from '@/lib/geometry';
 import { pathOf } from '@/lib/geometry';
 import type { BoardProps } from '@/ui/game';
@@ -16,7 +17,7 @@ import type { SeatPlanAnswer, SeatPlanInstance, Walk } from './plan';
 import { COLUMNS, METRES, isStuck, roomsApart, swapChange, swapped, walking } from './plan';
 import type { EndScene, FillScene, Scene } from './scene';
 import { endScene, fillScene, sceneOf, shareOf, times, verdictOf } from './scene';
-import { boardText, signed } from './words';
+import { boardText } from './words';
 import './board.css';
 
 /** How far a pointer moves before it drags. */

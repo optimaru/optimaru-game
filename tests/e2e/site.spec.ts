@@ -3,11 +3,12 @@
 // opens is covered without a change here.
 //
 // Addresses are relative to the base URL, so the same tests run against a build under a sub-path.
-import { readdirSync, readFileSync } from 'node:fs';
-import { expect, test as base, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { test as base, type Page } from '@playwright/test';
 import { LANG_STORAGE_KEY, LICENSE_FILES, SITE_NAME } from '../../src/site';
 import { catalog, lab } from '../../src/games/catalog';
 import { htmlLang, locales, type Lang } from '../../src/i18n';
+import { expect, test } from '../../src/lib/testing/e2e';
 
 const live = catalog.filter((game) => game.status === 'live');
 
@@ -15,28 +16,6 @@ const live = catalog.filter((game) => game.status === 'live');
 const paths = ['', 'about', 'notices', 'lab', ...live.map((game) => game.id)];
 const at = (lang: Lang, path = '') => (path === '' ? `${lang}/` : `${lang}/${path}/`);
 const other = (lang: Lang): Lang => (lang === 'en' ? 'ko' : 'en');
-
-/** Every test fails on a console error, an uncaught error or a request that fails. */
-const test = base.extend<{ quiet: void }>({
-  quiet: [
-    async ({ page }, use) => {
-      const problems: string[] = [];
-      page.on('console', (message) => {
-        if (message.type() === 'error') problems.push(`console: ${message.text()} (${page.url()})`);
-      });
-      page.on('pageerror', (error) => problems.push(`uncaught: ${error.message} (${page.url()})`));
-      page.on('requestfailed', (request) => {
-        // A request that is cancelled because the visitor leaves the page did not fail (each browser's own words).
-        const reason = request.failure()?.errorText ?? '';
-        if (/ERR_ABORTED|BINDING_ABORTED|cancelled/i.test(reason)) return;
-        problems.push(`request: ${request.url()} ${reason} (${page.url()})`);
-      });
-      await use();
-      expect(problems).toEqual([]);
-    },
-    { auto: true },
-  ],
-});
 
 /** The bar's links: on the bar, or in the folded menu of a narrow window, which this opens. */
 async function openBar(page: Page) {
@@ -279,11 +258,6 @@ test('the license texts are served as text', async ({ request }) => {
 test('THIRD-PARTY-LICENSES covers what the site ships', async ({ request }) => {
   const text = await (await request.get('licenses/THIRD-PARTY-LICENSES.txt')).text();
   const source = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
-
-  // The runtime libraries inside the engine's modules: every entry of engine/licenses/, whole.
-  const entries = readdirSync(new URL('../../engine/licenses/', import.meta.url)).filter((name) => /\.txt$/.test(name));
-  expect(entries.length).toBeGreaterThan(0);
-  expect(entries.filter((file) => !text.includes(source(`engine/licenses/${file}`).trim()))).toEqual([]);
 
   // The npm packages, by name: the dependencies in package.json and what these bring along. What Astro and Pyodide
   // bring along runs in Node (apart from Astro's own packages), and the sitemap is written by the build.

@@ -1,5 +1,5 @@
 // Gangnam as the game sees it: its public places, how long each drive between two of them takes, and the shape of the
-// way on the board. All of it is asked of OSRM once, when the game is opened (docs/road-map.md).
+// way on the board. All of it is asked of OSRM once, when the game is opened (docs/osrm.md).
 import type { Text } from '@/i18n';
 import type { Point } from '@/lib/geometry';
 import type { Places, Roads } from '@/lib/roads/open';

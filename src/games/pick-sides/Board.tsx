@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import type { Lang } from '@/i18n';
+import { signed } from '@/lib/format';
 import type { Curve, Point } from '@/lib/geometry';
 import { pathOf } from '@/lib/geometry';
 import type { BoardProps } from '@/ui/game';
@@ -18,7 +19,7 @@ import { LEFT, RIGHT, WAITING, isPeak, pointsApart, strengthOf, switchGain, swit
 import { names } from './names';
 import type { LineLook } from './scene';
 import { endScene, fillScene, placeOf, playScene, sidesOf, stripOf } from './scene';
-import { boardText, change } from './words';
+import { boardText } from './words';
 import './board.css';
 
 const TEAMS: readonly Team[] = [LEFT, RIGHT];
@@ -73,7 +74,7 @@ function Lines({
         >
           <rect x={-wide} y={-high} width={2 * wide} height={2 * high} rx={high} />
           <text fontSize={high * 1.45} dy="0.36em">
-            {change(-strength)}
+            {signed(-strength)}
           </text>
         </g>
       ))}
@@ -169,7 +170,7 @@ export default function Board({
     const next = switched(side, person);
     setLast(person);
     commit({ side: next });
-    const said = t.saidSwitched(nameOf(person), change(gain));
+    const said = t.saidSwitched(nameOf(person), signed(gain));
     say(isPeak(instance, next) ? `${said} ${t.saidPeak}` : said);
   };
 
@@ -322,7 +323,7 @@ export default function Board({
         {TEAMS.map((team) => (
           <span key={team} className="ps-team" data-side={sideName(team)}>
             {t.team[team]}
-            {strip.lost[team] > 0 && <b className="ps-lost">{change(-strip.lost[team])}</b>}
+            {strip.lost[team] > 0 && <b className="ps-lost">{signed(-strip.lost[team])}</b>}
           </span>
         ))}
         <span className="ps-says" data-asks={asked !== null || undefined} role={locked ? undefined : 'status'}>

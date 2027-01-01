@@ -3,7 +3,7 @@ import { dailySeed } from '@/lib/daily';
 import { levelOf } from '@/lib/game';
 import { createRng, hash32 } from '@/lib/rng';
 import { ExactSolver } from './exact';
-import { drawCompany, lossPercent, measureIfWorthPlaying, obviousWeek } from './generate';
+import { drawCompany, measureIfWorthPlaying, obviousWeek } from './generate';
 import { model } from './model';
 import type { WholeWorksAnswer, WholeWorksInstance } from './week';
 import { bookWeek } from './week';
@@ -12,6 +12,8 @@ const daily = levelOf(model, model.dailyLevel);
 const boardOf = (seed: string, id: string): WholeWorksInstance => model.generate(seed, levelOf(model, id));
 const ordersOf = (instance: WholeWorksInstance) =>
   instance.orders.map(({ colour, region, boxes, due }) => [colour, region, boxes, due]);
+/** How much more than `best` a week costs, in percent of `best`. */
+const lossPercent = (total: number, best: number): number => ((total - best) * 100) / best;
 
 describe('the generator', () => {
   // Written out, not snapshots: a snapshot update must never be able to change a puzzle that people have played.

@@ -9,7 +9,7 @@
     "version": "7.0.5",
     "revision": "8a4769663e53a3b44b1da03809cb079b45e032a4"
   },
-  "inputHash": "df02d85b521386da9ee0dd5f53d60afe77efc5545520189cbff60c88be6a1b72",
+  "inputHash": "919faa975624a109b1d4776e30c5060cf7bc89a02a5fe5a29cf304879556bc8e",
   "flags": {
     "compile": [
       "-std=c++17",
@@ -50,9 +50,7 @@
       "common.hpp",
       "ext/optimaru/ext/run.hpp"
     ],
-    "engine": [
-      "optimaru/knapsack/cpp/ks/score/calculation/score_calculator.cpp"
-    ]
+    "engine": []
   },
   "runtimeLibraries": [
     "libc",
@@ -69,14 +67,14 @@
     "works.mjs": {
       "bytes": 29278,
       "gzip": 8684,
-      "brotli": 7906,
-      "sha256": "cc85910d0a7da94c1b0eda0cd643382c4da5113f2b0560827c1cde8aebc635d7"
+      "brotli": 7915,
+      "sha256": "6b2d4d12444bc1f5b6e090a8045135316d86aa56579f68d32babbbb13e70af5c"
     },
     "works.wasm": {
       "bytes": 258525,
-      "gzip": 104805,
-      "brotli": 86545,
-      "sha256": "9b03b10e46c6a2e230008101abeb68dcff004ba7fde2ca824e800d8c22a4c881"
+      "gzip": 104797,
+      "brotli": 86415,
+      "sha256": "5ab244a92e532d79d4a40fa6b8b0c89192e4e13ed5868f4f07bb7f39118a117f"
     }
   }
 }

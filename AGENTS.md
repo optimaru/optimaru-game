@@ -2,7 +2,7 @@
 
 optimaru play is a static website of small optimization games. Each game makes a puzzle from a seed, the visitor solves it by hand, and the [optimaru](https://github.com/optimaru/optimaru) engine, compiled to WebAssembly, solves the same puzzle in the visitor's browser. The Lab page runs the engine, or a visitor's own JavaScript or Python solver, on public VRPTW benchmark instances. Nothing runs on a server: `dist/` is the whole site.
 
-Read `README.md` for the layout and the commands, `docs/engine.md` before touching `engine/`, `docs/road-map.md` before touching `osrm/`, `docs/adding-a-game.md` before adding or changing a game, and the `docs/lab-*.md` guides before touching `src/lab/`.
+Read `README.md` for the layout and the commands, `docs/engine.md` before touching `engine/`, `docs/osrm.md` before touching `osrm/`, `docs/adding-a-game.md` before adding or changing a game, and the `docs/lab-*.md` guides before touching `src/lab/`.
 
 ## Words
 
@@ -31,21 +31,13 @@ Read `README.md` for the layout and the commands, `docs/engine.md` before touchi
 
 ## Layout
 
-- `engine/`: the WebAssembly build. `engine/engine.json` pins the optimaru release and the Emscripten version; `engine/src/<module>.cpp` is one wrapper per engine module; `engine/build.mjs` fetches the pinned source into `.cache/` and writes `public/engine/<module>.mjs`, `.wasm` and `.json`. The build output is committed, so the site builds without Emscripten.
-- `osrm/`: the route planner of Gangnam Run. `osrm/osrm.json` pins OSRM and what it is compiled with; `osrm/build.mjs` writes `public/osrm/osrm.*`; `osrm/map.py` makes the road network and the map from an OpenStreetMap extract. The output is committed. `src/lib/roads/` opens it in the page and under Node.
-- `src/lib/engine/`: `types.ts` is the contract every module and every caller follows; `client.ts` runs a module in a Web Worker; `node.ts` runs the same module in-process for tests.
-- `src/lib/`: what games share and no React: seeded random numbers, the daily puzzle, local storage, scoring and ranks, share text, paths.
-- `src/ui/`: React components games share (the game shell, the result card, the route map).
+`README.md`, "Where things are", lists the folders. What it does not say:
+
+- `engine/`: `engine/engine.json` pins the optimaru release and the Emscripten version; `engine/src/<module>.cpp` is one wrapper per engine module; `engine/build.mjs` fetches the pinned source into `.cache/` and writes `public/engine/<module>.mjs`, `.wasm` and `.json`. The build output is committed, so the site builds without Emscripten.
+- `osrm/`: `osrm/osrm.json` pins OSRM and what it is compiled with; `osrm/build.mjs` writes `public/osrm/osrm.*`; `osrm/map.py` makes the road network and the map from an OpenStreetMap extract. The output is committed. `src/lib/roads/` opens it in the page and under Node.
+- `src/lib/` holds no React. In `src/lib/engine/`, `types.ts` is the contract every module and every caller follows; `client.ts` runs a module in a Web Worker; `node.ts` runs the same module in-process for tests.
 - `src/games/catalog.ts` lists the games; `src/games/<id>/` holds one game: its model (generator, `evaluate`, engine mapping), its board component, its text and its tests.
-- `src/lab/`: the VRPTW Lab (instance parsers, per-set scoring rules, the solver sandbox, its page component).
-- `src/site.ts` holds the site's name and the few constants pages, scripts and tests share; `src/i18n.ts` the languages.
-- `src/layouts/` and `src/components/`: the frame around every page (head, bar, footer, language menu).
-- `src/pages/[lang]/`: the pages, in English and Korean: `/<lang>/`, `/<lang>/<game>/`, `/<lang>/lab/`, `/<lang>/about/`, `/<lang>/notices/`. `/` redirects to the visitor's language.
-- `src/styles/tokens.css` holds every colour, size and space; `src/styles/global.css` the shared classes.
-- `integrations/`: two steps of the Astro build for the Lab: one serves its Python runtime, one keeps local XTW files out of `dist/`.
-- `scripts/`: the command-line tools (benchmark files, best-known values, the preview images, measuring the Lab's engine runs), with their tests.
-- `docs/`: the guides.
-- `tests/e2e/`: Playwright tests against the built site.
+- `src/pages/[lang]/` holds the pages: `/<lang>/`, `/<lang>/<game>/`, `/<lang>/lab/`, `/<lang>/about/`, `/<lang>/notices/`. `/` redirects to the visitor's language.
 
 ## Design
 
@@ -59,8 +51,8 @@ Read `README.md` for the layout and the commands, `docs/engine.md` before touchi
 
 - Before finishing: `npm run lint`, `npm run format:check` (`npm run format` fixes), `npm run check` (types), `npm test` (unit tests, including the engine under Node), `npm run build`, and `npm run test:e2e` when a page or a game changed.
 - A change to `engine/src/` or `engine/engine.json` rebuilds the modules (`npm run engine:build`, needs the Emscripten version in `engine/engine.json`) and commits the new `public/engine/` files in the same change. `npm test` fails when the committed modules do not match the wrappers' recorded hashes.
-- A change to `osrm/src/`, `osrm/shim/`, `osrm/osrm.json` or the flags in `osrm/build.mjs` rebuilds the route planner (`npm run osrm:build`) in the same change; `npm test` checks that too. A new map changes every board of Gangnam Run (`docs/road-map.md`).
+- A change to `osrm/src/`, `osrm/shim/`, `osrm/osrm.json` or the flags in `osrm/build.mjs` rebuilds the route planner (`npm run osrm:build`) in the same change; `npm test` checks that too. A new map changes every board of Gangnam Run (`docs/osrm.md`).
 - Generators are pinned by tests: a change that would alter an existing daily puzzle needs a deliberate update of the pinned values.
-- Keep docs in sync with code in the same change: `README.md`, `docs/engine.md`, `docs/road-map.md`, `docs/adding-a-game.md`, the `docs/lab-*.md` guides, and this file when it states something the change alters.
+- Keep docs in sync with code in the same change: `README.md`, `docs/engine.md`, `docs/osrm.md`, `docs/adding-a-game.md`, the `docs/lab-*.md` guides, and this file when it states something the change alters.
 - Never change `engine/engine.json` to another optimaru release as a side effect: an engine bump changes every par and is its own change.
-- Deploying and making the repository or the site public are the owner's.
+- Deploying is the owner's.

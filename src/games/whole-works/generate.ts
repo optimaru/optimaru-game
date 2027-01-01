@@ -41,11 +41,6 @@ export const LATE_COST = 3;
 const TRIES = 200;
 const REDRAWS = 1000;
 
-/** How much more than `best` a week costs, in percent of `best`. */
-export function lossPercent(total: number, best: number): number {
-  return ((total - best) * 100) / best;
-}
-
 function within(total: number, best: number, [low, high]: readonly [number, number]): boolean {
   const loss = (total - best) * 100;
   return loss >= low * best && loss <= high * best;

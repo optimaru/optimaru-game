@@ -50,11 +50,6 @@ export interface BoardText {
   saidStuck: string;
 }
 
-/** What a swap adds: "+40", "\u221260", "\u00b10". */
-export function signed(change: number): string {
-  return change > 0 ? `+${change}` : change < 0 ? `\u2212${-change}` : '\u00b10';
-}
-
 const lessEn = (change: number): string =>
   change === 0 ? 'the same walking' : `${Math.abs(change)} m ${change < 0 ? 'less' : 'more'}`;
 const lessKo = (change: number): string =>

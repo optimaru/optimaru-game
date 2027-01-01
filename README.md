@@ -28,7 +28,7 @@ The engine uses a fixed seed and step limit for reproducible scores. Its score i
 
 ## Gangnam Run
 
-Opening Gangnam Run downloads about 4 MB. [OSRM](https://github.com/Project-OSRM/osrm-backend) uses [OpenStreetMap](https://www.openstreetmap.org/copyright) data to estimate driving times in the browser. The car must stop on the correct side of the road, so reversing a route can change the time. Estimates exclude traffic. See [Map preparation](docs/road-map.md).
+Opening Gangnam Run downloads about 4 MB. [OSRM](https://github.com/Project-OSRM/osrm-backend) uses [OpenStreetMap](https://www.openstreetmap.org/copyright) data to estimate driving times in the browser. The car must stop on the correct side of the road, so reversing a route can change the time. Estimates exclude traffic. See [Map preparation](docs/osrm.md).
 
 ## The Lab
 
@@ -100,7 +100,7 @@ More to read:
 
 - [docs/adding-a-game.md](docs/adding-a-game.md): how to add a game, with a complete example
 - [docs/engine.md](docs/engine.md): the engine in the browser
-- [docs/road-map.md](docs/road-map.md): the roads of Gangnam Run
+- [docs/osrm.md](docs/osrm.md): the roads of Gangnam Run
 - The Lab: [data and checker](docs/lab-data.md), [engine driver](docs/lab-engine.md), [code runner](docs/lab-code-runner.md), [page](docs/lab-page.md)
 
 ## Static hosting

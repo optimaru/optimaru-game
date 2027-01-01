@@ -2,11 +2,6 @@
 import type { Lang } from '@/i18n';
 import { points } from './text';
 
-/** A gain or a loss: "+3", "\u22122", "\u00b10". */
-export function change(amount: number): string {
-  return amount > 0 ? `+${amount}` : amount < 0 ? `\u2212${-amount}` : '\u00b10';
-}
-
 type People = ReadonlyArray<readonly [name: string, team: number]>;
 
 const teamOf = (people: People, team: number, nobody: string): string =>

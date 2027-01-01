@@ -19,7 +19,8 @@ export interface DispatchLevel extends Level {
   spacing: number;
 }
 
-// Par step limits: see engine.test.ts for how they were chosen.
+// How the par step limits are chosen: docs/adding-a-game.md, "Choosing the par step limit". engine.test.ts compares par
+// with the exact optimum on small boards.
 const levels: readonly DispatchLevel[] = [
   { id: '8', orders: 8, couriers: 2, spacing: 170, parSteps: 5_000, label: { en: '8 orders', ko: '주문 8건' } },
   {

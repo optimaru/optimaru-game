@@ -14,16 +14,27 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import process from 'node:process';
+import { parseArgs } from 'node:util';
 import * as playwright from '@playwright/test';
 import { findInstance } from '../src/lab/data/catalog.ts';
 import { corpusPath } from './corpus.mjs';
 
-const args = process.argv.slice(2);
-const option = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
-const list = (name, fallback) => option(name, fallback).split(',');
-const [address] = args;
-const kind = option('--browser', 'chromium');
-const out = option('--out', '');
+const {
+  values,
+  positionals: [address],
+} = parseArgs({
+  allowPositionals: true,
+  options: {
+    inst: { type: 'string', default: 'XTW-n101' },
+    ms: { type: 'string', default: '1000' },
+    seeds: { type: 'string', default: '1' },
+    browser: { type: 'string', default: 'chromium' },
+    'one-solve': { type: 'boolean' },
+    best: { type: 'boolean' },
+    out: { type: 'string', default: '' },
+  },
+});
+const { browser: kind, out } = values;
 if (!address?.startsWith('http'))
   throw new Error('the address of a dev server comes first, such as http://127.0.0.1:4321');
 
@@ -111,14 +122,14 @@ function say({ known: [routes, distance], unit, objective, end }) {
   return `${end[0]} routes (${signed(end[0] - routes)}), ${way}, best known ${routes}, ${distance / unit}`;
 }
 
-for (const name of list('--inst', 'XTW-n101')) {
+for (const name of values.inst.split(',')) {
   const entry = findInstance(name);
   if (entry === null) throw new Error(`no published instance is called ${name}`);
   const text = readFileSync(corpusPath(entry, 'instance'), 'utf8');
-  const start = args.includes('--best') ? readFileSync(corpusPath(entry, 'solution'), 'utf8') : null;
-  for (const seed of list('--seeds', '1').map(Number)) {
-    for (const ms of list('--ms', '1000').map(Number)) {
-      for (const way of args.includes('--one-solve') ? ['drive', 'one-solve'] : ['drive']) {
+  const start = values.best ? readFileSync(corpusPath(entry, 'solution'), 'utf8') : null;
+  for (const seed of values.seeds.split(',').map(Number)) {
+    for (const ms of values.ms.split(',').map(Number)) {
+      for (const way of values['one-solve'] ? ['drive', 'one-solve'] : ['drive']) {
         if (have.has(keyOf({ browser: kind, way, name, ms, seed }))) continue;
         const result = await page.evaluate(run, { text, start, name, ms, seed, way });
         const load = Math.round(loadavg()[0]);

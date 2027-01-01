@@ -21,6 +21,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { XTW_LOCAL_DIRECTORY, catalogSet, findInstance, instanceLinks } from '../src/lab/data/catalog.ts';
 import { parseInstance } from '../src/lab/instance.ts';
 import { createFetcher } from './polite.mjs';
@@ -94,26 +95,17 @@ export async function fetchInstances({ entries, directory, get, force = false, l
   return summary;
 }
 
-function parseArguments(args) {
-  const options = { force: false, pauseMs: 1500, directory: path.join(ROOT, 'public', XTW_LOCAL_DIRECTORY), names: [] };
-  for (let i = 0; i < args.length; i++) {
-    const argument = args[i];
-    if (argument === '--force') options.force = true;
-    else if (argument === '--pause') {
-      options.pauseMs = Number(args[++i]);
-      if (!Number.isFinite(options.pauseMs) || options.pauseMs < 0) throw new Error('--pause takes milliseconds');
-    } else if (argument === '--to') {
-      const folder = args[++i];
-      if (!folder) throw new Error('--to takes a folder');
-      options.directory = path.resolve(folder);
-    } else if (argument.startsWith('-')) throw new Error(`unknown option ${argument}`);
-    else options.names.push(argument);
-  }
-  return options;
-}
-
 async function main() {
-  const { names, directory, force, pauseMs } = parseArguments(process.argv.slice(2));
+  const { values, positionals: names } = parseArgs({
+    allowPositionals: true,
+    options: {
+      force: { type: 'boolean' },
+      pause: { type: 'string', default: '1500' },
+      to: { type: 'string', default: path.join(ROOT, 'public', XTW_LOCAL_DIRECTORY) },
+    },
+  });
+  if (values.to === '') throw new Error('--to takes a folder');
+  const directory = path.resolve(values.to);
   const entries =
     names.length === 0
       ? catalogSet('xtw').instances
@@ -122,12 +114,12 @@ async function main() {
           if (entry?.set !== 'xtw') throw new Error(`${name} is no XTW instance`);
           return entry;
         });
-  const fetcher = createFetcher({ pauseMs });
+  const fetcher = createFetcher({ pauseMs: Number(values.pause) });
   const { fetched, present, failed, notTried, bytes } = await fetchInstances({
     entries,
     directory,
     get: (url) => fetcher.get(url),
-    force,
+    force: values.force,
     log: (line) => console.log(`  ${line}`),
   });
   console.log(`${path.relative(process.cwd(), directory) || '.'}: ${entries.length} instances asked for`);

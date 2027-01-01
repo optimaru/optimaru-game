@@ -14,6 +14,8 @@ export function sleep(ms) {
  * of the next. Resolves with the body as text; rejects with an Error that names the URL and the status.
  */
 export function createFetcher({ pauseMs = 1500, timeoutMs = 30_000, retries = 2 } = {}) {
+  if (!Number.isFinite(pauseMs) || pauseMs < 0)
+    throw new RangeError('the pause is a number of milliseconds, 0 or more');
   let queue = Promise.resolve();
   let last = 0;
   let requests = 0;
@@ -37,16 +39,18 @@ export function createFetcher({ pauseMs = 1500, timeoutMs = 30_000, retries = 2 
 
   async function get(url) {
     for (let attempt = 0; ; attempt++) {
+      let answer;
       let failure;
       try {
-        const answer = await once(url);
+        answer = await once(url);
+      } catch (error) {
+        failure = error;
+      }
+      if (answer) {
         if (answer.status === 200) return answer;
         failure = new Error(`${url}: HTTP ${answer.status}`);
         // Only an overloaded or rate-limiting server is worth a second try.
         if (answer.status !== 429 && answer.status < 500) throw failure;
-      } catch (error) {
-        failure = error instanceof Error ? error : new Error(String(error));
-        if (/HTTP 4\d\d/.test(failure.message) && !/HTTP 429/.test(failure.message)) throw failure;
       }
       if (attempt >= retries) throw failure;
       await sleep(pauseMs * 2 ** (attempt + 1));

@@ -1,6 +1,7 @@
 // The finished board as a picture, for the result card: what Board.tsx shows once the attempt is over, drawn on a canvas
 // from the same scene and the same geometry.
 import { catalogEntry } from '@/games/catalog';
+import { signed } from '@/lib/format';
 import type { Curve, Point } from '@/lib/geometry';
 import { pathOf } from '@/lib/geometry';
 import type { BoardPicture } from '@/ui/game';
@@ -9,7 +10,7 @@ import type { PickSidesAnswer, PickSidesInstance } from './model';
 import { WAITING } from './model';
 import { names } from './names';
 import { endScene, placeOf, sidesOf, stripOf } from './scene';
-import { boardText, change } from './words';
+import { boardText } from './words';
 
 /** How much of a line shows, by its tone: the same as in board.css. */
 const APART = { plain: 0.45, lit: 1, faint: 0.2 };
@@ -108,7 +109,7 @@ export function paintBoard(
     context.strokeStyle = filled ? palette.board : palette.danger;
     context.lineWidth = filled ? 1.5 : 1.25;
     context.stroke();
-    write(change(-rivalry[2]), at, layout.sign * 1.45, 700, filled ? palette.board : palette.danger, 'center');
+    write(signed(-rivalry[2]), at, layout.sign * 1.45, 700, filled ? palette.board : palette.danger, 'center');
   });
 
   const chip = (person: number, place: number, border: string, fill: string, ink: string, dashed = false): void => {
@@ -142,8 +143,8 @@ export function paintBoard(
   write(t.team[1], { x: layout.width - 10, y }, size, 550, palette.muted, 'right');
   context.font = `550 ${size}px ${palette.font}`;
   const [left, right] = t.team.map((word) => context.measureText(word).width) as [number, number];
-  if (strip.lost[0] > 0) write(change(-strip.lost[0]), { x: 16 + left, y }, size, 650, palette.danger, 'left');
+  if (strip.lost[0] > 0) write(signed(-strip.lost[0]), { x: 16 + left, y }, size, 650, palette.danger, 'left');
   if (strip.lost[1] > 0)
-    write(change(-strip.lost[1]), { x: layout.width - 16 - right, y }, size, 650, palette.danger, 'right');
+    write(signed(-strip.lost[1]), { x: layout.width - 16 - right, y }, size, 650, palette.danger, 'right');
   context.restore();
 }

@@ -152,7 +152,6 @@ describe('the exact method', () => {
           solvable += 1;
           expect(best!.total).toBe(least);
           expect(weeks).toContain(key(best!.answer));
-          expect(solver.all(least).map(key).sort()).toEqual(weeks.sort());
           // Asked for something cheaper, it says there is nothing.
           expect(solver.best(least)).toBeNull();
           expect(solver.best(least + 1)!.total).toBe(least);
@@ -203,7 +202,7 @@ describe('the exact method', () => {
           if (total === Infinity) {
             expect(week).toBeNull();
           } else {
-            expect(week).toMatchObject({ total, own: lowest, ties: plans.length });
+            expect(week!.total).toBe(total);
             expect(bookWeek(instance, week!.answer)).toMatchObject({ total, missing: 0 });
             expect(week!.total).toBeGreaterThanOrEqual(least);
           }

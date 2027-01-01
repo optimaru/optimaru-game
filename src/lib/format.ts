@@ -31,6 +31,11 @@ export function formatCount(value: number, lang: Lang): string {
   return formatNumber(lang, value);
 }
 
+/** A gain or a loss, a whole number: "+3", "\u22122", "\u00b10". */
+export function signed(value: number): string {
+  return value > 0 ? `+${value}` : value < 0 ? `\u2212${-value}` : '\u00b10';
+}
+
 /**
  * How many times longer the player took than the engine, as a round figure for a sentence: 72,000 ms
  * against 38 ms is 1,900. Null when either time is missing or the ratio would say nothing (under 2).

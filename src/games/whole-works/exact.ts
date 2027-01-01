@@ -1,6 +1,6 @@
-// Whole Works, solved exactly: the cheapest week there is, how many weeks cost that little, and the weeks of two
-// departments that plan one after the other. No engine: these are the numbers the engine is measured against, and
-// the generator uses them to tell a board worth playing from a dull one.
+// Whole Works, solved exactly: the cheapest week there is, and the weeks of two departments that plan one after the
+// other. No engine: these are the numbers the engine is measured against, and the generator uses them to tell a board
+// worth playing from a dull one.
 //
 // How it works. A row of a calendar is a set of days, written as a bit mask. For a colour's runs x and a region's
 // trips y, what the orders between the two cost is one number in a table, because every order takes its cheapest
@@ -105,17 +105,8 @@ export interface ExactWeek {
   answer: WholeWorksAnswer;
 }
 
-export interface DepartmentWeek extends ExactWeek {
-  /** What the first department's plan costs by its own books: its switches, and the nights and late days it causes. */
-  own: number;
-  /** How many plans are equally good by those books. The week is the one that turns out best for the whole. */
-  ties: number;
-}
-
 /** The exact method for one company. Building it costs a few tables; every question after that uses them. */
 export class ExactSolver {
-  /** Nodes of the last search, for measurements. */
-  nodes = 0;
   readonly #instance: WholeWorksInstance;
   readonly #days: number;
   readonly #masks: number;
@@ -168,15 +159,8 @@ export class ExactSolver {
    */
   best(below = Infinity, kept?: WholeWorksAnswer): ExactWeek | null {
     let found: Masks | null = null;
-    const total = this.#search(Math.min(below, NONE), false, (week) => (found = week), kept);
+    const total = this.#search(Math.min(below, NONE), (week) => (found = week), kept);
     return found === null ? null : { total, answer: this.#answer(found) };
-  }
-
-  /** Every week that costs exactly `total`, which must be the cost of the cheapest one. */
-  all(total: number): WholeWorksAnswer[] {
-    const weeks: WholeWorksAnswer[] = [];
-    this.#search(total, true, (week) => weeks.push(this.#answer(week)));
-    return weeks;
   }
 
   /**
@@ -189,7 +173,7 @@ export class ExactSolver {
    * that is left: its switches, the nights and the days late. Null when the second finds no week in which every
    * order has a way.
    */
-  departments(first: First): DepartmentWeek | null {
+  departments(first: First): ExactWeek | null {
     const lineFirst = first === 'production';
     const [own, other] = lineFirst ? [this.#line, this.#road] : [this.#road, this.#line];
     const costs = this.#alone(lineFirst);
@@ -199,10 +183,8 @@ export class ExactSolver {
 
     let total = NONE;
     let week: Masks | null = null;
-    let ties = 0;
     const reply = new Array<number>(other.rows).fill(0);
     this.#every(costs, own, least, plan, () => {
-      ties += 1;
       let spent = 0;
       plan.forEach((mask, row) => (spent += own.price[row]! * this.#bits[mask]!));
       const answered = spent + this.#cheapest(this.#given(lineFirst, plan), other, total - spent, reply);
@@ -210,7 +192,7 @@ export class ExactSolver {
       total = answered;
       week = lineFirst ? { runs: [...plan], trips: [...reply] } : { runs: [...reply], trips: [...plan] };
     });
-    return week === null ? null : { total, answer: this.#answer(week), own: least, ties };
+    return week === null ? null : { total, answer: this.#answer(week) };
   }
 
   #answer({ runs, trips }: Masks): WholeWorksAnswer {
@@ -396,10 +378,9 @@ export class ExactSolver {
 
   /**
    * Branch and bound. Reports weeks that cost less than `below`, each cheaper than the one before, and answers the
-   * cost of the last one (or `below`). With `every` it reports all weeks that cost exactly `below` instead. The
-   * switches of `kept` are on in all of them.
+   * cost of the last one (or `below`). The switches of `kept` are on in all of them.
    */
-  #search(below: number, every: boolean, found: (week: Masks) => void, kept?: WholeWorksAnswer): number {
+  #search(below: number, found: (week: Masks) => void, kept?: WholeWorksAnswer): number {
     const masks = this.#masks;
     // Branch over the calendar whose switches weigh more against the room it has.
     const sum = (side: Side): number => side.price.reduce((total, price) => total + price, 0);
@@ -451,25 +432,15 @@ export class ExactSolver {
     }
 
     let best = below;
-    this.nodes = 0;
     const plan = new Array<number>(own.rows).fill(0);
     const reply = new Array<number>(other.rows).fill(0);
-    const report = (): void => {
-      const [first, second] = [[...plan], [...reply]];
-      found(lineFirst ? { runs: first, trips: second } : { runs: second, trips: first });
-    };
     // costs: the other calendar's costs so far, decided rows as they are and undecided ones by their bound.
     const visit = (depth: number, cost: number, used: number, costs: Int32Array): void => {
-      this.nodes += 1;
       if (depth === own.rows) {
-        if (every) {
-          this.#every(costs, other, best - cost, reply, report);
-          return;
-        }
         const answered = this.#cheapest(costs, other, best - cost, reply);
         if (cost + answered >= best) return;
         best = cost + answered;
-        report();
+        found(lineFirst ? { runs: [...plan], trips: [...reply] } : { runs: [...reply], trips: [...plan] });
         return;
       }
       const row = sequence[depth]!;
@@ -499,11 +470,11 @@ export class ExactSolver {
           }
           low += least;
         }
-        if (every ? low <= best : low < best) children.push({ low, mask: x });
+        if (low < best) children.push({ low, mask: x });
       }
       children.sort((a, b) => a.low - b.low || a.mask - b.mask);
       for (const { low, mask } of children) {
-        if (every ? low > best : low >= best) break;
+        if (low >= best) break;
         const next = Int32Array.from(costs);
         for (let j = 0; j < other.rows; j++) {
           const entry = table[row]![j];

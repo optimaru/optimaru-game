@@ -138,7 +138,7 @@ Decide what to measure by playing, then check it on a few hundred seeds of every
 - Fix the number of tries and always return something.
 - Keep it fast, because it runs before the board can be shown. Round Trip takes under a millisecond as a rule and 30 at worst (CPU time under Node).
 
-**A puzzle that needs a download.** `generate` is synchronous. A game that has to download something first gives `prepare()` in its `index.ts`; the page waits for it and says so when it fails. Set `download: true` in the catalog, which keeps the game off the home page. Gangnam Run does this ([road-map.md](road-map.md)); avoid it if you can.
+**A puzzle that needs a download.** `generate` is synchronous. A game that has to download something first gives `prepare()` in its `index.ts`; the page waits for it and says so when it fails. Set `download: true` in the catalog, which keeps the game off the home page. Gangnam Run does this ([osrm.md](osrm.md)); avoid it if you can.
 
 **Pin the boards.** Once a generator has shipped, a seed must make the same puzzle for good, or old links open other boards. Write the values out in a test, because a snapshot is too easy to update:
 
@@ -194,7 +194,7 @@ MEASURE_PAR=round-trip LEVEL=40 BOARDS=100 STEPS=5000,20000 SEEDS=1,3,5 npx vite
 
 It writes a table to `.cache/par-round-trip-40.txt`: for each number of seeds and steps, how many boards were as good as the best of all runs, how far behind the others were, the step of the last improvement, and the time.
 
-- **Compare with the optimum where you can.** Solve a small size exactly (enumeration, dynamic programming, branch and bound) in the game's tests, as `src/games/round-trip/engine.test.ts` does for ten stops.
+- **Compare with the optimum where you can.** Solve a small size exactly (enumeration, dynamic programming, branch and bound) in the game's tests, as `src/lib/testing/loopGame.ts` does for the ten stops of Round Trip.
 - **Take the smallest round numbers** that get there on practically every board, with a margin.
 - **More steps do not help a search that is stuck.** When the last improvement comes early and some boards stay behind, add a seed. At 40 stops, one seed was as good as the best known answer on 5 of 10 boards, with 5,000 steps as with 50,000.
 - **Stay below about a second** of CPU time under Node for all solves of a daily par together. A phone may need four times as long, but runs up to four solves side by side.
@@ -326,9 +326,9 @@ The rules for both languages and for what may be claimed are in [AGENTS.md](../A
 
 ## Unit tests
 
-`testGameContract` checks a model against the contract on the real engine: levels and words, one board per seed, answers through storage and back, the engine's score against `evaluate`, and a par that never changes. The game gives it a way to make a random finished answer, values that `readAnswer` must refuse and, if it has `decisions`, a check that an answer holds them:
+`testGameContract` checks a model against the contract on the real engine: levels and words, one board per seed, answers through storage and back, the engine's score against `evaluate`, and a par that never changes. The game gives it a way to make a random finished answer, values that `readAnswer` must refuse and, if it has `decisions`, a check that an answer holds them. Round Trip and Gangnam Run share this call in `testLoopGame`:
 
-```ts src/games/round-trip/engine.test.ts
+```ts src/lib/testing/loopGame.ts
 testGameContract(model, {
   randomAnswer: (instance, rng) => ({
     order: rng.shuffle(Array.from({ length: instance.stops }, (_, i) => i + 1)),

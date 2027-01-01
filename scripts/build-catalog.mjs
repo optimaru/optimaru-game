@@ -12,15 +12,17 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { parseInstanceTable } from '../src/lab/data/cvrplib-html.ts';
 import { serializeCatalog, setOfTableName } from '../src/lab/data/snapshot.ts';
 import { parseInstance } from '../src/lab/instance.ts';
+import { CORPUS, corpusPath } from './corpus.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CORPUS = path.join(ROOT, '.cache', 'instances');
 const TARGET = path.join(ROOT, 'src', 'lab', 'data', 'catalog.json');
 
 function main() {
+  const { values } = parseArgs({ options: { check: { type: 'boolean' } } });
   const tablePath = path.join(CORPUS, 'pages', 'table.html');
   if (!existsSync(tablePath)) {
     throw new Error(`${tablePath} is missing: fill the corpus first (node scripts/corpus.mjs)`);
@@ -35,7 +37,8 @@ function main() {
       problems.push(`${row.name}: the table lists it under "${row.set}", a set the Lab does not know`);
       continue;
     }
-    const file = path.join(CORPUS, set, `${row.name}.${set === 'xtw' ? 'vrp' : 'txt'}`);
+    const entry = { set, name: row.name };
+    const file = corpusPath(entry, 'instance');
     if (!existsSync(file)) {
       problems.push(`${row.name}: ${file} is missing`);
       continue;
@@ -53,7 +56,7 @@ function main() {
     if (instance.vehicles !== row.vehicles) {
       problems.push(`${row.name}: fleet ${instance.vehicles}, the table says ${row.vehicles}`);
     }
-    const mirror = path.join(CORPUS, 'mirror', `${row.name}.vrp`);
+    const mirror = corpusPath(entry, 'mirror');
     if (set !== 'xtw' && existsSync(mirror)) {
       mirrored += 1;
       const copy = parseInstance(readFileSync(mirror, 'utf8'), { fileName: path.basename(mirror) });
@@ -75,7 +78,7 @@ function main() {
     return;
   }
   const text = serializeCatalog(rows);
-  if (process.argv.includes('--check')) {
+  if (values.check) {
     const same = existsSync(TARGET) && readFileSync(TARGET, 'utf8') === text;
     console.log(same ? 'catalog.json is up to date' : 'catalog.json differs');
     if (!same) process.exitCode = 1;

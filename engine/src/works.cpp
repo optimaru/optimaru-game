@@ -15,9 +15,6 @@
 // A solve searches in several rounds, one after the other, each with its share of the budget (works.hpp, search());
 // the steps of a result are those of all rounds together. The first best of a solve is its start: the caller's, or a
 // plain week in which every colour runs once and every region gets one truck. A time limit of 0 answers with it.
-//
-// works.json has to name a source of the engine, and this module needs none, as the generic solver is all headers. The
-// one it names is a small file that nothing here calls, so the linker leaves it out.
 #include <algorithm>
 #include <cstdint>
 #include <string>

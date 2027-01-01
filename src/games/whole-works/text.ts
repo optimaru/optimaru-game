@@ -3,15 +3,13 @@
 import type { Text } from '@/i18n';
 import type { GameText } from '@/lib/game';
 
-/** The days of the week, Monday first. */
+/** The days of the works' week. */
 export const dayNames: readonly Text[] = [
   { en: 'Monday', ko: '월요일' },
   { en: 'Tuesday', ko: '화요일' },
   { en: 'Wednesday', ko: '수요일' },
   { en: 'Thursday', ko: '목요일' },
   { en: 'Friday', ko: '금요일' },
-  { en: 'Saturday', ko: '토요일' },
-  { en: 'Sunday', ko: '일요일' },
 ];
 
 /** The rule a day breaks with `over` runs, or trips, above its `limit`. */
