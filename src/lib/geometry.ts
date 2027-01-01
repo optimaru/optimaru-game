@@ -65,9 +65,8 @@ export function pathOf([a, b, c, d]: Curve): string {
 }
 
 /**
- * The floor of the square root of a non-negative integer, exact: Math.sqrt is correctly rounded everywhere,
- * and the two loops take back the one unit a rounding can be off by. Distances made with it are the same
- * integers in every browser.
+ * The floor of the square root of a non-negative integer. Math.sqrt gives a first guess; the two loops make it
+ * exact whatever the guess was, so distances made with it are the same integers in every browser.
  */
 export function isqrt(value: number): number {
   let root = Math.floor(Math.sqrt(value));

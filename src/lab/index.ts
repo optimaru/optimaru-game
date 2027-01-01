@@ -2,7 +2,6 @@
 // guide; this file is the whole public surface, and the page imports from here.
 //
 // Nothing below touches the DOM or a Node API: the same modules run in a window, in a worker and under Node.
-// (The scripts under tools/ and the tests are Node's.)
 
 // What is refused, and how.
 export { LabError, isLabError } from './errors.ts';

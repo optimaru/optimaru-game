@@ -1,11 +1,8 @@
 // Where the page frame leads: the bar's links, the open games, the links to optimaru's other places. Read by the
-// layout, the bar, the footer and the pages that are not games. The words and names of the site are in site.ts,
-// passed on from here.
+// layout, the bar, the footer and the pages that are not games. The words and names of the site are in src/site.ts.
 import { catalog, lab } from '@/games/catalog';
 import type { Lang } from '@/i18n';
 import { page } from '@/lib/paths';
-
-export * from './site';
 
 export const liveGames = catalog.filter((game) => game.status === 'live');
 

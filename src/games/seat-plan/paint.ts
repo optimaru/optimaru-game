@@ -9,7 +9,7 @@ import { centreOf, curveOf, layoutBoard, noteSize, placeNotes, routerOf, tagDrop
 import { names } from './names';
 import type { SeatPlanAnswer, SeatPlanInstance } from './plan';
 import { endScene, verdictOf } from './scene';
-import { boardText } from './text';
+import { boardText } from './words';
 
 export function paintBoard(
   context: CanvasRenderingContext2D,

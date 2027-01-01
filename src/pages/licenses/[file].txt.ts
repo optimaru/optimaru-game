@@ -5,7 +5,7 @@ import type { APIRoute, GetStaticPaths } from 'astro';
 import license from '../../../LICENSE?raw';
 import notice from '../../../NOTICE?raw';
 import thirdParty from '../../../THIRD-PARTY-LICENSES?raw';
-import { LICENSE_FILES, type LicenseFile } from '@/components/shell';
+import { LICENSE_FILES, type LicenseFile } from '@/site';
 
 const texts: Record<LicenseFile, string> = {
   LICENSE: license,

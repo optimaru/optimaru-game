@@ -4,7 +4,7 @@
 import type { Lang } from '@/i18n';
 import type { PickSidesInstance, Rivalry, Side } from './model';
 import { LEFT, RIGHT, WAITING, isPeak, mostPoints, pointsApart, pointsOf, pointsWithin, turnedTowards } from './model';
-import { boardText, change } from './text';
+import { boardText, change } from './words';
 
 /**
  * 'apart' scores, 'clash' is lost; 'open' leads from the person who is asked to a rival who has a team, 'later' to one

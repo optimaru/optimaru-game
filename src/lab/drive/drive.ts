@@ -1,23 +1,6 @@
-// How the Lab runs the optimaru engine on a benchmark instance (types.ts is what the page sees of it;
-// docs/lab-engine.md says why it is done this way and what was measured).
-//
-// "Fewest routes first, then distance" is two searches, one after the other:
-//
-//   routes    From a plan of R routes, take the routes with the fewest customers away and ask the engine for a plan
-//             with that many vehicles less. While it searches, vehicles may be late (RoutingProblem.lateUnitsPerLeftOut),
-//             and the solve ends at its first plan that keeps every rule. A plan of twenty routes or more gives up a
-//             tenth of them at once; when that turns out to be too many, half of them come back, and so on down to
-//             one route fewer. No try has more than a quarter of the time that is left: a search that is stuck is
-//             better started again. It ends where the capacity allows no fewer routes, when nothing has turned up for
-//             long, or with this phase's part of the budget.
-//   distance  From the best plan, a shorter one with at most that many routes (RoutingProblem.search 'distance').
-//
-// Where distance alone counts, there is only the second search, with the vehicles the instance allows; the first one
-// comes before it only when the plan to start from needs more vehicles than there are.
-//
-// There is an answer from the first moment on: the one that is given, or the baseline's, and right after it the plan of
-// an insertion heuristic (insertion.ts), from which the searches start. Every plan goes through the Lab's own checker
-// before anybody hears of it.
+// Runs the engine on a benchmark instance as a chain of solves within one budget: first for fewer routes, then for
+// less distance. Every plan goes through the Lab's own checker before anybody hears of it. docs/lab-engine.md says why
+// it is done this way and what was measured; types.ts is what the page sees of it.
 import type { BestEvent, Engine, RoutingProblem, RoutingSolution, SolveHandle } from '../../lib/engine/types.ts';
 import type { SolveOptions, SolveResult } from '../../lib/engine/types.ts';
 import { EngineError } from '../../lib/engine/types.ts';

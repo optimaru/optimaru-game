@@ -16,7 +16,7 @@ import type { SeatPlanAnswer, SeatPlanInstance, Walk } from './plan';
 import { COLUMNS, METRES, isStuck, roomsApart, swapChange, swapped, walking } from './plan';
 import type { EndScene, FillScene, Scene } from './scene';
 import { endScene, fillScene, sceneOf, shareOf, times, verdictOf } from './scene';
-import { boardText, signed } from './text';
+import { boardText, signed } from './words';
 import './board.css';
 
 /** How far a pointer moves before it drags. */

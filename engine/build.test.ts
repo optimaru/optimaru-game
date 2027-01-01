@@ -3,10 +3,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { checkModules, discoverModules } from '../../../engine/build.mjs';
-import { checkOsrm } from '../../../osrm/build.mjs';
+import { checkModules, discoverModules } from './build.mjs';
+import { checkOsrm } from '../osrm/build.mjs';
 
-const folder = (name: string): string => fileURLToPath(new URL(`../../../${name}/`, import.meta.url));
+const folder = (name: string): string => fileURLToPath(new URL(`../${name}/`, import.meta.url));
 
 describe('the committed engine modules', () => {
   it('belong to the current sources', () => {

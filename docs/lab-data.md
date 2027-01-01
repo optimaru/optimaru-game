@@ -262,9 +262,9 @@ The matrix takes 4 bytes per pair of nodes (4 MB at 1,000 customers) and is buil
 
 This is one solve. The page runs the engine through `src/lab/drive/` only, which spends the visitor's time on several solves ([lab-engine.md](lab-engine.md)).
 
-**The objective.** For "fewest routes first" every vehicle used costs `fixedCost`, one more than any plan's distance can be, so a route always outweighs the distance. For "distance alone" it is 0.
+**The objective.** For "fewest routes first" every vehicle used costs `fixedCost`, one more than any plan's distance can be, so a route always outweighs the distance. That bound is `distanceBound`: the longest leg into each customer plus its leg to the depot, added up over all customers. For "distance alone" it is 0.
 
-**The fleet.** Where the file states K, the engine gets K vehicles (`fleet.kind: 'limit'`). XTW has no limit (`'free'`): too few vehicles leave customers out, too many slow the search down. The default is the baseline's route count, which is enough (`fleet.enough`), plus a quarter and two. `toEngineProblem(problem, { vehicles })` asks for another number, up to `fleet.max`, the bound that keeps the engine's score exact (below 10⁹). On the published XTW instances the maximum is more than twice the default.
+**The fleet.** Where the file states K, the engine gets K vehicles (`fleet.kind: 'limit'`). XTW has no limit (`'free'`): too few vehicles leave customers out, too many slow the search down. The default is the baseline's route count, which is enough (`fleet.enough`), plus a quarter and two. `toEngineProblem(problem, { vehicles })` asks for another number, up to `fleet.max`, the bound that keeps the engine's score exact (below 10⁹): with n customers, R vehicles and the longest leg L, R × (L + `fixedCost`) must stay below 10⁹ − n × L. On the published XTW instances the maximum is more than twice the default.
 
 **The start.** Pass `start: toEngineSolution(input, baseline(problem))`. The engine places every customer before it searches, and its time limit covers that part: at 1,000 customers it takes about a second, so a one-second solve from nothing ends with customers left out. From the baseline's answer there is a complete plan at once, and the engine never returns a worse one than its start. At equal numbers of steps the two starts end about equally well (one seed on 12 instances at two step limits: the baseline start was better 15 times, worse 7 times and equal twice).
 
@@ -324,11 +324,11 @@ node scripts/fetch-xtw.mjs XTW-n101 XTW-n201   # only these
 
 Sound files that are already there are skipped, and every download is checked against the catalogue before it is written.
 
-The folder is git-ignored, but a build copies everything under `public/` into `dist/`. **Delete `dist/instances/` before a build made on such a machine is deployed**: CVRPLIB has given no permission to publish the files elsewhere.
+The folder is git-ignored, and a build leaves the files out (`integrations/local-instances.mjs`), because CVRPLIB has given no permission to publish them elsewhere. **Never deploy a build made with `KEEP_LOCAL_INSTANCES=1`**: it holds them.
 
 ### The catalogue
 
-`src/lab/data/catalog.json` holds each instance's name, CVRPLIB number, size and fingerprint. It changes only when a set does: `node src/lab/tools/build-catalog.mjs` rebuilds it from the local files and the saved table (`--check` compares without writing). A new set also needs a `SetId` and an entry in `catalogSets`, its rules in `rulesForSet`, and its name in `setOfTableName`.
+`src/lab/data/catalog.json` holds each instance's name, CVRPLIB number, size and fingerprint. It changes only when a set does: `node scripts/build-catalog.mjs` rebuilds it from the local files and the saved table (`--check` compares without writing). A new set also needs a `SetId` and an entry in `catalogSets`, its rules in `rulesForSet`, and its name in `setOfTableName`.
 
 ## The real files
 
@@ -340,11 +340,11 @@ The unit tests use their own instances (`src/lab/testing/samples.ts`). Two suite
 The files live in `.cache/instances/`, which is not committed:
 
 ```sh
-node src/lab/tools/corpus.mjs --status           # what is there
-node src/lab/tools/corpus.mjs --mirror           # the mirror's 356 files, a few minutes
-node src/lab/tools/corpus.mjs --cvrplib          # everything of CVRPLIB's: about 1,000 requests, the better part of an hour
-node src/lab/tools/corpus.mjs --from <folder>    # copy from a folder that has them already
-npx vitest run src/lab --reporter=verbose        # the suites, with the numbers they find
+node scripts/corpus.mjs --status           # what is there
+node scripts/corpus.mjs --mirror           # the mirror's 356 files, a few minutes
+node scripts/corpus.mjs --cvrplib          # everything of CVRPLIB's: about 1,000 requests, the better part of an hour
+node scripts/corpus.mjs --from <folder>    # copy from a folder that has them already
+npx vitest run src/lab --reporter=verbose  # the suites, with the numbers they find
 ```
 
 Best-known solutions change. After `--cvrplib` run `node scripts/update-bks.mjs`, so that the snapshot and the solution files are of the same day.

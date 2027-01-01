@@ -1,12 +1,12 @@
-// The works module itself, run under Node and held against the definition of its problem (bookPlan of the game) and against trying
-// everything.
+// The works module itself, run under Node and held against the definition of its problem (bookPlan of
+// src/lib/testing/worksBooks.ts) and against trying everything.
 import { describe, expect, it } from 'vitest';
+import { createNodeEngine } from '@/lib/engine/node';
 import type { BestEvent, EngineScore, SolveResult, WorksOrder, WorksProblem, WorksSolution } from '@/lib/engine/types';
 import { EngineError } from '@/lib/engine/types';
 import type { Rng } from '@/lib/rng';
 import { createRng } from '@/lib/rng';
-import { bookPlan } from '@/games/whole-works/plan';
-import { createWorksEngine } from '@/games/whole-works/testEngine';
+import { bookPlan } from '@/lib/testing/worksBooks';
 
 type Kind = WorksProblem['kind'];
 const kinds: readonly Kind[] = ['calendars', 'orders'];
@@ -164,7 +164,7 @@ const small: WorksProblem = {
 const smallPlan: WorksProblem = { ...small, kind: 'orders' };
 
 describe('the works module', () => {
-  const engine = createWorksEngine();
+  const engine = createNodeEngine();
 
   it.each(kinds)('scores any solution by the definition: %s', async (kind) => {
     const rng = createRng(`works/score/${kind}`);
@@ -174,7 +174,7 @@ describe('the works module', () => {
       for (let a = 0; a < 4; a++) {
         const solution = randomSolution(problem, rng);
         const { score } = bookPlan(problem, solution);
-        expect(await engine.score(problem, solution)).toEqual(score);
+        expect(await engine.score('works', problem, solution)).toEqual(score);
         whole += score.hard === 0 && score.medium === 0 ? 1 : 0;
       }
     }
@@ -194,7 +194,8 @@ describe('the works module', () => {
           i < problem.days && problem.runsPerDay[i] !== 0 ? 1 : 0
         );
       }
-      const { score, solution } = await engine.solve(problem, { timeLimitMs, stepLimit: 20_000, seed: k });
+      const { score, solution } = await engine.solve('works', problem, { timeLimitMs, stepLimit: 20_000, seed: k })
+        .result;
       expect(score, JSON.stringify(problem)).toEqual(bestOfAll(problem));
       expect(bookPlan(problem, solution).score).toEqual(score);
       if (problem.fixedRuns) expect(solution.runs).toEqual(problem.fixedRuns);
@@ -211,14 +212,18 @@ describe('the works module', () => {
       if (k % 4 !== 1) problem.keptRuns = randomKept(rng, colours, runsPerDay);
       if (k % 4 === 0) problem.fixedTrips = randomKept(rng, regions, tripsPerDay);
       else if (k % 4 !== 2) problem.keptTrips = randomKept(rng, regions, tripsPerDay);
-      const { score, solution, bests } = await engine.solve(problem, { timeLimitMs, stepLimit: 20_000, seed: k });
+      const { score, solution, bests } = await engine.solve('works', problem, {
+        timeLimitMs,
+        stepLimit: 20_000,
+        seed: k,
+      }).result;
       expect(score, JSON.stringify(problem)).toEqual(bestOfAll(problem));
       // The kept switches are on in every week the solve goes through, and paid for whether they serve anybody or not.
       for (const week of [solution, ...bests.map((best) => best.solution)]) {
         expect(holds(week.runs, problem.keptRuns) && holds(week.trips, problem.keptTrips)).toBe(true);
       }
       expect(bookPlan(problem, solution).score).toEqual(score);
-      expect(await engine.score(problem, solution)).toEqual(score);
+      expect(await engine.score('works', problem, solution)).toEqual(score);
       if (score.medium < 0) stuck += 1;
     }
     // Some of these leave an order without a way, whatever is added: the answer says so.
@@ -235,20 +240,20 @@ describe('the works module', () => {
         keptRuns: new Array<number>(problem.colours * problem.days).fill(0),
         keptTrips: new Array<number>(problem.regions * problem.days).fill(0),
       };
-      const plain = answerOf(await engine.solve(problem, options));
-      expect(answerOf(await engine.solve({ ...problem, ...nothing }, options))).toEqual(plain);
+      const plain = answerOf(await engine.solve('works', problem, options).result);
+      expect(answerOf(await engine.solve('works', { ...problem, ...nothing }, options).result)).toEqual(plain);
     }
   });
 
   it.each(kinds)('gives the same answer for the same seed and step limit: %s', async (kind) => {
     const problem = randomProblem(createRng(`works/repeat/${kind}`), kind, { days: 6, rows: 5, orders: 40 });
     const options = { timeLimitMs, stepLimit: 20_000, seed: 7 };
-    const first = await engine.solve(problem, options);
+    const first = await engine.solve('works', problem, options).result;
     expect(first).toMatchObject({ steps: 20_000, reproducible: true });
-    expect(answerOf(await engine.solve(problem, options))).toEqual(answerOf(first));
-    expect(answerOf(await createWorksEngine().solve(problem, options))).toEqual(answerOf(first));
+    expect(answerOf(await engine.solve('works', problem, options).result)).toEqual(answerOf(first));
+    expect(answerOf(await createNodeEngine().solve('works', problem, options).result)).toEqual(answerOf(first));
     // Another seed takes another way, so the comparison above means something.
-    expect(answerOf(await engine.solve(problem, { ...options, seed: 8 }))).not.toEqual(answerOf(first));
+    expect(answerOf(await engine.solve('works', problem, { ...options, seed: 8 }).result)).not.toEqual(answerOf(first));
   });
 
   it.each(kinds)('reports bests that climb to the result, each with its true score: %s', async (kind) => {
@@ -259,7 +264,7 @@ describe('the works module', () => {
       const heard: BestEvent<WorksSolution>[] = [];
       const start = randomSolution(problem, rng);
       const options = { timeLimitMs, stepLimit: 3000, seed: k, ...(k % 2 === 1 && { start }) };
-      const result = await engine.solve(problem, options, (best) => heard.push(best));
+      const result = await engine.solve('works', problem, options, (best) => heard.push(best)).result;
       expect(heard).toEqual(result.bests);
       expect(result.bests[0]!.step).toBe(0);
       result.bests.forEach((best, i) => {
@@ -279,7 +284,7 @@ describe('the works module', () => {
     const rng = createRng('works/calendars');
     for (let k = 0; k < 20; k++) {
       const problem = randomProblem(rng, 'orders');
-      const { solution } = await engine.solve(problem, { timeLimitMs, stepLimit: 1000 });
+      const { solution } = await engine.solve('works', problem, { timeLimitMs, stepLimit: 1000 }).result;
       const needed = (rows: number, row: (order: WorksOrder) => number, days: readonly number[]): number[] => {
         const calendar = new Array<number>(rows * problem.days).fill(0);
         problem.orders.forEach((order, i) => {
@@ -297,7 +302,7 @@ describe('the works module', () => {
     for (let k = 0; k < 40; k++) {
       const problem = randomProblem(rng, kinds[k % 2]!);
       const start = randomSolution(problem, rng);
-      const result = await engine.solve(problem, { timeLimitMs: 0, start });
+      const result = await engine.solve('works', problem, { timeLimitMs: 0, start }).result;
       const { runs, trips } = bookPlan(problem, start);
       expect({ make: result.solution.make, ship: result.solution.ship }).toEqual({
         make: start.make,
@@ -315,22 +320,23 @@ describe('the works module', () => {
     const rng = createRng('works/warm');
     for (let k = 0; k < 20; k++) {
       const problem = randomProblem(rng, kinds[k % 2]!);
-      const long = await engine.solve(problem, { timeLimitMs, stepLimit: 5000, seed: k });
-      const again = await engine.solve(problem, { timeLimitMs, stepLimit: 50, seed: k, start: long.solution });
+      const long = await engine.solve('works', problem, { timeLimitMs, stepLimit: 5000, seed: k }).result;
+      const again = await engine.solve('works', problem, { timeLimitMs, stepLimit: 50, seed: k, start: long.solution })
+        .result;
       expect(again.bests[0]).toMatchObject({ step: 0, score: long.score });
       expect(compare(again.score, long.score)).toBeGreaterThanOrEqual(0);
     }
   });
 
   it('begins with a plain week: a run for every colour, a truck for every region', async () => {
-    const { solution, score } = await engine.solve(small, { timeLimitMs: 0 });
+    const { solution, score } = await engine.solve('works', small, { timeLimitMs: 0 }).result;
     // Colours from the first day on, regions from the last day back, one a day.
     expect(solution).toEqual({ runs: [1, 0, 0, 1], trips: [0, 1, 1, 0], make: [], ship: [] });
     // Order 0 is made on day 0 and leaves on day 1; order 1 is made on day 1, after its truck has left.
     expect(score).toEqual({ hard: 0, medium: -1, soft: -(10 + 11 + 6) });
     // A row that keeps a day begins with it, and the others go where there is room left.
     const kept = { ...small, keptRuns: [0, 0, 1, 0], keptTrips: [0, 0, 0, 1] };
-    const around = await engine.solve(kept, { timeLimitMs: 0 });
+    const around = await engine.solve('works', kept, { timeLimitMs: 0 }).result;
     expect(around.solution).toEqual({ runs: [0, 1, 1, 0], trips: [1, 0, 0, 1], make: [], ship: [] });
   });
 
@@ -338,14 +344,14 @@ describe('the works module', () => {
     const problem = randomProblem(createRng('works/stop'), 'calendars', { days: 5, rows: 5, orders: 40 });
     const stop = new Error('enough');
     let calls = 0;
-    const solving = engine.solve(problem, { timeLimitMs, stepLimit: 1_000_000 }, () => {
+    const solving = engine.solve('works', problem, { timeLimitMs, stepLimit: 1_000_000 }, () => {
       calls += 1;
       if (calls === 3) throw stop;
-    });
+    }).result;
     await expect(solving).rejects.toBe(stop);
     expect(calls).toBe(3);
     // Without a step limit the clock ends the solve.
-    const timed = await engine.solve(problem, { timeLimitMs: 30 });
+    const timed = await engine.solve('works', problem, { timeLimitMs: 30 }).result;
     expect(timed.reproducible).toBe(false);
     expect(timed.steps).toBeGreaterThan(0);
     expect(timed.score).toEqual(bookPlan(problem, timed.solution).score);
@@ -353,7 +359,9 @@ describe('the works module', () => {
 
   it('takes typed arrays, the largest week and the largest numbers', async () => {
     const typed = { ...small, runCost: Int32Array.of(5, 5), keptTrips: Uint8Array.of(0, 0, 0, 1) };
-    expect((await engine.solve(typed, { timeLimitMs, stepLimit: 20_000 })).score).toEqual(bestOfAll(typed));
+    expect((await engine.solve('works', typed, { timeLimitMs, stepLimit: 20_000 }).result).score).toEqual(
+      bestOfAll(typed)
+    );
     const rng = createRng('works/large');
     const top = 1_000_000;
     const rows = Array.from({ length: 8 }, (_, row) => row);
@@ -386,7 +394,7 @@ describe('the works module', () => {
       },
     };
     const solution = randomSolution(large, rng);
-    expect(await engine.score(large, solution)).toEqual(bookPlan(large, solution).score);
+    expect(await engine.score('works', large, solution)).toEqual(bookPlan(large, solution).score);
     const calendars: WorksProblem = {
       ...large,
       kind: 'calendars',
@@ -395,8 +403,8 @@ describe('the works module', () => {
     };
     delete calendars.time;
     const week = randomSolution(calendars, rng);
-    expect(await engine.score(calendars, week)).toEqual(bookPlan(calendars, week).score);
-    expect((await engine.solve(calendars, { timeLimitMs, stepLimit: 300 })).steps).toBe(300);
+    expect(await engine.score('works', calendars, week)).toEqual(bookPlan(calendars, week).score);
+    expect((await engine.solve('works', calendars, { timeLimitMs, stepLimit: 300 }).result).steps).toBe(300);
   });
 
   it('refuses what it cannot work with, says why, and works on', async () => {
@@ -461,7 +469,7 @@ describe('the works module', () => {
       [{ ...small, weeks: 5 }, 'problem has a field "weeks"'],
     ];
     for (const [bad, message] of badProblems) {
-      const solving = engine.solve(bad as WorksProblem, options);
+      const solving = engine.solve('works', bad as WorksProblem, options).result;
       await expect(solving, message).rejects.toThrow(message);
       await expect(solving, message).rejects.toBeInstanceOf(EngineError);
       await expect(solving, message).rejects.toMatchObject({ reason: 'refused' });
@@ -484,12 +492,12 @@ describe('the works module', () => {
     ];
     for (const [problem, bad, message] of badSolutions) {
       const solution = bad as WorksSolution;
-      await expect(engine.score(problem, solution), message).rejects.toThrow(message);
-      const solving = engine.solve(problem, { ...options, start: solution });
+      await expect(engine.score('works', problem, solution), message).rejects.toThrow(message);
+      const solving = engine.solve('works', problem, { ...options, start: solution }).result;
       await expect(solving, message).rejects.toThrow(message);
       await expect(solving, message).rejects.toBeInstanceOf(EngineError);
     }
-    expect((await engine.solve(small, options)).score).toEqual(bestOfAll(small));
-    expect((await engine.solve(smallPlan, options)).score).toEqual(bestOfAll(smallPlan));
+    expect((await engine.solve('works', small, options).result).score).toEqual(bestOfAll(small));
+    expect((await engine.solve('works', smallPlan, options).result).score).toEqual(bestOfAll(smallPlan));
   });
 });

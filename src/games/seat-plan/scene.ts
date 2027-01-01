@@ -5,7 +5,7 @@ import type { Place } from './geometry';
 import { LOBBY } from './geometry';
 import type { SeatPlanInstance, Walk } from './plan';
 import { METRES, metresOf, roomsApart, turnedTowards, walking } from './plan';
-import type { BoardText } from './text';
+import type { BoardText } from './words';
 
 /**
  * 'front': the team the board is about right now. 'near': it walks to that team. 'far': it does not. 'theirs': the room

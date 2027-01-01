@@ -18,7 +18,7 @@ import { LEFT, RIGHT, WAITING, isPeak, pointsApart, strengthOf, switchGain, swit
 import { names } from './names';
 import type { LineLook } from './scene';
 import { endScene, fillScene, placeOf, playScene, sidesOf, stripOf } from './scene';
-import { boardText, change } from './text';
+import { boardText, change } from './words';
 import './board.css';
 
 const TEAMS: readonly Team[] = [LEFT, RIGHT];

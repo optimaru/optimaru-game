@@ -1,10 +1,10 @@
 // The published benchmark files, for the tests that replay them. They are not part of this repository: they are
-// read from .cache/instances/, which src/lab/tools/corpus.mjs fills, and a test that needs them skips itself where
+// read from .cache/instances/, which scripts/corpus.mjs fills, and a test that needs them skips itself where
 // they are missing.
 import { existsSync, readFileSync } from 'node:fs';
 import { catalog, catalogSet } from '../data/catalog.ts';
 import type { CatalogEntry, SetId } from '../data/catalog.ts';
-import { CORPUS, corpusPath } from '../tools/corpus.mjs';
+import { CORPUS, corpusPath } from '../../../scripts/corpus.mjs';
 
 export type CorpusFile = 'instance' | 'solution' | 'mirror';
 
@@ -30,7 +30,7 @@ export function missing(present: boolean, what: string): boolean {
   if (!present && !said.has(what)) {
     said.add(what);
     console.info(
-      `skipped: ${what} (not in ${CORPUS}). To get them: node src/lab/tools/corpus.mjs --mirror --cvrplib; ` +
+      `skipped: ${what} (not in ${CORPUS}). To get them: node scripts/corpus.mjs --mirror --cvrplib; ` +
         'docs/lab-data.md, "The real files".'
     );
   }

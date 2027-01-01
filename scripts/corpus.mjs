@@ -14,13 +14,13 @@
 //     history/    736.html ... 835.html            the XTW instances' history pages, as saved
 //
 // Usage (from the repository root):
-//   node src/lab/tools/corpus.mjs --status              what is there
-//   node src/lab/tools/corpus.mjs --mirror              download the 356 mirror files (pinned commit)
-//   node src/lab/tools/corpus.mjs --cvrplib             download instances, best-known solutions and pages from
-//                                                       CVRPLIB: about 1,000 requests, one at a time
-//   node src/lab/tools/corpus.mjs --from <folder>       copy from a folder that already has them, laid out as
-//                                                       above, or as the first research download was
-//                                                       (x-xtw-inst/, x-xtw-sol/, x-solomon-inst/, ...)
+//   node scripts/corpus.mjs --status              what is there
+//   node scripts/corpus.mjs --mirror              download the 356 mirror files (pinned commit)
+//   node scripts/corpus.mjs --cvrplib             download instances, best-known solutions and pages from
+//                                                 CVRPLIB: about 1,000 requests, one at a time
+//   node scripts/corpus.mjs --from <folder>       copy from a folder that already has them, laid out as
+//                                                 above, or as the first research download was
+//                                                 (x-xtw-inst/, x-xtw-sol/, x-solomon-inst/, ...)
 //   --pause <ms>   between requests (default 1500 for CVRPLIB, 150 for the mirror)
 //   --force        fetch again what is already there
 //
@@ -31,10 +31,10 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { catalog, instanceLinks, BEST_KNOWN_TABLE_URL } from '../data/catalog.ts';
+import { catalog, instanceLinks, BEST_KNOWN_TABLE_URL } from '../src/lab/data/catalog.ts';
 import { createFetcher } from './polite.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const CORPUS = path.join(ROOT, '.cache', 'instances');
 
 /** The corpus file of an instance: its published file, its best-known solution, or the mirror's copy. */

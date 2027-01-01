@@ -10,7 +10,6 @@
 // reveal, and a way to the full result instead of the card.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { SITE_NAME } from '@/components/site';
 import { catalogEntry } from '@/games/catalog';
 import type { GameId } from '@/games/catalog';
 import type { Lang } from '@/i18n';
@@ -30,6 +29,7 @@ import type { SessionState } from '@/lib/session';
 import { REMATCH_FACTOR, canRedo, canReveal, canUndo, currentAnswer, isJoint, liveGap } from '@/lib/session';
 import { shareText } from '@/lib/share';
 import { currentStreak, dayRecord, finished } from '@/lib/storage';
+import { SITE_NAME } from '@/site';
 import FillPanel from './FillPanel';
 import type { AnyGame } from './game';
 import { pageStore, prefersCalm, today, useStoreData } from './hooks';

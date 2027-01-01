@@ -1,6 +1,6 @@
 // Carry-On's board as a picture, for the result card: the bag and the table as they stand when a board is over, with
 // optimaru's bag beside the player's when there is one. Laid out like the board on the page (layout.ts, view.ts) and
-// drawn in the looks of carry-on.css.
+// drawn in the looks of board.css.
 import { catalogEntry } from '@/games/catalog';
 import type { BoardPicture } from '@/ui/game';
 import { BLOCK_LINE, GLYPH_BOX, GLYPH_LINE, TICK, glyphs } from './glyphs';

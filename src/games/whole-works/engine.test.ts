@@ -1,13 +1,15 @@
-// Whole Works against its engine module: the module's score is the game's number for every answer a player can make,
-// and par is the exact optimum. module.test.ts tests the module by itself.
+// Whole Works against its engine module: the shared contract, and beyond it that the module's score is the game's
+// number for broken and unfinished weeks too, and that par is the exact optimum. src/lib/engine/works.test.ts tests the
+// module by itself.
 import { describe, expect, it } from 'vitest';
+import { createNodeEngine } from '@/lib/engine/node';
 import type { Rng } from '@/lib/rng';
 import { createRng } from '@/lib/rng';
+import { testGameContract } from '@/lib/testing/gameContract';
+import { bookPlan } from '@/lib/testing/worksBooks';
 import { ExactSolver } from './exact';
 import { obviousWeek } from './generate';
 import { model } from './model';
-import { bookPlan } from './plan';
-import { createWorksEngine } from './testEngine';
 import type { WholeWorksAnswer, WholeWorksInstance } from './week';
 
 /** An answer with every switch on by chance: wasteful, over the limits or short of ways, as it comes. */
@@ -35,11 +37,25 @@ function randomWeek(instance: WholeWorksInstance, rng: Rng): WholeWorksAnswer {
 }
 
 /** Whether every switch that is on in `keep` is on in `answer`. */
-const holds = (answer: WholeWorksAnswer, keep: WholeWorksAnswer): boolean =>
+const holds = (_instance: WholeWorksInstance, answer: WholeWorksAnswer, keep: WholeWorksAnswer): boolean =>
   keep.runs.every((on, i) => on <= answer.runs[i]!) && keep.trips.every((on, i) => on <= answer.trips[i]!);
 
+testGameContract(model, {
+  randomAnswer: randomWeek,
+  refused: (instance) => {
+    const { runs, trips } = model.emptyAnswer(instance);
+    return [
+      { runs: runs.slice(1), trips },
+      { runs: runs.with(0, 2), trips },
+      { runs: runs.with(0, 0.5), trips },
+      { runs },
+    ];
+  },
+  holds,
+});
+
 describe('the engine', () => {
-  const engine = createWorksEngine();
+  const engine = createNodeEngine();
   const decisions = model.decisions!;
 
   for (const level of model.levels) {
@@ -53,7 +69,7 @@ describe('the engine', () => {
           const answer = a % 4 === 0 ? randomWeek(instance, rng) : randomAnswer(instance, rng, 0.2 * (a % 4));
           const solution = model.toSolution(instance, answer);
           const evaluation = model.evaluate(instance, answer);
-          const score = await engine.score(problem, solution);
+          const score = await engine.score('works', problem, solution);
           expect(model.valueOf(score, instance)).toBe(
             evaluation.complete && evaluation.valid ? evaluation.value : null
           );
@@ -72,7 +88,7 @@ describe('the engine', () => {
       for (let k = 0; k < 4; k++) {
         const instance = model.generate(`parity/${level.id}/${k}`, level);
         const options = { timeLimitMs: 60_000, stepLimit: level.parSteps, seed: 0 };
-        const par = await engine.solve(model.toProblem(instance), options);
+        const par = await engine.solve('works', model.toProblem(instance), options).result;
         const best = new ExactSolver(instance).best()!;
         expect(model.valueOf(par.score, instance)).toBe(best.total);
         expect(model.evaluate(instance, model.fromSolution(instance, par.solution)).value).toBe(best.total);
@@ -88,9 +104,9 @@ describe('the engine', () => {
         for (const answer of [obviousWeek(instance), randomWeek(instance, rng)]) {
           const keep = decisions.first(instance, answer, rng.int(1, decisions.count(instance, answer)));
           const options = { timeLimitMs: 60_000, stepLimit: level.parSteps, seed: 0 };
-          const { score, solution } = await engine.solve(model.toProblem(instance, keep), options);
+          const { score, solution } = await engine.solve('works', model.toProblem(instance, keep), options).result;
           const filled = model.fromSolution(instance, solution);
-          expect(holds(filled, keep)).toBe(true);
+          expect(holds(instance, filled, keep)).toBe(true);
           expect(model.valueOf(score, instance)).toBe(solver.best(Infinity, keep)!.total);
           expect(model.evaluate(instance, filled)).toMatchObject({
             complete: true,

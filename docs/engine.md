@@ -240,7 +240,7 @@ Commit the sources and the three files in `public/engine/` together.
 
 ## Checks
 
-- `npm test` runs every module under Node (`<module>.test.ts`), compares the committed files with the sources (`build.test.ts`), and drives the site's client with its real worker (`client.test.ts`: reuse, waiting, cancelling, failures, old files).
+- `npm test` runs every module under Node (`<module>.test.ts`), compares the committed files with the sources (`engine/build.test.ts`), and drives the site's client with its real worker (`client.test.ts`: reuse, waiting, cancelling, failures, old files).
 - `npm run test:e2e` opens `/engine-check/` and compares the browser's answers with Node's (`engine.spec.ts`).
 - `/engine-check/` is a page of the site that is linked from nowhere. It solves every sample in the browser it is opened in, tries solves side by side, progress, cancelling and refusals, and says what works. Open it first when somebody reports that the engine does not run.
 

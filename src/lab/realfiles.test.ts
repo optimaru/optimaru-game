@@ -1,7 +1,7 @@
 // The acceptance test of the Lab's data layer: every published best-known solution, replayed.
 //
 // The published files are not part of this repository. This suite reads them from .cache/instances/ (what fills it:
-// src/lab/tools/corpus.mjs; docs/lab-data.md, "The real files") and skips itself where they are missing. It holds the
+// scripts/corpus.mjs; docs/lab-data.md, "The real files") and skips itself where they are missing. It holds the
 // parsers, the rules, the checker, the solution writer, the baseline, the catalogue and the snapshot to the files
 // and pages as they were published, and prints the numbers it finds (vitest run --reporter=verbose shows them).
 import { execFileSync } from 'node:child_process';

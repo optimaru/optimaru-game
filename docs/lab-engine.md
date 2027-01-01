@@ -72,7 +72,7 @@ The control group are 15 XTW instances (n106, n153, n162, n195, n237, n256, n289
 
 ## What was measured
 
-All of this on 24 December 2026 with optimaru 0.20.0 in real browsers (Chromium 161, WebKit 27.2) on a laptop without a fan (arm64, 8 cores), with `measure.mjs` (below) and seed 1. The laptop was busy with other work, and a run got about half of the steps it gets when the machine is idle, so a visitor with a similar machine should see these answers or better ones. Best known is our snapshot of the same day.
+All of this on 24 December 2026 with optimaru 0.20.0 in real browsers (Chromium 161, WebKit 27.2) on a laptop without a fan (arm64, 8 cores), with `measure-lab-engine.mjs` (below) and seed 1. The laptop was busy with other work, and a run got about half of the steps it gets when the machine is idle, so a visitor with a similar machine should see these answers or better ones. Best known is our snapshot of the same day.
 
 ### XTW: a run against one solve
 
@@ -148,11 +148,11 @@ And what it may not say:
 
 ## Measuring again
 
-Measure again after another engine release or a change to `drive.ts` or `configureForDistance`, and correct this page and the sentences on the Lab's page. `src/lab/drive/measure.mjs` runs the program in a real browser against a dev server and prints every answer next to the best known. Fetch the instance files with `src/lab/tools/corpus.mjs` first.
+Measure again after another engine release or a change to `drive.ts` or `configureForDistance`, and correct this page and the sentences on the Lab's page. `scripts/measure-lab-engine.mjs` runs the program in a real browser against a dev server and prints every answer next to the best known. Fetch the instance files with `scripts/corpus.mjs` first.
 
 ```
 npx astro dev
-node src/lab/drive/measure.mjs http://127.0.0.1:4321 --inst XTW-n101,XTW-n401,R101 --ms 1000,10000 --one-solve
+node scripts/measure-lab-engine.mjs http://127.0.0.1:4321 --inst XTW-n101,XTW-n401,R101 --ms 1000,10000 --one-solve
 ```
 
 `--one-solve` adds the single solve for comparison. To compare two versions:

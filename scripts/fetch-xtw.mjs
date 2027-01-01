@@ -3,9 +3,8 @@
 //
 // THESE FILES ARE CVRPLIB'S, NOT OURS. Its terms say: "CVRPLib instances, datasets, and challenge materials are
 // provided for research use. Redistribution may be subject to additional terms". So they are neither committed
-// (public/instances/ is git-ignored) nor deployed without CVRPLIB's permission. Mind the second part: a build
-// copies everything under public/ into dist/, so a site built on a machine where this script has run contains
-// the files. Remove dist/instances/ before such a build goes anywhere.
+// (public/instances/ is git-ignored) nor deployed without CVRPLIB's permission: a build leaves them out
+// (integrations/local-instances.mjs), except one made with KEEP_LOCAL_INSTANCES=1, which must not go anywhere.
 //
 //   node scripts/fetch-xtw.mjs                      all 100 instances
 //   node scripts/fetch-xtw.mjs XTW-n101 XTW-n201    only these
@@ -14,7 +13,7 @@
 //   --pause <ms>    between two requests (default 1500)
 //   --to <folder>   another folder than public/instances/xtw/
 //
-// One request at a time, with a pause and a plain user agent (src/lab/tools/polite.mjs). A file that is there and
+// One request at a time, with a pause and a plain user agent (scripts/polite.mjs). A file that is there and
 // sound is skipped, so an interrupted run resumes. Every download is parsed by the Lab's own parser and held to
 // the catalogue's fingerprint of the published data before it is written; anything else is reported, not saved.
 import { existsSync } from 'node:fs';
@@ -24,7 +23,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { XTW_LOCAL_DIRECTORY, catalogSet, findInstance, instanceLinks } from '../src/lab/data/catalog.ts';
 import { parseInstance } from '../src/lab/instance.ts';
-import { createFetcher } from '../src/lab/tools/polite.mjs';
+import { createFetcher } from './polite.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 

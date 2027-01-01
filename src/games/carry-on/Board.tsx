@@ -20,7 +20,7 @@ import ThingGlyph from './ThingGlyph';
 import type { BagView } from './view';
 import { compareBags, filledBag, oneBag, sameBag, twoBags } from './view';
 import { describe, nameOf, tellChange, words } from './words';
-import './carry-on.css';
+import './board.css';
 
 /** How a card looks. In play: in the bag, would fit, too heavy now. In the reveal: who took it. */
 type CardState = 'in' | 'fits' | 'heavy' | 'mine' | 'rival' | 'both' | 'out';

@@ -1,7 +1,6 @@
-// Whole Works, a plan in figures: what a WorksSolution costs in its WorksProblem (src/lib/engine/types.ts), who pays for what,
-// how long everybody works, and the score the engine module gives it. week.ts keeps the books of the game's own week;
-// this file reads any problem the module does, of either kind, so whoever poses one can check the engine's number
-// and show where it comes from. It is written from the definition of the problem, not from the module.
+// The books of a works plan: what a WorksSolution costs in its WorksProblem (src/lib/engine/types.ts), who pays for
+// what, how long everybody works, and the score the engine module must give it. For the tests of the module and of
+// Whole Works. It is written from the definition of the problem, not from the module.
 import type { EngineScore, WorksOrder, WorksProblem, WorksSolution } from '@/lib/engine/types';
 
 /** The two days of an order. */

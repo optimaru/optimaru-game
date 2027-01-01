@@ -5,7 +5,7 @@
 // Addresses are relative to the base URL, so the same tests run against a build under a sub-path.
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test as base, type Page } from '@playwright/test';
-import { LANG_STORAGE_KEY, LICENSE_FILES, SITE_NAME } from '../../src/components/site';
+import { LANG_STORAGE_KEY, LICENSE_FILES, SITE_NAME } from '../../src/site';
 import { catalog, lab } from '../../src/games/catalog';
 import { htmlLang, locales, type Lang } from '../../src/i18n';
 

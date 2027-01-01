@@ -7,12 +7,12 @@
 // soften them, in either language (AGENTS.md, "License and attribution").
 import engine from '../../../engine/engine.json';
 import notice from '../../../NOTICE?raw';
-import { LICENSE_FILES, type LicenseFile } from '@/components/shell';
 import Unbroken from '@/components/Unbroken.astro';
 import type { Lang } from '@/i18n';
 import { locales } from '@/i18n';
 import Base from '@/layouts/Base.astro';
 import { asset } from '@/lib/paths';
+import { LICENSE_FILES, type LicenseFile } from '@/site';
 
 export function getStaticPaths() {
   return locales.map((lang) => ({ params: { lang } }));

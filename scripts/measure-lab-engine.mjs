@@ -2,8 +2,8 @@
 // Runs the Lab's engine runs (src/lab/drive/) on published instances in a real browser, and prints how far each answer
 // is from the best known. The numbers of docs/lab-engine.md come from here.
 //
-// Usage (from the repository root), with a dev server running and .cache/instances/ filled (src/lab/tools/corpus.mjs):
-//   node src/lab/drive/measure.mjs <address of the server> --inst XTW-n101,R101 --ms 1000,10000
+// Usage (from the repository root), with a dev server running and .cache/instances/ filled (scripts/corpus.mjs):
+//   node scripts/measure-lab-engine.mjs <address of the server> --inst XTW-n101,R101 --ms 1000,10000
 //   --seeds 1,2       one run per seed (default 1)
 //   --browser webkit  chromium (default), webkit or firefox
 //   --one-solve       next to every run, the same time in one solve as toEngineProblem gives it to the engine
@@ -15,8 +15,8 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import process from 'node:process';
 import * as playwright from '@playwright/test';
-import { findInstance } from '../data/catalog.ts';
-import { corpusPath } from '../tools/corpus.mjs';
+import { findInstance } from '../src/lab/data/catalog.ts';
+import { corpusPath } from './corpus.mjs';
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);

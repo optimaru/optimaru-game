@@ -1,6 +1,6 @@
 // A polite way to read a few pages of someone else's site from a Node script: one request at a time, a pause
 // between requests, a plain generic user agent, and a second try for an answer that looks temporary.
-// Used by scripts/fetch-xtw.mjs, scripts/update-bks.mjs and tools/corpus.mjs; nothing here runs on the site.
+// Used by scripts/fetch-xtw.mjs, scripts/update-bks.mjs and scripts/corpus.mjs; nothing here runs on the site.
 
 /** Says what the client is and nothing about who runs it. */
 export const USER_AGENT = 'Mozilla/5.0 (compatible; benchmark-fetch/1.0)';

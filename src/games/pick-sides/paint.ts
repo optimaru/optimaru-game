@@ -9,7 +9,7 @@ import type { PickSidesAnswer, PickSidesInstance } from './model';
 import { WAITING } from './model';
 import { names } from './names';
 import { endScene, placeOf, sidesOf, stripOf } from './scene';
-import { boardText, change } from './text';
+import { boardText, change } from './words';
 
 /** How much of a line shows, by its tone: the same as in board.css. */
 const APART = { plain: 0.45, lit: 1, faint: 0.2 };

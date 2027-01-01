@@ -3,11 +3,11 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { fetchInstances } from '../../../scripts/fetch-xtw.mjs';
-import { catalogSet, instanceLinks } from '../data/catalog.ts';
-import type { CatalogEntry } from '../data/catalog.ts';
-import { parseInstance } from '../instance.ts';
-import { randomSample, writeXtw } from '../testing/samples.ts';
+import { fetchInstances } from './fetch-xtw.mjs';
+import { catalogSet, instanceLinks } from '../src/lab/data/catalog.ts';
+import type { CatalogEntry } from '../src/lab/data/catalog.ts';
+import { parseInstance } from '../src/lab/instance.ts';
+import { randomSample, writeXtw } from '../src/lab/testing/samples.ts';
 
 const texts = new Map<string, string>();
 /** Six entries of the catalogue whose published data are ours. */

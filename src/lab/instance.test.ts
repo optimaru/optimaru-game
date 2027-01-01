@@ -519,7 +519,7 @@ describe('fingerprints', () => {
   it('do not change with the name, the comment or the layout, nor silently with the code', () => {
     expect(parseInstance(edit(MIRROR, { 1: 'NAME : other', 2: null })).fingerprint).toBe(base.fingerprint);
     // Pinned: catalog.json holds fingerprints of the published files. A change of the function needs a new
-    // catalog.json (node src/lab/tools/build-catalog.mjs), and this value with it.
+    // catalog.json (node scripts/build-catalog.mjs), and this value with it.
     expect(base.fingerprint).toBe('30ba2afe05c59a2d');
   });
 });

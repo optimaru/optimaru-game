@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LOBBY } from './geometry';
 import type { SeatPlanInstance } from './plan';
 import { endScene, fillScene, sceneOf, shareOf, verdictOf } from './scene';
-import { boardText } from './text';
+import { boardText } from './words';
 
 /** Six teams in two rows of rooms:  0 1 2 / 3 4 5. */
 const office: SeatPlanInstance = {

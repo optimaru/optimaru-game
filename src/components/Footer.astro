@@ -7,10 +7,11 @@ import notice from '../../NOTICE?raw';
 import { lab } from '@/games/catalog';
 import type { Lang } from '@/i18n';
 import { page } from '@/lib/paths';
+import { siteLine, SITE_NAME } from '@/site';
 import ExternalLink from './ExternalLink.astro';
 import LanguageMenu from './LanguageMenu.astro';
 import Logo from './Logo.astro';
-import { externalLinks, liveGames, siteLine, SITE_NAME } from './shell';
+import { externalLinks, liveGames } from './shell';
 
 interface Props {
   lang: Lang;

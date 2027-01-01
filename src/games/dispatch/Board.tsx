@@ -33,8 +33,8 @@ import {
   roundOf,
   without,
 } from './plan';
-import { boardText } from './text';
 import { clock, courierColor, placeLabels, promiseText } from './view';
+import { boardText } from './words';
 import './board.css';
 
 type Drag =

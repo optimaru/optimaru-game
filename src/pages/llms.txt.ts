@@ -1,8 +1,9 @@
 // /llms.txt: what the site is and where its pages are, for AI assistants. Written from the catalog.
 import type { APIRoute } from 'astro';
-import { liveGames, SITE_NAME } from '@/components/shell';
+import { liveGames } from '@/components/shell';
 import { lab } from '@/games/catalog';
 import { page } from '@/lib/paths';
+import { SITE_NAME } from '@/site';
 
 export const GET: APIRoute = ({ site }) => {
   const url = (path: string) => new URL(page('en', path), site).href;

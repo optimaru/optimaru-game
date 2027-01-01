@@ -7,13 +7,13 @@
 //
 // The preview follows optimaru.com's (paper, a green band at the foot, the mark, the name, the line under it), with
 // this site's tag after the name and, as on the home page, a route being drawn by hand. Nothing in it is typed twice:
-// the colours are src/styles/tokens.css, the words src/components/site.ts, the mark public/favicon.svg, the fonts the
-// ones the pages use. Run it again when one of them changes and commit the pictures. It draws with Playwright's
-// Chromium: `npx playwright install chromium` once, if it is not there.
+// the colours are src/styles/tokens.css, the words src/site.ts, the mark public/favicon.svg, the fonts the ones
+// the pages use. Run it again when one of them changes and commit the pictures. It draws with Playwright's Chromium:
+// `npx playwright install chromium` once, if it is not there.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
-import { SITE_NAME, tagline } from '../src/components/site.ts';
+import { SITE_NAME, tagline } from '../src/site.ts';
 import { htmlLang, locales } from '../src/i18n.ts';
 
 const file = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));

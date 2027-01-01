@@ -3,7 +3,7 @@ import type { Game } from '@/ui/game';
 import Board from './Board';
 import type { DispatchLevel } from './model';
 import { model } from './model';
-import { paintBoard } from './picture';
+import { paintBoard } from './paint';
 import type { DispatchAnswer, DispatchInstance } from './plan';
 
 const game: Game<DispatchInstance, DispatchAnswer, 'routing', DispatchLevel> = {

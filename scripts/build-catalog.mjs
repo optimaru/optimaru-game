@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Rebuilds src/lab/data/catalog.json from the local corpus (.cache/instances/, see tools/corpus.mjs): the
+// Rebuilds src/lab/data/catalog.json from the local corpus (.cache/instances/, see scripts/corpus.mjs): the
 // names, CVRPLIB numbers and sizes from the saved table page, and each instance's fingerprint from its
 // published file. Works offline; needed only when a set is added or the fingerprint changes.
 //
-//   node src/lab/tools/build-catalog.mjs           write catalog.json
-//   node src/lab/tools/build-catalog.mjs --check   compare with the committed file, write nothing
+//   node scripts/build-catalog.mjs           write catalog.json
+//   node scripts/build-catalog.mjs --check   compare with the committed file, write nothing
 //
 // Every file is held against its row of the table (customers, capacity, fleet size), and a mirror file that is
 // present must hold the same data as CVRPLIB's file of that name.
@@ -12,18 +12,18 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { parseInstanceTable } from '../data/cvrplib-html.ts';
-import { serializeCatalog, setOfTableName } from '../data/snapshot.ts';
-import { parseInstance } from '../instance.ts';
+import { parseInstanceTable } from '../src/lab/data/cvrplib-html.ts';
+import { serializeCatalog, setOfTableName } from '../src/lab/data/snapshot.ts';
+import { parseInstance } from '../src/lab/instance.ts';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CORPUS = path.join(ROOT, '.cache', 'instances');
 const TARGET = path.join(ROOT, 'src', 'lab', 'data', 'catalog.json');
 
 function main() {
   const tablePath = path.join(CORPUS, 'pages', 'table.html');
   if (!existsSync(tablePath)) {
-    throw new Error(`${tablePath} is missing: fill the corpus first (node src/lab/tools/corpus.mjs)`);
+    throw new Error(`${tablePath} is missing: fill the corpus first (node scripts/corpus.mjs)`);
   }
   const table = parseInstanceTable(readFileSync(tablePath, 'utf8'));
   const rows = { xtw: [], solomon: [], homberger: [] };

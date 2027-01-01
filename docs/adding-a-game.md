@@ -30,7 +30,9 @@ Implement the interfaces in [`src/lib/game.ts`](../src/lib/game.ts) for the mode
 | --- | --- |
 | `model.ts` | the puzzle, the answer, the scorer, the moves, the engine's side; plain TypeScript, no React |
 | `text.ts` | the words for the shell and for "About this problem" |
-| `Board.tsx`, and its `.css` if it needs one | the board |
+| `words.ts` | the words on the board, when there are more than a few |
+| `Board.tsx`, and `board.css` if it needs one | the board |
+| `paint.ts` | the finished board as a picture for sharing, if the game offers one |
 | `index.ts` | the game as the shell mounts it |
 | `model.test.ts`, `engine.test.ts` | the game's own tests, and the contract on the real engine |
 
@@ -292,7 +294,7 @@ Set `still` on a large map that changes often. A map of a thousand nodes and a h
 
 ## The words
 
-`text.ts` holds them in English and Korean, side by side; the board keeps its own at the top of `Board.tsx`.
+`text.ts` holds them in English and Korean, side by side; the board keeps its own at the top of `Board.tsx`, or in `words.ts` when there are more than a few.
 
 - `build` is all the instruction there is: one sentence or two, on two lines of a phone (about 90 characters in English, 50 in Korean). If a gesture needs more, change the gesture.
 - `polish` says how to improve a finished answer, in the same space.
